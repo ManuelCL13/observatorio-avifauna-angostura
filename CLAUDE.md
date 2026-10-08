@@ -1,0 +1,63 @@
+# Observatorio Inteligente de Avifauna — Parque Angostura (Colbún)
+
+Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua → detección de aves con YOLO → consola táctil con fichas, cantos, quiz de Quíbar y panel admin. Especificación completa: `PROJECT_SPECIFICATION.md`. Arquitectura y decisiones: `docs/ARQUITECTURA.md`. Fases: `docs/PLAN_IMPLEMENTACION.md`.
+
+## Comandos
+- Instalar (dev, PC AMD / notebook Intel): `uv sync --extra cpu` · Instalar (parque, NVIDIA): `uv sync --extra cu128`
+- Exportar modelo a OpenVINO (equipos dev): `uv run python scripts/export_model.py`
+- Ejecutar (dev, cámara simulada): `uv run python -m observatorio`  (usa `config.toml`; `video.source = "mock"`)
+- Tests: `uv run pytest` · Solo Qt: `uv run pytest tests/qt`
+- Lint/format/tipos: `uv run ruff check . --fix; uv run ruff format .; uv run mypy src`
+- Migraciones: `uv run alembic revision --autogenerate -m "msg"` · `uv run alembic upgrade head`
+- Crear admin: `uv run python scripts/create_admin.py`
+- Shell: PowerShell (Windows). No usar `&&`; encadenar con `;`.
+
+## Reglas de concurrencia (no negociables)
+- El hilo GUI NUNCA hace I/O de red, decodificación de video ni inferencia.
+- Workers = subclases de `QThread`; comunicación solo vía `Signal`/`Slot` o `LatestFrameSlot`. Nunca tocar widgets desde un worker.
+- Drop-frame: los consumidores leen siempre el frame más reciente; prohibido encolar frames.
+- Todo `cv2.VideoCapture` y modelo se libera en `stop()`; cada worker implementa `stop()` + `wait()` y se detiene en `aboutToQuit`.
+- Frames hacia la GUI: `QImage` con `.copy()` (no compartir buffers numpy entre hilos).
+
+## Hardware: desarrollo ≠ producción
+- Desarrollo: PC con GPU AMD y notebook con Intel Iris (sin CUDA). Producción (parque): NVIDIA RTX 5090.
+- No asumir CUDA. Todo código de inferencia debe funcionar con `vision.backend` = `torch` | `openvino` | `fake`.
+- OpenCV lee el video en todos los equipos; solo cambia el motor que ejecuta YOLO (CUDA en el parque, OpenVINO en dev).
+- No usar ROCm ni torch-directml. Los tests nunca requieren GPU.
+
+## Convenciones
+- Código e identificadores en inglés; textos de UI SOLO vía `i18n.t("clave")` con claves en `locales/es.json` y `locales/en.json` (añadir siempre en ambos).
+- Commits en español, formato Conventional Commits: tipo en inglés + descripción en español, imperativo y minúscula. Ej.: `feat(video): agrega supervisor de failover`, `fix(ui): corrige tamaño mínimo de botones`.
+- Contenido (especies, quiz) vive en SQLite con tablas de traducción; nunca hardcodear textos de fichas.
+- Configuración solo vía `config.py` (pydantic-settings). Nada de constantes mágicas para rutas, umbrales o URLs.
+- Rutas de medios relativas a `data/media/`; usar `MediaStore`.
+- Las vistas no consultan la DB directamente: usan repositorios/servicios y escuchan `contentChanged`.
+- El detector se usa a través del Protocol `vision/detector.py`; no importar `ultralytics` fuera de `ultralytics_detector.py`.
+- Type hints obligatorios; `mypy` y `ruff` limpios antes de cerrar una tarea.
+
+## UI y accesibilidad (WCAG 2.1 AA)
+- Objetivos táctiles ≥ 44×44 px (usar `TouchButton`; tamaños en `ui/theme/tokens.py`).
+- Contraste ≥ 4.5:1; colores solo desde `tokens.py`/`style.qss`.
+- Respuesta táctil ≤ 300 ms: nada pesado en handlers de clic.
+- Al cambiar de vista: `AudioService.stop()`.
+- Inactividad 60 s → inicio, detener audio, cerrar sesión admin.
+- Acceso admin: icono de candado discreto en una esquina → login con teclado virtual propio (`widgets/virtual_keyboard.py`).
+
+## Flags de configuración clave
+- `video.source`: `mock` | `rtsp` · `video.rtsp_url` · `video.failover_timeout_s = 3`
+- `vision.backend`: `torch` | `openvino` | `fake` · `vision.weights` (`.pt` o carpeta `*_openvino_model/`) · `vision.conf = 0.70` · `vision.imgsz = 640`
+- `vision.device`: `auto` | `cpu` | `cuda` | `intel:gpu` (`auto` = cuda si existe → intel:gpu con OpenVINO → cpu; se registra en log)
+- `config.toml` es por equipo (git-ignored); partir de `config.example.toml` (dev) o `config.prod.example.toml` (parque)
+- `sightings.cooldown_min` · `kiosk.enabled` (false en dev) · `ui.inactivity_s = 60` · `ui.touch_screen_name`
+
+## Testing
+- Lógica pura (failover, sightings, repositorios, i18n) con pytest; vistas con pytest-qt.
+- Para tests de video usar `FakeCapture` y `FakeDetector`; no depender de GPU ni red.
+- Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
+
+## Pendientes conocidos
+- Licencia Ultralytics AGPL-3.0: revisar con Colbún antes del despliegue.
+- Modelo actual = COCO genérico ("bird"); el fine-tuning de especies locales es la Fase 9.
+- Validar ≥ 15 FPS (RNF-01) en hardware NVIDIA real; idealmente una prueba temprana al cerrar la Fase 2.
+- Endurecimiento del kiosco a nivel SO (Ctrl+Alt+Supr, Assigned Access) aplazado a la Fase 10.
+- Faltan `assets/test_video.mp4` y `assets/contingency.mp4` reales (usar placeholders).

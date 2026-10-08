@@ -1,0 +1,117 @@
+# Plan de implementación por fases
+
+Cada fase termina en algo **demostrable** y con tests verdes (`uv run pytest`, `ruff`, `mypy`). El orden prioriza mostrar avances temprano: la demo de video + IA llega en la Fase 2.
+
+Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-04/05 → F2 · RF-06/07 → F4 · RF-08 → F4 · RF-09 → F5 · RF-12/13/14 → F7 · RNF-01 → F2 · RNF-02/04 → F4 · RNF-03 → F8 · RNF-07 → F3 · Dual/split → F6.
+
+---
+
+## Fase 0 — Andamiaje
+**Tareas**
+- `git init`, `.gitignore` (`data/`, `models/weights/`, `.venv/`, `config.toml`, `logs/`).
+- `pyproject.toml` con uv: dependencias del stack y extras en conflicto `cpu` (torch CPU + openvino, índice `pytorch-cpu`) y `cu128` (índice `pytorch-cu128`), declarados en `[tool.uv.sources]` y `[tool.uv] conflicts`. Configuración de ruff, mypy y pytest. `pre-commit`.
+- `config.py` (pydantic-settings, lee `config.toml`), con `config.example.toml` (dev) y `config.prod.example.toml` (parque) que incluyen todos los flags.
+- Commits en español con Conventional Commits (ver `CLAUDE.md`).
+- `logging_setup.py` (consola + archivo rotativo en `logs/`).
+- `app.py` / `__main__.py`: crea `QApplication` y muestra una ventana vacía.
+
+**Criterios de aceptación**
+- `uv sync --extra cpu` + `uv run python -m observatorio` abren la ventana en el PC AMD y en el notebook Intel.
+- `uv lock` resuelve ambos extras (`cpu` y `cu128`) sin conflicto.
+- `uv run pytest` pasa (test de humo de la config).
+
+## Fase 1 — Video y failover (RF-02, RF-11)
+**Tareas**
+- `LatestFrameSlot` (thread-safe, un solo hueco).
+- `VideoWorker(QThread)` para `mock` (bucle sobre `assets/test_video.mp4`) y `rtsp` (TCP, buffer 1, reconexión con backoff).
+- `FailoverSupervisor` (umbral de 3 s, histéresis al volver) y worker de contingencia sobre `assets/contingency.mp4`.
+- `VideoView` (QPainter, mantiene la relación de aspecto) y HUD de FPS en modo debug.
+- Placeholders generados de `test_video.mp4` y `contingency.mp4` si no existen los reales.
+
+**Criterios de aceptación**
+- Al simular el corte (pausar el mock o usar una URL RTSP inválida), en ≤ 3 s se ve la contingencia. Al restaurar, vuelve a la señal en vivo sin parpadeo.
+- La GUI sigue respondiendo durante la reconexión.
+
+**Tests:** `LatestFrameSlot` (concurrencia), `FailoverSupervisor` con reloj y `FakeCapture` inyectados.
+
+## Fase 2 — Detección IA ⭐ (RF-04, RF-05, RNF-01) — *demo de avances*
+**Tareas**
+- Protocol `Detector` y dataclass `Detection(bbox, label, conf, track_id, class_name)`.
+- `UltralyticsDetector`: pesos COCO (`.pt` u OpenVINO), filtro de la clase `bird`, `track(persist=True, tracker="bytetrack.yaml")`, `half` solo en CUDA y *warm-up*.
+- Selección de dispositivo (`vision.device = auto`: cuda → intel:gpu → cpu), registrada en el log.
+- `scripts/export_model.py` (export a OpenVINO para los equipos de desarrollo).
+- `FakeDetector` (cajas sintéticas, para PCs sin GPU y para tests).
+- `InferenceWorker` con drop-frame y pausa en contingencia.
+- Overlay: cajas y etiquetas solo si conf ≥ 0.70. Varias aves a la vez.
+- `SightingRegistry` (track_id nuevo + cooldown por especie), por ahora en memoria.
+
+**Criterios de aceptación**
+- La detección corre en el PC AMD (OpenVINO CPU) y en el notebook Intel (OpenVINO iGPU), con los FPS de cada equipo registrados en el log.
+- ≥ 15 FPS de inferencia en NVIDIA: prueba temprana si hay acceso a un equipo; si no, se valida en la Fase 10.
+- Un ave quieta mantiene su caja y genera un solo avistamiento.
+
+**Tests:** `SightingRegistry` (duplicados, cooldown, reasignación de IDs), `InferenceWorker` con `FakeDetector`.
+
+## Fase 3 — Capa de datos (RNF-07)
+**Tareas**
+- `db.py` (engine SQLite WAL, sesión), `models.py` según el esquema de `ARQUITECTURA.md` y migración inicial con Alembic.
+- `schemas.py` (Pydantic) y `repositories.py` (`SpeciesRepo`, `QuizRepo`, `SightingRepo`, `SettingsRepo`) con la señal `contentChanged`.
+- `MediaStore` (copiar, validar extensión/tamaño, rutas relativas).
+- `seed/species.json` (Tagua, Pato jergón, Pato maicero, Garza + "Ave" genérica) y `seed/quiz.json` en ES/EN. Comando de seed.
+- El `SightingRegistry` pasa a persistir en `SightingRepo`.
+
+**Criterios de aceptación:** DB creada desde cero con `alembic upgrade head` + seed. Tests de repositorios sobre SQLite temporal.
+
+## Fase 4 — Consola táctil (RF-06, RF-07, RF-08, RNF-02, RNF-04)
+**Tareas**
+- `AppState`, navegación con `QStackedWidget`, `I18nService` (+ `locales/*.json`) y selector ES/EN.
+- Tema: `tokens.py` + `style.qss`, fuente sans-serif embebida (p. ej. Atkinson Hyperlegible o Inter), `TouchButton` ≥ 44 px.
+- Vistas: Inicio, Catálogo, Ficha (foto, nombres, hábitat, alimentación, tamaño, estado de conservación, botón de canto), Avistamientos del día, "En pantalla ahora".
+- `AudioService` (QMediaPlayer) con stop al cambiar de vista.
+- `InactivityWatcher` de 60 s.
+
+**Criterios de aceptación**
+- Recorrido completo del visitante en ambos idiomas.
+- Verificación de contraste (script o checklist) y de objetivos ≥ 44 px.
+- La respuesta a un toque se percibe instantánea (sin trabajo pesado en los handlers).
+
+**Tests (pytest-qt):** cambio de idioma, inactividad, stop de audio al navegar.
+
+## Fase 5 — Quiz de Quíbar (RF-09)
+**Tareas:** vista de quiz con ilustración de Quíbar, N preguntas aleatorias activas, feedback inmediato por respuesta, puntaje final con mensaje educativo y opción de reintentar.
+**Criterios de aceptación:** partida completa en ES/EN; el quiz respeta preguntas activas/inactivas.
+
+## Fase 6 — Gestión de pantallas
+**Tareas:** `ScreenManager`, `WallWindow`, `ConsoleWindow`, `SplitWindow` 70/30, conmutación en caliente, hit-test sobre las cajas en modo dividido.
+**Criterios de aceptación:** funciona con 1 y 2 monitores; al desconectar uno, pasa a modo dividido sin reiniciar.
+
+## Fase 7 — Administración (RF-12, RF-13, RF-14)
+**Tareas**
+- Icono de candado → login; `AuthService` (argon2, bloqueo tras 5 intentos durante 5 min); `scripts/create_admin.py`.
+- `VirtualKeyboard` (ES con ñ y tildes, teclas ≥ 44 px), que se muestra al enfocar un campo.
+- CRUD de especies (alta, edición, baja lógica, foto y mp3 vía `MediaStore`), editor del quiz y selector + preview del video de contingencia.
+- Recarga en caliente mediante `contentChanged`. La sesión admin se cierra por inactividad.
+
+**Criterios de aceptación:** editar una ficha o pregunta se ve al instante en la consola; cambiar el video de contingencia aplica sin reiniciar.
+
+## Fase 8 — Kiosco y operación (RF-01, RNF-03)
+**Tareas:** flags de ventana en pantalla completa, `keyboard_hook.py` (`WH_KEYBOARD_LL`), `autostart.py` (HKCU Run), `launcher/supervisor.py` y `scripts/soak_test.py` (registro de RSS, FPS y número de hilos).
+**Criterios de aceptación**
+- Con `kiosk.enabled=true` no se puede salir con Alt+Tab, Alt+F4, Win ni Ctrl+Esc.
+- La app arranca sola al iniciar sesión y se relanza si se mata el proceso.
+- 8 h continuas con RSS estable (crecimiento < 5 %).
+
+## Fase 9 — Modelo de especies locales
+**Tareas**
+- `training/README.md` con la guía de captura en el humedal y de etiquetado en Label Studio o CVAT, exportado a formato YOLO.
+- `dataset.yaml`, `train.py` (fine-tuning desde yolov8n/yolo11n), `evaluate.py` (mAP y matriz de confusión).
+- Cambio de pesos vía `vision.weights` y mapeo `model_class_name → species` en la DB.
+
+**Criterios de aceptación:** el modelo entrenado reconoce las 4 especies con mAP50 aceptable (umbral a definir con datos reales).
+
+## Fase 10 — Despliegue y endurecimiento *(posterior)*
+- Script o instalador para el PC del parque (`uv sync --extra cu128`, accesos directos, `config.toml` a partir de `config.prod.example.toml`).
+- Validación final de RNF-01 (≥ 15 FPS) y del soak test de 8 h en el equipo NVIDIA del parque.
+- Opcional con TI: cuenta local dedicada y Assigned Access o Shell Launcher (cubre Ctrl+Alt+Supr).
+- Revisión de la licencia de Ultralytics con Colbún (Enterprise, publicación AGPL o detector alternativo).
+- Checklist de puesta en marcha: URL RTSP, mapeo de la pantalla táctil, volumen y prueba de failover in situ.

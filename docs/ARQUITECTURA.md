@@ -1,0 +1,157 @@
+# Arquitectura — Observatorio Inteligente de Avifauna
+
+## 1. Decisiones de proyecto
+| Tema | Decisión |
+|---|---|
+| Detector | Ultralytics YOLO (AGPL-3.0). La licencia se revisará con Colbún antes del despliegue. El detector queda detrás del Protocol `Detector` para poder reemplazarlo sin tocar el resto. |
+| Modelo inicial | Aún no hay dataset propio. Se usa el modelo COCO preentrenado (clase `bird`, id 14) con la etiqueta genérica "Ave". El fine-tuning de especies locales es la Fase 9. |
+| Acceso admin | Icono de candado discreto en una esquina del panel táctil, que abre el login. |
+| Entrada de texto | Teclado virtual propio (widget Qt). También acepta teclado físico USB. |
+| Kiosco | Todo a nivel de usuario, sin permisos de administrador. No se bloquea Ctrl+Alt+Supr porque en sala no hay teclado. El endurecimiento a nivel de SO queda para la Fase 10. |
+| PTZ | El joystick Dahua NKB1000 mueve la cámara directamente. El software no controla PTZ. |
+
+## 2. Respuestas a las preguntas de la especificación (§6.2)
+
+### 2.1 Gestor de estado
+Un `AppState(QObject)` central con `Signal`s tipadas: idioma, vista activa, especie seleccionada, detecciones actuales, avistamientos del día y estado de la fuente de video. Sobre él va una capa de servicios (`AudioService`, `I18nService`, `ContentRepository`, `SightingRegistry`, `AuthService`).
+- Las vistas se suscriben a señales y llaman a servicios.
+- Las vistas nunca acceden a la DB ni a los workers directamente.
+- No hace falta una librería externa: el sistema de señales de Qt ya es thread-safe entre hilos (conexiones *queued*).
+
+### 2.2 Audio
+- **`QMediaPlayer` + `QAudioOutput`**: los mp3 se reproducen de forma nativa con el backend FFmpeg de Qt ≥ 6.5, sin dependencias extra.
+- `QSoundEffect`: solo para WAV cortos y sin comprimir (sonidos de clic de la UI).
+- `pygame.mixer`: **descartado**, porque agrega una segunda pila de audio (SDL) que compite con el event loop de Qt y engorda el empaquetado.
+- Un único `AudioService` con `play(path)` / `stop()`. Se llama a `stop()` en cada cambio de vista y cuando vence la inactividad.
+
+### 2.3 Modo kiosco sin permisos de administrador
+- Ventana `FramelessWindowHint | WindowStaysOnTopHint` en pantalla completa.
+- Hook de teclado de bajo nivel `WH_KEYBOARD_LL` vía `ctypes` (funciona como usuario normal), que bloquea Win, Alt+Tab, Alt+F4 y Ctrl+Esc.
+- Autoarranque con la clave `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no requiere admin).
+- `launcher/supervisor.py`: un proceso padre ligero que relanza la app si termina de forma inesperada (reintentos con backoff y logs).
+- Todo se controla con `kiosk.enabled`. En desarrollo está apagado y existe un atajo de escape solo para dev.
+- Limitación conocida: Ctrl+Alt+Supr (Secure Attention Sequence) no se puede bloquear desde una app. Se resolverá en la Fase 10 con Assigned Access o Shell Launcher, si TI lo permite.
+
+### 2.4 Persistencia
+**SQLite (modo WAL) + SQLAlchemy 2.0 + Alembic** para el contenido editable, y **Pydantic v2** para validación y configuración.
+- El CRUD con efecto inmediato, los avistamientos con consultas por fecha y las relaciones especie ↔ traducción ↔ medios encajan mejor en una base relacional que en JSON sueltos.
+- Alembic permite evolucionar el esquema sin perder los datos que haya cargado el parque.
+- Pydantic valida los formularios admin, la importación de semillas (`seed/*.json`) y `config.toml` (con pydantic-settings).
+- Los textos de UI van en `locales/es.json` y `locales/en.json`. El contenido (fichas y quiz) va en tablas de traducción por idioma, editables desde el CRUD.
+- Los medios (fotos, mp3, mp4) se guardan como archivos en `data/media/`, y la DB solo guarda la ruta relativa.
+
+### Esquema inicial (borrador)
+```
+species(id, scientific_name, model_class_name, size_cm, conservation_status, photo_path, audio_path, active)
+species_translation(species_id, lang, common_name, habitat, diet, description)
+quiz_question(id, active, order)
+quiz_question_translation(question_id, lang, text, feedback)
+quiz_option(id, question_id, is_correct, order)
+quiz_option_translation(option_id, lang, text)
+sighting(id, species_id NULL, label, track_id, confidence, seen_at)
+admin_user(id, username, password_hash, failed_attempts, locked_until)
+setting(key, value)               -- p. ej. ruta del video de contingencia activo
+```
+
+## 3. Stack
+| Área | Librería |
+|---|---|
+| Runtime | Python 3.12, gestionado con **uv** |
+| GUI | PySide6 ≥ 6.8 (Widgets + QSS) |
+| Video | opencv-python (backend FFmpeg, `rtsp_transport=tcp`) |
+| IA | ultralytics. Extra `cu128`: torch ≥ 2.7 con CUDA 12.8 (necesario para la RTX 5090/Blackwell). Extra `cpu`: torch CPU + **openvino** (equipos de desarrollo AMD/Intel) |
+| Tracking | ByteTrack integrado en `model.track(persist=True)` |
+| Datos | SQLAlchemy 2.0, Alembic, pydantic, pydantic-settings |
+| Seguridad | argon2-cffi |
+| Observabilidad | logging (stdlib) + RotatingFileHandler, psutil |
+| Dev | pytest, pytest-qt, ruff, mypy, pre-commit |
+
+## 3.1 Hardware de desarrollo vs producción
+Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite y el audio funcionan igual en los tres equipos.
+
+| Equipo | Instalación | Backend | FPS esperado (yolov8n) |
+|---|---|---|---|
+| PC dev (GPU AMD) | `uv sync --extra cpu` | `openvino` en CPU (o `torch` CPU) | ~15–25 con imgsz 640; bajar a 480 si hace falta |
+| Notebook (Intel Iris) | `uv sync --extra cpu` | `openvino`, `device = "intel:gpu"` | ~20–30 |
+| Parque (NVIDIA RTX 5090) | `uv sync --extra cu128` | `torch` CUDA, `half=True` (a futuro TensorRT) | ≫ 15 |
+| Cualquiera | — | `fake` (cajas sintéticas) | UI y tests |
+
+- **Extras en conflicto con uv**: `cpu` → índice `pytorch-cpu`; `cu128` → índice `pytorch-cu128`. Se declaran en `[tool.uv.sources]` con `[tool.uv] conflicts`, así un solo `pyproject.toml` y un solo `uv.lock` sirven para todos los equipos.
+- **Un solo `UltralyticsDetector`**: `YOLO()` carga tanto `.pt` como `*_openvino_model/`, y `model.track()` + ByteTrack funcionan igual con ambos.
+- `scripts/export_model.py` ejecuta `YOLO(weights).export(format="openvino")`.
+- `vision.device = "auto"`: elige cuda si está disponible; si no, intel:gpu cuando el backend es OpenVINO y hay iGPU Intel; si no, cpu. El dispositivo elegido se registra en el log.
+- **No se usa** ROCm ni torch-directml en Windows, porque son inestables o están poco mantenidos.
+- RNF-01 (≥ 15 FPS) solo se certifica en hardware NVIDIA. Se recomienda una prueba temprana al cerrar la Fase 2.
+
+## 4. Hilos y flujo de datos
+```
+ [VideoWorker live]  ──► LatestFrameSlot(live) ──┐
+   RTSP / mock, reconecta con backoff            │      ┌──► VideoView (GUI, QPainter: frame + cajas)
+                                                 ├─ FailoverSupervisor ─ fuente activa ─┤
+ [VideoWorker contingencia] ► LatestFrameSlot(cont)┘   (QTimer, >3 s sin frames)        └──► InferenceWorker
+                                                                                            (solo en vivo)
+ InferenceWorker ── DetectionsReady(list[Detection], frame_id) ──► AppState ──► overlay / "En pantalla ahora"
+                                                                    └──► SightingRegistry ──► DB + lista del día
+```
+- **LatestFrameSlot**: un único hueco protegido por lock, donde el frame nuevo reemplaza al anterior. Así se consigue el *drop-frame* natural y no se acumula retraso.
+- **VideoWorker**: usa `cv2.CAP_PROP_BUFFERSIZE=1` y `OPENCV_FFMPEG_CAPTURE_OPTIONS="rtsp_transport;tcp"` con timeouts. Si falla la lectura, libera la captura y reintenta con backoff exponencial (tope de 10 s). En modo mock, cuando el archivo termina, vuelve al inicio.
+- **FailoverSupervisor**: si pasan más de `failover_timeout_s` sin frames en vivo, cambia a contingencia y emite `sourceChanged`. Vuelve a la señal en vivo tras N frames sanos consecutivos (histéresis, para evitar el parpadeo).
+- **InferenceWorker**: se carga el modelo según `vision.backend`/`vision.device` y se hace un *warm-up* al arrancar. Usa `half=True` solo en CUDA. Se pausa durante la contingencia. Mide los FPS de inferencia (objetivo ≥ 15).
+- **Overlay**: el video se pinta a los FPS de la cámara y las cajas se actualizan a los FPS de inferencia. Las cajas desaparecen si tienen más de ~0.5 s de antigüedad.
+
+## 5. Persistencia temporal de avistamientos
+`SightingRegistry.update(detections)`:
+1. Ignora las detecciones con conf < `vision.conf` (0.70).
+2. Si el `track_id` es nuevo **y** la especie no se registró en los últimos `sightings.cooldown_min`, registra un avistamiento.
+3. Un ave inmóvil mantiene su `track_id`, así que no se duplica. Si el PTZ se mueve y el tracker reasigna IDs, el *cooldown* por especie evita duplicados.
+4. La lista "Avistamientos de la jornada" consulta solo la fecha local de hoy.
+
+## 6. Pantallas
+`ScreenManager` lee `QGuiApplication.screens()` y escucha `screenAdded` y `screenRemoved`:
+- **Dos pantallas**: `WallWindow` (video limpio, no táctil) y `ConsoleWindow` en la pantalla táctil (se identifica por `ui.touch_screen_name`; si no hay coincidencia, usa la pantalla primaria).
+- **Una pantalla**: `SplitWindow` con 70 % de video a la izquierda y 30 % de consola a la derecha.
+- Conmuta en caliente al conectar o desconectar un monitor.
+- **Tocar un ave detectada**: como el muro no es táctil, la consola muestra "En pantalla ahora" con tarjetas tocables de las detecciones activas. En el modo dividido, además se puede tocar dentro de un recuadro (hit-test).
+
+## 7. Inactividad y recarga en caliente
+- Un event filter global en `QApplication` (eventos de toque, mouse o tecla) reinicia un `QTimer` de `ui.inactivity_s`. Al vencer: vuelve al inicio, detiene el audio y cierra la sesión admin.
+- Los repositorios emiten `contentChanged(entity: str)` y las vistas afectadas se recargan, sin reiniciar ni recompilar.
+
+## 8. Estructura de directorios
+```
+proyecto_obserbatorio/
+├─ CLAUDE.md · PROJECT_SPECIFICATION.md · pyproject.toml · uv.lock · config.example.toml · config.prod.example.toml
+├─ docs/           ARQUITECTURA.md · PLAN_IMPLEMENTACION.md
+├─ src/observatorio/
+│  ├─ __main__.py  app.py  config.py  logging_setup.py
+│  ├─ core/        state.py (AppState) · events.py · inactivity.py
+│  ├─ video/       frame_slot.py · video_worker.py · failover.py · sources.py
+│  ├─ vision/      detector.py (Protocol) · ultralytics_detector.py · fake_detector.py · inference_worker.py · sightings.py
+│  ├─ data/        db.py · models.py · repositories.py · schemas.py (Pydantic) · seed.py
+│  ├─ services/    audio.py · i18n.py · auth.py · media_store.py
+│  ├─ ui/          screen_manager.py · wall_window.py · console_window.py · split_window.py
+│  │  ├─ views/    home · catalog · species_card · sightings · quiz · admin/*
+│  │  ├─ widgets/  video_view.py · touch_button.py · virtual_keyboard.py · lock_icon.py
+│  │  └─ theme/    tokens.py · style.qss
+│  └─ kiosk/       keyboard_hook.py · window_flags.py · autostart.py
+├─ launcher/       supervisor.py
+├─ locales/        es.json · en.json
+├─ assets/         contingency.mp4 · test_video.mp4 · quibar/ · fonts/ · ui_sounds/
+├─ data/           observatorio.db · media/{photos,audio,video}/   (git-ignored)
+├─ seed/           species.json · quiz.json
+├─ models/         weights/*.pt   (git-ignored)
+├─ training/       dataset.yaml · train.py · evaluate.py · README.md
+├─ migrations/     (Alembic)
+├─ scripts/        create_admin.py · export_model.py · soak_test.py
+└─ tests/          unit/ · qt/ · fixtures/
+```
+
+## 9. Riesgos y mitigaciones
+| Riesgo | Mitigación |
+|---|---|
+| Licencia AGPL de Ultralytics | Protocol `Detector` aislado; se revisa antes del despliegue. Alternativas permisivas: RF-DETR, RT-DETR, YOLOX. |
+| Diferencias entre dev (AMD/Intel) y prod (NVIDIA) | Backend configurable, extras `cpu`/`cu128`, torch ≥ 2.7 cu128 para Blackwell, tests sin GPU y prueba temprana en NVIDIA. |
+| `VideoCapture.open()` bloqueante en RTSP | Siempre dentro del worker, con timeouts de FFmpeg. La GUI nunca espera. |
+| Fugas de memoria en 8 h | Copias explícitas de `QImage`, sin colas de frames, `scripts/soak_test.py` con psutil y logs de RSS cada minuto. |
+| Detección genérica sin especie | La etiqueta "Ave" y la ficha genérica se usan hasta la Fase 9. El mapeo `model_class_name → species` está en la DB. |
+| Mala lectura de pantallas táctiles en Windows | `ui.touch_screen_name` configurable y la calibración "Tablet PC Settings" documentada para TI. |

@@ -1,0 +1,33 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Herramientas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Configuración por equipo
+config.toml
+
+# Datos y artefactos locales
+data/
+logs/
+models/weights/
+*_openvino_model/
+runs/
+
+# Medios pesados (se distribuyen aparte)
+assets/*.mp4
+
+# Editor / SO
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,38 @@
+# Configuración de PRODUCCIÓN (PC del Parque Angostura, NVIDIA).
+# Instalar con: uv sync --extra cu128
+# Copiar a config.toml en el equipo del parque y completar rtsp_url.
+
+debug = false
+
+[video]
+source = "rtsp"
+rtsp_url = ""                          # completar con la URL de la cámara Dahua
+mock_path = "assets/test_video.mp4"
+contingency_path = "assets/contingency.mp4"
+failover_timeout_s = 3.0
+
+[vision]
+backend = "torch"
+weights = "models/weights/yolov8n.pt"
+device = "cuda"
+conf = 0.70
+imgsz = 640
+
+[sightings]
+cooldown_min = 10.0
+
+[ui]
+language = "es"
+inactivity_s = 60
+touch_screen_name = ""                 # nombre de la pantalla táctil (ver log de arranque)
+
+[kiosk]
+enabled = true
+
+[data]
+db_path = "data/observatorio.db"
+media_dir = "data/media"
+
+[logging]
+level = "INFO"
+dir = "logs"

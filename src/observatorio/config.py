@@ -1,0 +1,120 @@
+"""Application settings loaded from ``config.toml`` with ``OBS_*`` environment overrides.
+
+Priority (highest first): environment variables > config.toml > defaults.
+Relative paths are resolved against the project root so the app works regardless of
+the working directory (e.g. when launched by Windows autostart).
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel, Field
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    TomlConfigSettingsSource,
+)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG_FILE = PROJECT_ROOT / "config.toml"
+CONFIG_ENV_VAR = "OBS_CONFIG"
+
+
+def _resolve(path: Path) -> Path:
+    return path if path.is_absolute() else PROJECT_ROOT / path
+
+
+ProjectPath = Annotated[Path, AfterValidator(_resolve)]
+"""A path that, when relative, is resolved against the project root."""
+
+
+class _Section(BaseModel):
+    model_config = {"extra": "forbid", "validate_default": True}
+
+
+class VideoSettings(_Section):
+    source: Literal["mock", "rtsp"] = "mock"
+    rtsp_url: str = ""
+    mock_path: ProjectPath = Path("assets/test_video.mp4")
+    contingency_path: ProjectPath = Path("assets/contingency.mp4")
+    failover_timeout_s: float = Field(default=3.0, gt=0)
+
+
+class VisionSettings(_Section):
+    backend: Literal["torch", "openvino", "fake"] = "fake"
+    weights: ProjectPath = Path("models/weights/yolov8n.pt")
+    device: Literal["auto", "cpu", "cuda", "intel:gpu"] = "auto"
+    conf: float = Field(default=0.70, ge=0.0, le=1.0)
+    imgsz: int = Field(default=640, ge=32)
+
+
+class SightingsSettings(_Section):
+    cooldown_min: float = Field(default=10.0, ge=0)
+
+
+class UiSettings(_Section):
+    language: Literal["es", "en"] = "es"
+    inactivity_s: int = Field(default=60, ge=5)
+    touch_screen_name: str = ""
+
+
+class KioskSettings(_Section):
+    enabled: bool = False
+
+
+class DataSettings(_Section):
+    db_path: ProjectPath = Path("data/observatorio.db")
+    media_dir: ProjectPath = Path("data/media")
+
+
+class LoggingSettings(_Section):
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    dir: ProjectPath = Path("logs")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="OBS_",
+        env_nested_delimiter="__",
+        extra="forbid",
+    )
+
+    debug: bool = False
+    video: VideoSettings = VideoSettings()
+    vision: VisionSettings = VisionSettings()
+    sightings: SightingsSettings = SightingsSettings()
+    ui: UiSettings = UiSettings()
+    kiosk: KioskSettings = KioskSettings()
+    data: DataSettings = DataSettings()
+    logging: LoggingSettings = LoggingSettings()
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        return (init_settings, env_settings, TomlConfigSettingsSource(settings_cls))
+
+
+def config_file_path() -> Path:
+    """Config file to use: ``$OBS_CONFIG`` if set, else ``<project>/config.toml``."""
+    env_value = os.environ.get(CONFIG_ENV_VAR)
+    return Path(env_value) if env_value else DEFAULT_CONFIG_FILE
+
+
+def load_settings(config_file: Path | None = None) -> Settings:
+    """Load settings; a missing config file silently falls back to defaults."""
+    toml_file = config_file or config_file_path()
+
+    class _FileSettings(Settings):
+        model_config = SettingsConfigDict(toml_file=toml_file)
+
+    return _FileSettings()

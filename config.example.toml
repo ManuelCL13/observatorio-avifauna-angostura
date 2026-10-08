@@ -1,0 +1,40 @@
+# Configuración de DESARROLLO (PC AMD / notebook Intel Iris).
+# Copiar a config.toml (ignorado por git) y ajustar en cada equipo:
+#   Copy-Item config.example.toml config.toml
+# Cualquier valor se puede sobrescribir con variables de entorno OBS_<SECCION>__<CLAVE>,
+# p. ej. $env:OBS_VISION__BACKEND = "fake"
+
+debug = true
+
+[video]
+source = "mock"                        # mock | rtsp
+rtsp_url = ""                          # rtsp://usuario:clave@IP:554/cam/realmonitor?channel=1&subtype=0
+mock_path = "assets/test_video.mp4"
+contingency_path = "assets/contingency.mp4"
+failover_timeout_s = 3.0
+
+[vision]
+backend = "openvino"                   # torch | openvino | fake
+weights = "models/weights/yolov8n_openvino_model"
+device = "auto"                        # auto | cpu | cuda | intel:gpu
+conf = 0.70
+imgsz = 640                            # bajar a 480 si el equipo no alcanza ~15 FPS
+
+[sightings]
+cooldown_min = 10.0
+
+[ui]
+language = "es"                        # es | en
+inactivity_s = 60
+touch_screen_name = ""                 # vacío = pantalla primaria
+
+[kiosk]
+enabled = false
+
+[data]
+db_path = "data/observatorio.db"
+media_dir = "data/media"
+
+[logging]
+level = "DEBUG"
+dir = "logs"
