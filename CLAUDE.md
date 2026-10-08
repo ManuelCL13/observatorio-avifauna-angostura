@@ -70,5 +70,5 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Tests Qt con texto en modo `offscreen`: sin `QT_QPA_FONTDIR=C:\Windows\Fonts` el texto sale como cuadritos en capturas (solo afecta capturas de prueba).
 - Validar ≥ 15 FPS (RNF-01) en hardware NVIDIA real; idealmente una prueba temprana al cerrar la Fase 2.
 - Endurecimiento del kiosco a nivel SO (Ctrl+Alt+Supr, Assigned Access) aplazado a la Fase 10.
-- `assets/contingency.mp4` es hoy una copia de `test_video.mp4`: falta el video educativo real.
+- `assets/contingency.mp4` es un video de prueba distinto (aves del humedal, 29,97 FPS, con franjas negras integradas). Falta el video educativo definitivo del parque. Los `.mp4` no están en git: copiarlos a mano en cada equipo.
 - `seed/species.json` y `seed/quiz.json` son BORRADORES (5 especies + ficha genérica, 8 preguntas): validar textos, tamaños e identidad de especies (p. ej. "pato maicero" = *Anas georgica*, "jergón" = *Anas flavirostris*, garzas grande/chica) con el parque. Aún sin fotos ni cantos.
