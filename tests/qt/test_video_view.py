@@ -1,9 +1,9 @@
 import pytest
-from PySide6.QtCore import QRect, QSize
+from PySide6.QtCore import QRect, QRectF, QSize
 from pytestqt.qtbot import QtBot
 
 from fakes import make_frame
-from observatorio.ui.widgets.video_view import VideoView, fit_rect
+from observatorio.ui.widgets.video_view import Overlay, OverlayBox, VideoView, fit_rect, map_box
 from observatorio.video.frame_slot import Frame
 
 
@@ -38,3 +38,38 @@ def test_poll_picks_up_new_frames_and_paints(qtbot: QtBot) -> None:
 
     view.set_hud_lines(["LIVE", "Video: 24.0 FPS"])
     assert not view.grab().isNull()
+
+
+def test_map_box_scales_frame_pixels_into_the_drawn_area() -> None:
+    box = OverlayBox(100, 50, 300, 150, "Ave")
+    # 1000x500 frame drawn at half size, offset by (10, 20)
+    rect = map_box(box, QSize(1000, 500), QRect(10, 20, 500, 250))
+
+    assert rect == QRectF(60, 45, 100, 50)
+
+
+def make_view(qtbot: QtBot, frame: Frame) -> VideoView:
+    view = VideoView(lambda: frame, box_max_age_s=0.5)
+    qtbot.addWidget(view)
+    view.resize(320, 240)
+    view.show()
+    view.poll()
+    return view
+
+
+def test_boxes_from_a_recent_frame_are_drawn(qtbot: QtBot) -> None:
+    view = make_view(qtbot, make_frame(10, timestamp=100.3))
+    boxes = [OverlayBox(1, 1, 20, 20, "Ave 91% #1")]
+
+    view.set_overlay(Overlay(frame_timestamp=100.0, boxes=boxes))
+
+    assert view.visible_boxes() == boxes
+    assert not view.grab().isNull()
+
+
+def test_stale_boxes_are_hidden(qtbot: QtBot) -> None:
+    view = make_view(qtbot, make_frame(10, timestamp=105.0))
+
+    view.set_overlay(Overlay(frame_timestamp=100.0, boxes=[OverlayBox(1, 1, 20, 20, "Ave")]))
+
+    assert view.visible_boxes() == []

@@ -13,3 +13,11 @@ VIDEO_BACKGROUND = QColor(0, 0, 0)
 HUD_BACKGROUND = QColor(0, 0, 0, 170)
 HUD_FOREGROUND = QColor(255, 255, 255)
 HUD_FONT_PX = 18
+
+# Detection boxes: yellow stands out on water, sky and vegetation; black label text on
+# yellow gives ~15:1 contrast.
+BOX_COLOR = QColor(255, 214, 10)
+BOX_LABEL_TEXT = QColor(0, 0, 0)
+BOX_LINE_PX = 3
+BOX_LABEL_MIN_PX = 16
+BOX_LABEL_HEIGHT_RATIO = 1 / 36  # label font grows with the video height (wall display)

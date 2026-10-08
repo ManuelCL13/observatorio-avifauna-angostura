@@ -32,7 +32,8 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Configuración solo vía `config.py` (pydantic-settings). Nada de constantes mágicas para rutas, umbrales o URLs.
 - Rutas de medios relativas a `data/media/`; usar `MediaStore`.
 - Las vistas no consultan la DB directamente: usan repositorios/servicios y escuchan `contentChanged`.
-- El detector se usa a través del Protocol `vision/detector.py`; no importar `ultralytics` fuera de `ultralytics_detector.py`.
+- El detector se usa a través del Protocol `vision/detector.py`; en `src/` no importar `ultralytics` fuera de `ultralytics_detector.py` (`scripts/` y `training/` sí pueden).
+- Ultralytics corre con `YOLO_AUTOINSTALL=false` (kiosco offline): toda dependencia que pida (p. ej. `lap` para ByteTrack) debe declararse en `pyproject.toml`. Precisión FP16 = `quantize=16` (`half` está obsoleto en 8.4).
 - Type hints obligatorios; `mypy` y `ruff` limpios antes de cerrar una tarea.
 
 ## UI y accesibilidad (WCAG 2.1 AA)
@@ -46,20 +47,22 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 ## Flags de configuración clave
 - `video.source`: `mock` | `rtsp` · `video.rtsp_url` (contiene credenciales: nunca loguearla) · `video.failover_timeout_s = 3` · `video.recovery_s = 2`
 - `debug = true`: HUD sobre el video (fuente activa, FPS) y **F9** simula un corte de cámara
-- `vision.backend`: `torch` | `openvino` | `fake` · `vision.weights` (`.pt` o carpeta `*_openvino_model/`) · `vision.conf = 0.70` · `vision.imgsz = 640`
-- `vision.device`: `auto` | `cpu` | `cuda` | `intel:gpu` (`auto` = cuda si existe → intel:gpu con OpenVINO → cpu; se registra en log)
+- `vision.backend`: `torch` | `openvino` | `fake` · `vision.weights` (`.pt` o carpeta `*_openvino_model/`) · `vision.conf = 0.70` (mostrar/contar) · `vision.track_conf = 0.25` (tracker) · `vision.classes = ["bird"]` · `vision.imgsz = 640`
+- `vision.device`: `auto` | `cpu` | `cuda` | `intel:gpu` (`auto` = cuda si existe → intel:gpu solo si la GPU es Intel → cpu; se registra en log). En el PC AMD, `intel:gpu` explícito usa la GPU AMD vía OpenVINO (no oficial, probado OK)
+- Avistamientos = episodios de presencia por especie (`vision/sightings.py`): nuevo solo tras `cooldown_min` de ausencia; un ave quieta o re-identificada por el tracker no duplica
 - `config.toml` es por equipo (git-ignored); partir de `config.example.toml` (dev) o `config.prod.example.toml` (parque)
 - `sightings.cooldown_min` · `kiosk.enabled` (false en dev) · `ui.inactivity_s = 60` · `ui.touch_screen_name`
 
 ## Testing
 - Lógica pura (failover, sightings, repositorios, i18n) con pytest; vistas con pytest-qt.
-- Dobles de prueba en `tests/fakes.py` (`FakeSource`, `SourceSequence`, `make_frame`) y fixture `tiny_video` (mp4 generado al vuelo); no depender de GPU, red ni de los videos de `assets/`.
+- Dobles de prueba en `tests/fakes.py` (`FakeSource`, `SourceSequence`, `make_frame`), `FakeDetector` (backend `fake`) y fixture `tiny_video` (mp4 generado al vuelo); no depender de GPU, red ni de los videos de `assets/`.
 - Lógica temporal con reloj inyectable (`clock=`) para testear sin `sleep`.
 - Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
 
 ## Pendientes conocidos
 - Licencia Ultralytics AGPL-3.0: revisar con Colbún antes del despliegue.
-- Modelo actual = COCO genérico ("bird"); el fine-tuning de especies locales es la Fase 9.
+- Modelo actual = COCO genérico ("bird"); el fine-tuning de especies locales es la Fase 9. Medido en `test_video.mp4`: garzas y taguas en la orilla ≥ 80 %, pero taguas lejanas nadando solo ~22 % (no se muestran). `yolo11s` detecta algo más que `yolov8n` a ~2× costo.
+- Tests Qt con texto en modo `offscreen`: sin `QT_QPA_FONTDIR=C:\Windows\Fonts` el texto sale como cuadritos en capturas (solo afecta capturas de prueba).
 - Validar ≥ 15 FPS (RNF-01) en hardware NVIDIA real; idealmente una prueba temprana al cerrar la Fase 2.
 - Endurecimiento del kiosco a nivel SO (Ctrl+Alt+Supr, Assigned Access) aplazado a la Fase 10.
 - `assets/contingency.mp4` es hoy una copia de `test_video.mp4`: falta el video educativo real.

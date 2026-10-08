@@ -14,6 +14,7 @@ from observatorio.logging_setup import setup_logging
 from observatorio.services.i18n import I18n
 from observatorio.ui.main_window import MainWindow
 from observatorio.video.pipeline import VideoPipeline
+from observatorio.vision.pipeline import VisionPipeline
 
 log = logging.getLogger(__name__)
 
@@ -40,11 +41,21 @@ def main(argv: list[str] | None = None) -> int:
     i18n = I18n(settings.ui.language)
     app.setApplicationName(i18n.t("app.title"))
 
-    pipeline = VideoPipeline(settings.video)
-    app.aboutToQuit.connect(pipeline.stop)
-    pipeline.start()
+    video = VideoPipeline(settings.video)
+    vision = VisionPipeline(settings.vision, settings.sightings, video.live_slot)
+    video.source_changed.connect(vision.on_source_changed)
 
-    window = MainWindow(i18n, pipeline, debug=settings.debug)
+    def shutdown() -> None:
+        vision.stop()  # consumer first, then the producers it reads from
+        video.stop()
+
+    app.aboutToQuit.connect(shutdown)
+    video.start()
+    vision.start()
+
+    window = MainWindow(
+        i18n, video, vision, debug=settings.debug, box_max_age_s=settings.vision.box_max_age_s
+    )
     window.show()
 
     exit_code = app.exec()

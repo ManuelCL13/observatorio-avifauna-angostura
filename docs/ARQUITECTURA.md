@@ -71,8 +71,8 @@ Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite
 
 | Equipo | Instalación | Backend | FPS esperado (yolov8n) |
 |---|---|---|---|
-| PC dev (GPU AMD) | `uv sync --extra cpu` | `openvino` en CPU (o `torch` CPU) | ~15–25 con imgsz 640; bajar a 480 si hace falta |
-| Notebook (Intel Iris) | `uv sync --extra cpu` | `openvino`, `device = "intel:gpu"` | ~20–30 |
+| PC dev (Ryzen 5 7600 + GPU AMD gfx1200) | `uv sync --extra cpu` | `openvino` CPU: **30 ms** · `intel:gpu` (GPU AMD, no oficial): **14 ms** · `torch` CPU: 22 ms | **Medido**: la IA procesa los 24 FPS del video |
+| Notebook (Intel Iris) | `uv sync --extra cpu` | `openvino`, `device = "intel:gpu"` | ~20–30 (por medir) |
 | Parque (NVIDIA RTX 5090) | `uv sync --extra cu128` | `torch` CUDA, `half=True` (a futuro TensorRT) | ≫ 15 |
 | Cualquiera | — | `fake` (cajas sintéticas) | UI y tests |
 
@@ -81,6 +81,7 @@ Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite
 - `scripts/export_model.py` ejecuta `YOLO(weights).export(format="openvino")`.
 - `vision.device = "auto"`: elige cuda si está disponible; si no, intel:gpu cuando el backend es OpenVINO y hay iGPU Intel; si no, cpu. El dispositivo elegido se registra en el log.
 - **No se usa** ROCm ni torch-directml en Windows, porque son inestables o están poco mantenidos.
+- OpenVINO lista la GPU AMD como "GPU" vía OpenCL. Funciona, pero Intel no lo soporta oficialmente, por eso `auto` no la elige y hay que indicarla explícitamente.
 - RNF-01 (≥ 15 FPS) solo se certifica en hardware NVIDIA. Se recomienda una prueba temprana al cerrar la Fase 2.
 
 ## 4. Hilos y flujo de datos
@@ -100,11 +101,11 @@ Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite
 - **Overlay**: el video se pinta a los FPS de la cámara y las cajas se actualizan a los FPS de inferencia. Las cajas desaparecen si tienen más de ~0.5 s de antigüedad.
 
 ## 5. Persistencia temporal de avistamientos
-`SightingRegistry.update(detections)`:
-1. Ignora las detecciones con conf < `vision.conf` (0.70).
-2. Si el `track_id` es nuevo **y** la especie no se registró en los últimos `sightings.cooldown_min`, registra un avistamiento.
-3. Un ave inmóvil mantiene su `track_id`, así que no se duplica. Si el PTZ se mueve y el tracker reasigna IDs, el *cooldown* por especie evita duplicados.
-4. La lista "Avistamientos de la jornada" consulta solo la fecha local de hoy.
+Un avistamiento es un **episodio de presencia de una especie** (`SightingRegistry`):
+1. El tracker recibe detecciones desde `vision.track_conf` (0.25), para que no pierda el ave cuando la confianza baja un momento. Solo se muestran y cuentan las ≥ `vision.conf` (0.70).
+2. Empieza un episodio cuando aparece una detección **con `track_id`** de una especie que estuvo ausente al menos `sightings.cooldown_min`. ByteTrack confirma un objeto tras verlo en ≥ 2 fotogramas, lo que filtra falsos positivos de un solo fotograma.
+3. Mientras la especie siga viéndose, se actualiza el mismo episodio (`last_seen`, `max_count`, que es el máximo de individuos simultáneos). Un ave inmóvil durante horas, o re-identificada por el tracker tras un movimiento del PTZ, nunca se duplica.
+4. La lista "Avistamientos de la jornada" muestra solo la fecha local de hoy y descarta los días anteriores, así la memoria no crece con los días.
 
 ## 6. Pantallas
 `ScreenManager` lee `QGuiApplication.screens()` y escucha `screenAdded` y `screenRemoved`:

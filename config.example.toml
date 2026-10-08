@@ -17,14 +17,19 @@ open_timeout_s = 5.0                  # timeout de conexión/lectura RTSP
 reconnect_max_s = 10.0                # espera máxima entre reintentos de conexión
 
 [vision]
-backend = "openvino"                   # torch | openvino | fake
-weights = "models/weights/yolov8n_openvino_model"
-device = "auto"                        # auto | cpu | cuda | intel:gpu
-conf = 0.70
+backend = "openvino"                   # torch | openvino | fake (sin modelo, aves sintéticas)
+weights = "models/weights/yolov8n_openvino_model"   # generar con scripts/export_model.py
+# auto | cpu | cuda | intel:gpu. En el PC AMD, "intel:gpu" usa la GPU AMD vía OpenVINO
+# (no soportado oficialmente por Intel, pero probado: ~15 ms vs ~30 ms en CPU).
+device = "auto"
+conf = 0.70                            # confianza mínima para mostrar/contar un ave
+track_conf = 0.25                      # umbral interno del tracker (no se muestra)
 imgsz = 640                            # bajar a 480 si el equipo no alcanza ~15 FPS
+classes = ["bird"]                     # clases del modelo a usar; [] = todas
+box_max_age_s = 0.5                    # recuadros más antiguos no se dibujan
 
 [sightings]
-cooldown_min = 10.0
+cooldown_min = 10.0                    # ausencia mínima para contar un nuevo avistamiento
 
 [ui]
 language = "es"                        # es | en

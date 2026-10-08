@@ -52,7 +52,14 @@ class VisionSettings(_Section):
     weights: ProjectPath = Path("models/weights/yolov8n.pt")
     device: Literal["auto", "cpu", "cuda", "intel:gpu"] = "auto"
     conf: float = Field(default=0.70, ge=0.0, le=1.0)
+    # Lower threshold fed to the tracker so tracks survive brief confidence dips;
+    # only detections >= ``conf`` are shown/counted.
+    track_conf: float = Field(default=0.25, ge=0.0, le=1.0)
     imgsz: int = Field(default=640, ge=32)
+    # Model class names to keep; empty = all. COCO model: only "bird".
+    classes: list[str] = Field(default_factory=lambda: ["bird"])
+    # Boxes older than this are no longer drawn (inference runs slower than video).
+    box_max_age_s: float = Field(default=0.5, gt=0)
 
 
 class SightingsSettings(_Section):

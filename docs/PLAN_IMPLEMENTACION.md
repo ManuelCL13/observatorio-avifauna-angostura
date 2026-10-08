@@ -50,6 +50,7 @@ Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-0
 - La detección corre en el PC AMD (OpenVINO CPU) y en el notebook Intel (OpenVINO iGPU), con los FPS de cada equipo registrados en el log.
 - ≥ 15 FPS de inferencia en NVIDIA: prueba temprana si hay acceso a un equipo; si no, se valida en la Fase 10.
 - Un ave quieta mantiene su caja y genera un solo avistamiento.
+- ✅ Completada en el PC AMD (app completa + `test_video.mp4`): IA a 23,9 FPS (procesa todos los fotogramas) con 30 ms en CPU y 14 ms en GPU AMD vía OpenVINO; video estable a 24 FPS; un episodio de avistamiento con máximo 3 aves simultáneas. ⏳ Pendiente: medir en el notebook Intel.
 
 **Tests:** `SightingRegistry` (duplicados, cooldown, reasignación de IDs), `InferenceWorker` con `FakeDetector`.
 

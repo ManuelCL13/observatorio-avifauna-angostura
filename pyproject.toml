@@ -20,14 +20,16 @@ dependencies = [
 cpu = [
     "torch>=2.7",
     "torchvision>=0.22",
-    "ultralytics>=8.3",
+    "ultralytics>=8.4",
+    "lap>=0.5.12",  # ByteTrack assignment; declared so Ultralytics never pip-installs it
     "openvino>=2024.4",
 ]
 # Equipo del parque (NVIDIA RTX 5090 / Blackwell): torch con CUDA 12.8.
 cu128 = [
     "torch>=2.7",
     "torchvision>=0.22",
-    "ultralytics>=8.3",
+    "ultralytics>=8.4",
+    "lap>=0.5.12",  # ByteTrack assignment; declared so Ultralytics never pip-installs it
 ]
 
 [project.scripts]
@@ -89,8 +91,9 @@ mypy_path = "src"
 packages = ["observatorio"]
 
 [[tool.mypy.overrides]]
-module = ["ultralytics.*", "openvino.*"]
+module = ["ultralytics", "ultralytics.*", "openvino", "openvino.*"]
 ignore_missing_imports = true
+follow_imports = "skip"  # untyped third-party ML libraries
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

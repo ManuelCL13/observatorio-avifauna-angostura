@@ -4,5 +4,11 @@
   "hud.source.contingency": "● CONTINGENCIA",
   "hud.fps": "Video: {fps:.1f} FPS",
   "hud.outage.hint": "{key}: simular corte de cámara",
-  "hud.outage.on": "{key}: corte simulado ACTIVO (pulsar para restaurar)"
+  "hud.outage.on": "{key}: corte simulado ACTIVO (pulsar para restaurar)",
+  "hud.ai.loading": "IA: cargando modelo…",
+  "hud.ai.error": "IA: error al cargar el modelo (ver log)",
+  "hud.ai.paused": "IA: en pausa (video de contingencia)",
+  "hud.ai.ready": "IA: {device} · {fps:.1f} FPS · {ms:.0f} ms",
+  "hud.birds": "Aves en pantalla: {now} · Avistamientos hoy: {today}",
+  "vision.class.bird": "Ave"
 }
