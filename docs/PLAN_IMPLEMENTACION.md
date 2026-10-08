@@ -42,7 +42,7 @@ Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-0
 - Selección de dispositivo (`vision.device = auto`: cuda → intel:gpu → cpu), registrada en el log.
 - `scripts/export_model.py` (export a OpenVINO para los equipos de desarrollo).
 - `FakeDetector` (cajas sintéticas, para PCs sin GPU y para tests).
-- `InferenceWorker` con drop-frame y pausa en contingencia.
+- `InferenceWorker` con drop-frame sobre el fotograma visible. En contingencia sigue detectando para mantener la interacción, pero no suma avistamientos.
 - Overlay: cajas y etiquetas solo si conf ≥ 0.70. Varias aves a la vez.
 - `SightingRegistry` (track_id nuevo + cooldown por especie), por ahora en memoria.
 

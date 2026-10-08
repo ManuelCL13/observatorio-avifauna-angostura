@@ -90,14 +90,15 @@ Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite
    RTSP / mock, reconecta con backoff            │      ┌──► VideoView (GUI, QPainter: frame + cajas)
                                                  ├─ FailoverSupervisor ─ fuente activa ─┤
  [VideoWorker contingencia] ► LatestFrameSlot(cont)┘   (QTimer, >3 s sin frames)        └──► InferenceWorker
-                                                                                            (solo en vivo)
- InferenceWorker ── DetectionsReady(list[Detection], frame_id) ──► AppState ──► overlay / "En pantalla ahora"
+                                                                                      (frame visible, vivo o contingencia)
+ InferenceWorker ── DetectionResult(detections, frame, source) ──► overlay / "En pantalla ahora" (siempre)
                                                                     └──► SightingRegistry ──► DB + lista del día
+                                                                         (solo si source = LIVE)
 ```
 - **LatestFrameSlot**: un único hueco protegido por lock, donde el frame nuevo reemplaza al anterior. Así se consigue el *drop-frame* natural y no se acumula retraso.
 - **VideoWorker**: usa `cv2.CAP_PROP_BUFFERSIZE=1` y `OPENCV_FFMPEG_CAPTURE_OPTIONS="rtsp_transport;tcp"` con timeouts. Si falla la lectura, libera la captura y reintenta con backoff exponencial (tope de 10 s). En modo mock, cuando el archivo termina, vuelve al inicio.
 - **FailoverSupervisor**: si pasan más de `failover_timeout_s` sin frames en vivo, cambia a contingencia y emite `sourceChanged`. Vuelve a la señal en vivo tras N frames sanos consecutivos (histéresis, para evitar el parpadeo).
-- **InferenceWorker**: se carga el modelo según `vision.backend`/`vision.device` y se hace un *warm-up* al arrancar. Usa `half=True` solo en CUDA. Se pausa durante la contingencia. Mide los FPS de inferencia (objetivo ≥ 15).
+- **InferenceWorker**: se carga el modelo según `vision.backend`/`vision.device` y se hace un *warm-up* al arrancar. Usa FP16 (`quantize=16`) solo en CUDA. Analiza el fotograma **visible**: durante la contingencia sigue detectando, para que la experiencia no se interrumpa y los visitantes puedan seguir tocando aves e interactuando. Cada `Frame` y cada `DetectionResult` llevan su `source` (`LIVE`/`CONTINGENCY`), y solo los resultados `LIVE` se suman a los avistamientos del día, porque las aves del video de contingencia no están en el humedal. Mide los FPS de inferencia (objetivo ≥ 15).
 - **Overlay**: el video se pinta a los FPS de la cámara y las cajas se actualizan a los FPS de inferencia. Las cajas desaparecen si tienen más de ~0.5 s de antigüedad.
 
 ## 5. Persistencia temporal de avistamientos

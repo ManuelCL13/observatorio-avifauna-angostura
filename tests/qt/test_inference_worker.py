@@ -5,7 +5,7 @@ import pytest
 from pytestqt.qtbot import QtBot
 
 from fakes import make_frame
-from observatorio.video.frame_slot import BgrImage, LatestFrameSlot
+from observatorio.video.frame_slot import BgrImage, LatestFrameSlot, SourceKind
 from observatorio.vision.detector import Detection, DetectionResult
 from observatorio.vision.inference_worker import InferenceStatus, InferenceWorker
 
@@ -60,7 +60,7 @@ def workers() -> Iterator[list[InferenceWorker]]:
 def start_worker(
     detector: ScriptedDetector, slot: LatestFrameSlot, workers: list[InferenceWorker]
 ) -> tuple[InferenceWorker, list[DetectionResult]]:
-    worker = InferenceWorker(lambda: detector, slot)
+    worker = InferenceWorker(lambda: detector, slot.latest)
     results: list[DetectionResult] = []
     worker.result_ready.connect(results.append)
     workers.append(worker)
@@ -110,24 +110,31 @@ def test_slow_inference_skips_intermediate_frames(
     assert indices == sorted(indices)
 
 
-def test_paused_worker_does_not_infer(
+def test_results_carry_the_source_of_the_frame(
     qtbot: QtBot, slot: LatestFrameSlot, workers: list[InferenceWorker]
 ) -> None:
-    detector = ScriptedDetector()
-    worker, results = start_worker(detector, slot, workers)
-    worker.set_paused(True)
-    slot.put(make_frame(1))
-    qtbot.wait(150)
-    assert results == []
+    _, results = start_worker(ScriptedDetector(), slot, workers)
+    slot.put(make_frame(1, source=SourceKind.CONTINGENCY))
 
-    worker.set_paused(False)
     qtbot.waitUntil(lambda: len(results) == 1, timeout=WAIT_MS)
+    assert results[0].source is SourceKind.CONTINGENCY
+
+
+def test_frames_from_different_sources_with_equal_index_are_both_processed(
+    qtbot: QtBot, slot: LatestFrameSlot, workers: list[InferenceWorker]
+) -> None:
+    _, results = start_worker(ScriptedDetector(), slot, workers)
+    slot.put(make_frame(7))
+    qtbot.waitUntil(lambda: len(results) == 1, timeout=WAIT_MS)
+
+    slot.put(make_frame(7, source=SourceKind.CONTINGENCY))  # independent counters collide
+    qtbot.waitUntil(lambda: len(results) == 2, timeout=WAIT_MS)
 
 
 def test_load_failure_reports_error_status(
     qtbot: QtBot, slot: LatestFrameSlot, workers: list[InferenceWorker]
 ) -> None:
-    worker = InferenceWorker(lambda: ScriptedDetector(fail_load=True), slot)
+    worker = InferenceWorker(lambda: ScriptedDetector(fail_load=True), slot.latest)
     workers.append(worker)
     with qtbot.waitSignal(
         worker.status_changed, check_params_cb=lambda s: s is InferenceStatus.ERROR
@@ -150,7 +157,7 @@ def test_inference_error_does_not_kill_the_worker(
 
 def test_stop_closes_the_detector(slot: LatestFrameSlot) -> None:
     detector = ScriptedDetector()
-    worker = InferenceWorker(lambda: detector, slot)
+    worker = InferenceWorker(lambda: detector, slot.latest)
     worker.start()
     time.sleep(0.05)
     worker.stop()

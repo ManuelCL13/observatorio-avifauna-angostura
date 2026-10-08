@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from observatorio.video.frame_slot import BgrImage, Frame, to_qimage
+from observatorio.video.frame_slot import BgrImage, Frame, SourceKind, to_qimage
 
 FRAME_SHAPE = (48, 64, 3)
 TINY_VIDEO_FPS = 10.0
@@ -15,9 +15,9 @@ def make_image(value: int = 0) -> BgrImage:
     return np.full(FRAME_SHAPE, value % 256, dtype=np.uint8)
 
 
-def make_frame(index: int, timestamp: float = 0.0) -> Frame:
+def make_frame(index: int, timestamp: float = 0.0, source: SourceKind = SourceKind.LIVE) -> Frame:
     image = make_image(index)
-    return Frame(image, to_qimage(image), index, timestamp)
+    return Frame(image, to_qimage(image), index, timestamp, source)
 
 
 class FakeSource:

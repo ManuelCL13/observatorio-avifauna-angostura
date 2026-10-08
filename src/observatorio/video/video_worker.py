@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QThread, Signal
 
-from observatorio.video.frame_slot import Frame, LatestFrameSlot, to_qimage
+from observatorio.video.frame_slot import Frame, LatestFrameSlot, SourceKind, to_qimage
 from observatorio.video.sources import FrameSource
 
 log = logging.getLogger(__name__)
@@ -29,11 +29,13 @@ class VideoWorker(QThread):
         slot: LatestFrameSlot,
         reconnect_max_s: float,
         name: str,
+        kind: SourceKind = SourceKind.LIVE,
     ) -> None:
         super().__init__()
         self.setObjectName(name)
         self._source_factory = source_factory
         self._slot = slot
+        self._kind = kind
         self._reconnect_max_s = reconnect_max_s
         self._stop_event = threading.Event()
         self._running = threading.Event()
@@ -96,7 +98,9 @@ class VideoWorker(QThread):
             if image is None:
                 return
             self._index += 1
-            self._slot.put(Frame(image, to_qimage(image), self._index, time.monotonic()))
+            self._slot.put(
+                Frame(image, to_qimage(image), self._index, time.monotonic(), self._kind)
+            )
 
             if period:
                 next_due += period

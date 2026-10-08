@@ -42,8 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName(i18n.t("app.title"))
 
     video = VideoPipeline(settings.video)
-    vision = VisionPipeline(settings.vision, settings.sightings, video.live_slot)
-    video.source_changed.connect(vision.on_source_changed)
+    vision = VisionPipeline(settings.vision, settings.sightings, video.active_frame)
 
     def shutdown() -> None:
         vision.stop()  # consumer first, then the producers it reads from

@@ -1,7 +1,9 @@
-"""Inference thread: runs the detector on the newest live frame only (drop-frame).
+"""Inference thread: runs the detector on the newest *displayed* frame (drop-frame).
 
-If inference is slower than the camera, intermediate frames are simply skipped, so
-detections never lag behind the video.
+If inference is slower than the video, intermediate frames are simply skipped, so
+detections never lag behind it. During failover the displayed frame comes from the
+contingency video, so visitors keep seeing boxes; each result carries the frame's
+``source`` so only live footage counts as a sighting.
 """
 
 from __future__ import annotations
@@ -14,13 +16,12 @@ from enum import StrEnum
 
 from PySide6.QtCore import QThread, Signal
 
-from observatorio.video.frame_slot import LatestFrameSlot
+from observatorio.video.frame_slot import Frame
 from observatorio.vision.detector import DetectionResult, Detector
 
 log = logging.getLogger(__name__)
 
 IDLE_POLL_S = 0.005
-PAUSE_POLL_S = 0.05
 ERROR_BACKOFF_S = 1.0
 
 
@@ -37,27 +38,20 @@ class InferenceWorker(QThread):
     def __init__(
         self,
         detector_factory: Callable[[], Detector],
-        slot: LatestFrameSlot,
+        frame_provider: Callable[[], Frame | None],
         name: str = "InferenceWorker",
     ) -> None:
+        """``frame_provider`` is called from this thread; it must be thread-safe
+        (e.g. ``VideoPipeline.active_frame``, which reads lock-protected slots)."""
         super().__init__()
         self.setObjectName(name)
         self._detector_factory = detector_factory
-        self._slot = slot
+        self._frame_provider = frame_provider
         self._stop_event = threading.Event()
-        self._running = threading.Event()
-        self._running.set()
         self.device = ""
-
-    def set_paused(self, paused: bool) -> None:
-        if paused:
-            self._running.clear()
-        else:
-            self._running.set()
 
     def stop(self) -> None:
         self._stop_event.set()
-        self._running.set()
         self.wait()
 
     def run(self) -> None:
@@ -80,16 +74,14 @@ class InferenceWorker(QThread):
             log.info("%s: stopped", self.objectName())
 
     def _loop(self, detector: Detector) -> None:
-        last_index: int | None = None
+        # Compare by identity: live and contingency frames have independent index counters.
+        last_frame: Frame | None = None
         while not self._stop_event.is_set():
-            if not self._running.is_set():
-                self._stop_event.wait(PAUSE_POLL_S)
-                continue
-            frame = self._slot.latest()
-            if frame is None or frame.index == last_index:
+            frame = self._frame_provider()
+            if frame is None or frame is last_frame:
                 self._stop_event.wait(IDLE_POLL_S)
                 continue
-            last_index = frame.index
+            last_frame = frame
 
             started = time.perf_counter()
             try:
@@ -100,5 +92,5 @@ class InferenceWorker(QThread):
                 continue
             elapsed_ms = (time.perf_counter() - started) * 1000
             self.result_ready.emit(
-                DetectionResult(frame.index, frame.timestamp, detections, elapsed_ms)
+                DetectionResult(frame.index, frame.timestamp, detections, elapsed_ms, frame.source)
             )

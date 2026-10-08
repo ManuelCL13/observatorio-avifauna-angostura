@@ -10,21 +10,17 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
-from enum import StrEnum
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from observatorio.video.frame_slot import Frame, LatestFrameSlot
+from observatorio.video.frame_slot import Frame, LatestFrameSlot, SourceKind
+
+__all__ = ["FailoverPolicy", "FailoverSupervisor", "SourceKind"]
 
 log = logging.getLogger(__name__)
 
 CHECK_INTERVAL_MS = 100
 RECOVERY_MAX_GAP_S = 0.5
-
-
-class SourceKind(StrEnum):
-    LIVE = "live"
-    CONTINGENCY = "contingency"
 
 
 class FailoverPolicy:

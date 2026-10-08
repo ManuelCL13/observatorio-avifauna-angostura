@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from observatorio.video.frame_slot import BgrImage
+from observatorio.video.frame_slot import BgrImage, SourceKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,12 +24,14 @@ class Detection:
 
 @dataclass(frozen=True, slots=True)
 class DetectionResult:
-    """Detections for one frame, plus timing for the HUD/logs."""
+    """Detections for one frame, plus timing for the HUD/logs. ``source`` says whether
+    the frame was live wetland footage (counts as a sighting) or the contingency video."""
 
     frame_index: int
     frame_timestamp: float
     detections: list[Detection] = field(default_factory=list)
     inference_ms: float = 0.0
+    source: SourceKind = SourceKind.LIVE
 
 
 class Detector(Protocol):

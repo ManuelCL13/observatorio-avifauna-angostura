@@ -1,15 +1,19 @@
-"""Wires detector, inference thread and sightings registry; pauses AI on contingency."""
+"""Wires detector, inference thread and sightings registry.
+
+Detection runs on whatever is on screen (live or contingency) so the interactive
+experience continues during an outage; only live results feed the daily sightings.
+"""
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Signal
 
 from observatorio.config import SightingsSettings, VisionSettings
 from observatorio.core.metrics import RateMeter
-from observatorio.video.failover import SourceKind
-from observatorio.video.frame_slot import LatestFrameSlot
+from observatorio.video.frame_slot import Frame, SourceKind
 from observatorio.vision.detector import DetectionResult, Detector
 from observatorio.vision.fake_detector import FakeDetector
 from observatorio.vision.inference_worker import InferenceStatus, InferenceWorker
@@ -36,7 +40,7 @@ class VisionPipeline(QObject):
         self,
         vision: VisionSettings,
         sightings: SightingsSettings,
-        live_slot: LatestFrameSlot,
+        frame_provider: Callable[[], Frame | None],
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -44,7 +48,7 @@ class VisionPipeline(QObject):
         self.latest_result: DetectionResult | None = None
         self.status = InferenceStatus.LOADING
         self._fps = RateMeter()
-        self._worker = InferenceWorker(lambda: create_detector(vision), live_slot)
+        self._worker = InferenceWorker(lambda: create_detector(vision), frame_provider)
         self._worker.result_ready.connect(self._on_result)
         self._worker.status_changed.connect(self._on_status)
 
@@ -61,10 +65,6 @@ class VisionPipeline(QObject):
     def stop(self) -> None:
         self._worker.stop()
 
-    def on_source_changed(self, kind: SourceKind) -> None:
-        """No inference on the contingency video: it is not the wetland."""
-        self._worker.set_paused(kind is SourceKind.CONTINGENCY)
-
     def _on_status(self, status: InferenceStatus) -> None:
         self.status = status
         log.info("Inference status: %s (device=%s)", status, self.device or "-")
@@ -73,8 +73,10 @@ class VisionPipeline(QObject):
     def _on_result(self, result: DetectionResult) -> None:
         self.latest_result = result
         self._fps.tick()
-        changed: list[Sighting] = self.registry.update(result.detections)
         self.detections_changed.emit(result)
+        if result.source is not SourceKind.LIVE:
+            return  # contingency birds are shown for interaction but are not in the wetland
+        changed: list[Sighting] = self.registry.update(result.detections)
         if changed:
             for sighting in changed:
                 log.info("Sighting: %s x%d", sighting.class_name, sighting.max_count)

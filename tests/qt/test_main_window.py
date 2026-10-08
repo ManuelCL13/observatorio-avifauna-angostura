@@ -31,8 +31,9 @@ def video(tiny_video: Path) -> Iterator[VideoPipeline]:
 
 @pytest.fixture
 def vision(video: VideoPipeline) -> Iterator[VisionPipeline]:
-    pipeline = VisionPipeline(VisionSettings(backend="fake"), SightingsSettings(), video.live_slot)
-    video.source_changed.connect(pipeline.on_source_changed)
+    pipeline = VisionPipeline(
+        VisionSettings(backend="fake"), SightingsSettings(), video.active_frame
+    )
     pipeline.start()
     yield pipeline
     pipeline.stop()
@@ -76,22 +77,32 @@ def test_debug_labels_include_confidence_and_track_id(
     assert any(label.startswith("Ave ") and "%" in label and "#" in label for label in labels)
 
 
-def test_simulated_outage_fails_over_pauses_ai_and_recovers(
+def test_outage_keeps_detecting_on_contingency_without_counting_sightings(
     qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline
 ) -> None:
     window = make_window(qtbot, video, vision, debug=True)
-    qtbot.waitUntil(lambda: window.video_view.current_frame is not None, timeout=WAIT_MS)
+    qtbot.waitUntil(lambda: len(vision.registry.today()) == 1, timeout=WAIT_MS)
     assert video.active_source is SourceKind.LIVE
 
     window.toggle_simulated_outage()
     qtbot.waitUntil(lambda: video.active_source is SourceKind.CONTINGENCY, timeout=WAIT_MS)
     qtbot.waitUntil(
         lambda: (
-            (frame := video.active_frame()) is not None and frame is video.contingency_slot.latest()
+            (result := vision.latest_result) is not None
+            and result.source is SourceKind.CONTINGENCY
+            and bool(window.video_view.visible_boxes())
         ),
         timeout=WAIT_MS,
     )
-    qtbot.waitUntil(lambda: window.video_view.visible_boxes() == [], timeout=WAIT_MS)
+
+    # Birds keep being boxed for visitors, but the daily list is untouched.
+    def snapshot() -> list[tuple[object, ...]]:
+        return [(s.first_seen, s.last_seen, s.max_count) for s in vision.registry.today()]
+
+    before = snapshot()
+    qtbot.wait(300)
+    assert snapshot() == before
+    assert len(before) == 1
 
     window.toggle_simulated_outage()
     qtbot.waitUntil(lambda: video.active_source is SourceKind.LIVE, timeout=WAIT_MS)

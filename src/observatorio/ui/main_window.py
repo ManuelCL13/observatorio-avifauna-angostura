@@ -76,9 +76,9 @@ class MainWindow(QMainWindow):
             [
                 t("hud.source.live" if live else "hud.source.contingency"),
                 t("hud.fps", fps=self.video_view.display_fps()),
-                self._ai_status_line(live),
+                self._ai_status_line(),
                 t(
-                    "hud.birds",
+                    "hud.birds" if live else "hud.birds.contingency",
                     now=len(self.video_view.visible_boxes()),
                     today=len(self._vision.registry.today()),
                 ),
@@ -86,15 +86,13 @@ class MainWindow(QMainWindow):
             ]
         )
 
-    def _ai_status_line(self, live: bool) -> str:
+    def _ai_status_line(self) -> str:
         t = self._i18n.t
         status = self._vision.status
         if status is InferenceStatus.LOADING:
             return t("hud.ai.loading")
         if status is InferenceStatus.ERROR:
             return t("hud.ai.error")
-        if not live:
-            return t("hud.ai.paused")
         result = self._vision.latest_result
         return t(
             "hud.ai.ready",

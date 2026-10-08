@@ -50,6 +50,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - `vision.backend`: `torch` | `openvino` | `fake` · `vision.weights` (`.pt` o carpeta `*_openvino_model/`) · `vision.conf = 0.70` (mostrar/contar) · `vision.track_conf = 0.25` (tracker) · `vision.classes = ["bird"]` · `vision.imgsz = 640`
 - `vision.device`: `auto` | `cpu` | `cuda` | `intel:gpu` (`auto` = cuda si existe → intel:gpu solo si la GPU es Intel → cpu; se registra en log). En el PC AMD, `intel:gpu` explícito usa la GPU AMD vía OpenVINO (no oficial, probado OK)
 - Avistamientos = episodios de presencia por especie (`vision/sightings.py`): nuevo solo tras `cooldown_min` de ausencia; un ave quieta o re-identificada por el tracker no duplica
+- Contingencia (decisión del usuario): la IA **sigue detectando** sobre el video de contingencia para mantener la interacción, pero **no suma avistamientos**. Cada `Frame`/`DetectionResult` lleva `source` (`SourceKind.LIVE`/`CONTINGENCY`); filtrar por eso, nunca por el estado actual del supervisor
 - `config.toml` es por equipo (git-ignored); partir de `config.example.toml` (dev) o `config.prod.example.toml` (parque)
 - `sightings.cooldown_min` · `kiosk.enabled` (false en dev) · `ui.inactivity_s = 60` · `ui.touch_screen_name`
 

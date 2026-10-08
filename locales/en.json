@@ -7,8 +7,8 @@
   "hud.outage.on": "{key}: simulated outage ACTIVE (press to restore)",
   "hud.ai.loading": "AI: loading model…",
   "hud.ai.error": "AI: model failed to load (see log)",
-  "hud.ai.paused": "AI: paused (contingency video)",
   "hud.ai.ready": "AI: {device} · {fps:.1f} FPS · {ms:.0f} ms",
   "hud.birds": "Birds on screen: {now} · Sightings today: {today}",
+  "hud.birds.contingency": "Birds on screen: {now} · Sightings today: {today} (contingency: not counted)",
   "vision.class.bird": "Bird"
 }

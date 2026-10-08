@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
+from enum import StrEnum
 
 import numpy as np
 from numpy.typing import NDArray
@@ -12,18 +13,25 @@ from PySide6.QtGui import QImage
 BgrImage = NDArray[np.uint8]
 
 
+class SourceKind(StrEnum):
+    LIVE = "live"
+    CONTINGENCY = "contingency"
+
+
 @dataclass(frozen=True, slots=True)
 class Frame:
     """A decoded video frame.
 
     ``image`` (BGR) is for inference; ``qimage`` is an independent copy ready to paint,
-    built in the worker thread so the GUI thread never converts pixels.
+    built in the worker thread so the GUI thread never converts pixels. ``source`` travels
+    with the frame so consumers know where it came from even right at a failover switch.
     """
 
     image: BgrImage
     qimage: QImage
     index: int
     timestamp: float
+    source: SourceKind = SourceKind.LIVE
 
 
 def to_qimage(image: BgrImage) -> QImage:

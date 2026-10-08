@@ -32,6 +32,7 @@ class VideoPipeline(QObject):
             self.contingency_slot,
             settings.reconnect_max_s,
             "VideoWorker-contingency",
+            kind=SourceKind.CONTINGENCY,
         )
         self._contingency_worker.set_paused(True)  # only decode it while it is shown
 
