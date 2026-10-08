@@ -17,11 +17,11 @@ htmlcov/
 config.toml
 
 # Datos y artefactos locales
-data/
-logs/
-models/weights/
+/data/
+/logs/
+/models/weights/
 *_openvino_model/
-runs/
+/runs/
 
 # Medios pesados (se distribuyen aparte)
 assets/*.mp4

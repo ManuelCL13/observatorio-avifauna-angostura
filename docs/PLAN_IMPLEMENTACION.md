@@ -63,6 +63,7 @@ Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-0
 - El `SightingRegistry` pasa a persistir en `SightingRepo`.
 
 **Criterios de aceptación:** DB creada desde cero con `alembic upgrade head` + seed. Tests de repositorios sobre SQLite temporal.
+- ✅ Completada. La app migra y siembra sola al iniciar (6 fichas, 8 preguntas). Los avistamientos se guardan y se restauran tras un reinicio sin duplicarse (verificado con la app real). Los recuadros toman el nombre de la ficha y se actualizan al editarla. 127 tests. ⏳ Contenido de las semillas pendiente de validación por el parque.
 
 ## Fase 4 — Consola táctil (RF-06, RF-07, RF-08, RNF-02, RNF-04)
 **Tareas**

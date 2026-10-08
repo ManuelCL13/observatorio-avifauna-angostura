@@ -23,6 +23,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_FILE = PROJECT_ROOT / "config.toml"
 CONFIG_ENV_VAR = "OBS_CONFIG"
 
+Language = Literal["es", "en"]
+SUPPORTED_LANGUAGES: tuple[Language, ...] = ("es", "en")
+DEFAULT_LANGUAGE: Language = "es"
+
 
 def _resolve(path: Path) -> Path:
     return path if path.is_absolute() else PROJECT_ROOT / path
@@ -67,7 +71,7 @@ class SightingsSettings(_Section):
 
 
 class UiSettings(_Section):
-    language: Literal["es", "en"] = "es"
+    language: Language = DEFAULT_LANGUAGE
     inactivity_s: int = Field(default=60, ge=5)
     touch_screen_name: str = ""
 

@@ -1,0 +1,109 @@
+{
+  "_comment": "BORRADOR de preguntas del Quiz de Quíbar: validar con el equipo del Parque Angostura. Cada pregunta: 2 a 4 alternativas, exactamente una correcta.",
+  "questions": [
+    {
+      "key": "tagua_ligas",
+      "sort_order": 10,
+      "texts": {
+        "es": {"text": "¿Qué ave del humedal tiene unas «ligas» rojas en las patas?", "explanation": "La tagua común tiene un anillo rojo sobre cada pata, como una liga. Por eso en inglés se llama «Red-gartered Coot»."},
+        "en": {"text": "Which wetland bird has red «garters» on its legs?", "explanation": "The Red-gartered Coot has a red ring above each foot, like a garter. That is where its name comes from."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "La tagua", "en": "The coot"}},
+        {"texts": {"es": "La garza grande", "en": "The Great Egret"}},
+        {"texts": {"es": "El pato maicero", "en": "The Yellow-billed Pintail"}}
+      ]
+    },
+    {
+      "key": "tagua_nido",
+      "sort_order": 20,
+      "texts": {
+        "es": {"text": "¿Dónde construye su nido la tagua?", "explanation": "La tagua arma una plataforma flotante con plantas acuáticas, anclada a la vegetación del humedal."},
+        "en": {"text": "Where does the coot build its nest?", "explanation": "The coot builds a floating platform of aquatic plants, anchored to the wetland vegetation."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "Sobre el agua, en un nido flotante", "en": "On the water, in a floating nest"}},
+        {"texts": {"es": "En lo alto de los árboles", "en": "High up in trees"}},
+        {"texts": {"es": "En cuevas de roca", "en": "In rock caves"}}
+      ]
+    },
+    {
+      "key": "tagua_dieta",
+      "sort_order": 30,
+      "texts": {
+        "es": {"text": "¿De qué se alimenta principalmente la tagua?", "explanation": "La tagua come sobre todo plantas acuáticas y algas, y a veces se sumerge para alcanzarlas."},
+        "en": {"text": "What does the coot mainly eat?", "explanation": "The coot mostly eats aquatic plants and algae, sometimes diving to reach them."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "Plantas acuáticas", "en": "Aquatic plants"}},
+        {"texts": {"es": "Peces grandes", "en": "Large fish"}},
+        {"texts": {"es": "Frutas de los árboles", "en": "Tree fruits"}}
+      ]
+    },
+    {
+      "key": "maicero_nombre",
+      "sort_order": 40,
+      "texts": {
+        "es": {"text": "¿Por qué al pato maicero se le llama así?", "explanation": "Se le asocia a buscar alimento en campos de cultivo, como los de maíz, además de los humedales."},
+        "en": {"text": "Why is the Yellow-billed Pintail called «pato maicero» in Chile?", "explanation": "It is known for feeding in crop fields such as maize, as well as in wetlands."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "Porque se alimenta en campos de cultivo, como los de maíz", "en": "Because it feeds in crop fields such as maize"}},
+        {"texts": {"es": "Porque sus plumas son amarillas como el maíz", "en": "Because its feathers are yellow like corn"}},
+        {"texts": {"es": "Porque solo vive en el norte de Chile", "en": "Because it only lives in northern Chile"}}
+      ]
+    },
+    {
+      "key": "garzas_diferencia",
+      "sort_order": 50,
+      "texts": {
+        "es": {"text": "¿Cómo distingues a la garza chica de la garza grande?", "explanation": "La garza chica tiene pico negro y pies amarillos. La garza grande es más alta y tiene pico amarillo y pies negros."},
+        "en": {"text": "How can you tell the Snowy Egret from the Great Egret?", "explanation": "The Snowy Egret has a black bill and yellow feet. The Great Egret is taller, with a yellow bill and black feet."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "La garza chica tiene pico negro y pies amarillos", "en": "The Snowy Egret has a black bill and yellow feet"}},
+        {"texts": {"es": "La garza chica es de color gris", "en": "The Snowy Egret is grey"}},
+        {"texts": {"es": "No hay ninguna diferencia", "en": "There is no difference"}}
+      ]
+    },
+    {
+      "key": "garza_caza",
+      "sort_order": 60,
+      "texts": {
+        "es": {"text": "¿Cómo caza la garza grande?", "explanation": "La garza espera inmóvil en aguas poco profundas y atrapa a sus presas con un movimiento rapidísimo del cuello."},
+        "en": {"text": "How does the Great Egret hunt?", "explanation": "The egret waits motionless in shallow water and catches prey with a lightning-fast strike of its neck."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "Se queda quieta en el agua y atrapa peces con el pico", "en": "It stands still in the water and catches fish with its bill"}},
+        {"texts": {"es": "Bucea hasta el fondo del embalse", "en": "It dives to the bottom of the reservoir"}},
+        {"texts": {"es": "Caza insectos en pleno vuelo de noche", "en": "It catches insects in flight at night"}}
+      ]
+    },
+    {
+      "key": "humedal_que_es",
+      "sort_order": 70,
+      "texts": {
+        "es": {"text": "¿Qué es un humedal?", "explanation": "Un humedal es un ecosistema donde el agua cubre el suelo o está muy cerca de la superficie durante todo o parte del año. Es hogar de muchísimas aves."},
+        "en": {"text": "What is a wetland?", "explanation": "A wetland is an ecosystem where water covers the soil or is very close to the surface all or part of the year. It is home to many birds."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "Un ecosistema donde el agua cubre el suelo gran parte del año", "en": "An ecosystem where water covers the ground much of the year"}},
+        {"texts": {"es": "Un desierto muy seco", "en": "A very dry desert"}},
+        {"texts": {"es": "Un bosque en la cima de una montaña", "en": "A forest on a mountain top"}}
+      ]
+    },
+    {
+      "key": "observar_respeto",
+      "sort_order": 80,
+      "texts": {
+        "es": {"text": "¿Cuál es la mejor forma de observar aves en el humedal?", "explanation": "Mantener distancia y silencio evita asustarlas. Darles pan les hace daño y altera su alimentación natural."},
+        "en": {"text": "What is the best way to watch birds at the wetland?", "explanation": "Keeping your distance and staying quiet avoids scaring them. Feeding them bread harms them and disrupts their natural diet."}
+      },
+      "options": [
+        {"correct": true, "texts": {"es": "Observar en silencio y a distancia", "en": "Watch quietly from a distance"}},
+        {"texts": {"es": "Darles pan para que se acerquen", "en": "Feed them bread so they come closer"}},
+        {"texts": {"es": "Acercarse lo más posible para la foto", "en": "Get as close as possible for a photo"}}
+      ]
+    }
+  ]
+}

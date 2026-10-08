@@ -108,3 +108,30 @@ def test_today_drops_previous_days() -> None:
     clock.advance(days=1)
 
     assert registry.today() == []
+
+
+def test_restored_open_episode_is_not_counted_again_after_restart() -> None:
+    clock = FakeClock()
+    before_restart = SightingRegistry(COOLDOWN_MIN, clock=clock)
+    before_restart.update([bird(1)])
+    persisted = before_restart.today()
+
+    clock.advance(minutes=2)  # app restarts, the bird is still there
+    registry = SightingRegistry(COOLDOWN_MIN, clock=clock)
+    registry.restore(persisted)
+
+    assert registry.update([bird(50)]) == []
+    assert len(registry.today()) == 1
+
+
+def test_restored_episode_past_cooldown_allows_a_new_sighting() -> None:
+    clock = FakeClock()
+    old = SightingRegistry(COOLDOWN_MIN, clock=clock)
+    old.update([bird(1)])
+
+    clock.advance(minutes=COOLDOWN_MIN + 5)
+    registry = SightingRegistry(COOLDOWN_MIN, clock=clock)
+    registry.restore(old.today())
+
+    assert len(registry.update([bird(2)])) == 1
+    assert len(registry.today()) == 2

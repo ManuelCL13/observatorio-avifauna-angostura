@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 
+from observatorio.data.schemas import QuizQuestionIn, SpeciesIn
 from observatorio.video.frame_slot import BgrImage, Frame, SourceKind, to_qimage
 
 FRAME_SHAPE = (48, 64, 3)
@@ -61,3 +64,41 @@ class SourceSequence:
         source = self._sources[min(self.calls, len(self._sources) - 1)]
         self.calls += 1
         return source
+
+
+def make_species(
+    key: str = "tagua",
+    name_es: str = "Tagua",
+    name_en: str = "Coot",
+    model_class_name: str | None = None,
+    **fields: Any,
+) -> SpeciesIn:
+    def text(name: str) -> dict[str, str]:
+        return {"common_name": name, "habitat": "h", "diet": "d", "description": "x"}
+
+    return SpeciesIn.model_validate(
+        {
+            "key": key,
+            "scientific_name": "Fulica armillata",
+            "conservation_status": "LC",
+            "model_class_name": model_class_name,
+            "texts": {"es": text(name_es), "en": text(name_en)},
+            **fields,
+        }
+    )
+
+
+def make_question(key: str = "q1", correct_index: int = 0, options: int = 3) -> QuizQuestionIn:
+    return QuizQuestionIn.model_validate(
+        {
+            "key": key,
+            "texts": {
+                "es": {"text": f"¿{key}?", "explanation": "porque sí"},
+                "en": {"text": f"{key}?", "explanation": "because"},
+            },
+            "options": [
+                {"correct": i == correct_index, "texts": {"es": f"op{i}", "en": f"opt{i}"}}
+                for i in range(options)
+            ],
+        }
+    )

@@ -10,6 +10,9 @@ from PySide6.QtWidgets import QApplication
 
 from observatorio import __version__
 from observatorio.config import config_file_path, load_settings
+from observatorio.data.db import Database
+from observatorio.data.repositories import QuizRepository, SightingRepository, SpeciesRepository
+from observatorio.data.seed import load_seed, seed_if_empty
 from observatorio.logging_setup import setup_logging
 from observatorio.services.i18n import I18n
 from observatorio.ui.main_window import MainWindow
@@ -41,19 +44,33 @@ def main(argv: list[str] | None = None) -> int:
     i18n = I18n(settings.ui.language)
     app.setApplicationName(i18n.t("app.title"))
 
+    db = Database(settings.data.db_path)
+    db.migrate()
+    species = SpeciesRepository(db)
+    quiz = QuizRepository(db)
+    seed_if_empty(load_seed(), species, quiz)
+
     video = VideoPipeline(settings.video)
-    vision = VisionPipeline(settings.vision, settings.sightings, video.active_frame)
+    vision = VisionPipeline(
+        settings.vision, settings.sightings, video.active_frame, SightingRepository(db)
+    )
 
     def shutdown() -> None:
         vision.stop()  # consumer first, then the producers it reads from
         video.stop()
+        db.dispose()
 
     app.aboutToQuit.connect(shutdown)
     video.start()
     vision.start()
 
     window = MainWindow(
-        i18n, video, vision, debug=settings.debug, box_max_age_s=settings.vision.box_max_age_s
+        i18n,
+        video,
+        vision,
+        species,
+        debug=settings.debug,
+        box_max_age_s=settings.vision.box_max_age_s,
     )
     window.show()
 

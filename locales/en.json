@@ -9,6 +9,5 @@
   "hud.ai.error": "AI: model failed to load (see log)",
   "hud.ai.ready": "AI: {device} · {fps:.1f} FPS · {ms:.0f} ms",
   "hud.birds": "Birds on screen: {now} · Sightings today: {today}",
-  "hud.birds.contingency": "Birds on screen: {now} · Sightings today: {today} (contingency: not counted)",
-  "vision.class.bird": "Bird"
+  "hud.birds.contingency": "Birds on screen: {now} · Sightings today: {today} (contingency: not counted)"
 }

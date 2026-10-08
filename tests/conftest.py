@@ -1,4 +1,5 @@
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import cv2
@@ -6,6 +7,7 @@ import numpy as np
 import pytest
 
 from fakes import FRAME_SHAPE, TINY_VIDEO_FPS, TINY_VIDEO_FRAMES
+from observatorio.data.db import Database
 
 # Run Qt tests headless (no window pops up, works on CI and on any dev machine).
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -31,3 +33,12 @@ def tiny_video(tmp_path_factory: pytest.TempPathFactory) -> Path:
     writer.release()
     assert path.stat().st_size > 0
     return path
+
+
+@pytest.fixture
+def db(tmp_path: Path) -> Iterator[Database]:
+    """A fresh, fully migrated SQLite database per test."""
+    database = Database(tmp_path / "test.db")
+    database.migrate()
+    yield database
+    database.dispose()

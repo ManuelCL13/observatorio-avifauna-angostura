@@ -7,6 +7,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QMainWindow
 
+from observatorio.data.repositories import SpeciesRepository
 from observatorio.services.i18n import I18n
 from observatorio.ui.widgets.video_view import Overlay, OverlayBox, VideoView
 from observatorio.video.failover import SourceKind
@@ -26,6 +27,7 @@ class MainWindow(QMainWindow):
         i18n: I18n,
         video: VideoPipeline,
         vision: VisionPipeline,
+        species: SpeciesRepository,
         debug: bool,
         box_max_age_s: float,
     ) -> None:
@@ -33,13 +35,16 @@ class MainWindow(QMainWindow):
         self._i18n = i18n
         self._video = video
         self._vision = vision
+        self._species = species
         self._debug = debug
+        self._names: dict[str, str] = {}  # model class -> display name (current language)
         self.setWindowTitle(i18n.t("app.title"))
         self.resize(*INITIAL_SIZE)
 
         self.video_view = VideoView(video.active_frame, box_max_age_s)
         self.setCentralWidget(self.video_view)
         vision.detections_changed.connect(self.show_detections)
+        species.content_changed.connect(self._on_species_changed)
 
         if debug:
             shortcut = QShortcut(QKeySequence(SIMULATE_OUTAGE_KEY), self)
@@ -52,9 +57,19 @@ class MainWindow(QMainWindow):
             vision.status_changed.connect(self.refresh_hud)
             self.refresh_hud()
 
+    def _on_species_changed(self, _entity: str) -> None:
+        self._names.clear()  # an admin edit renamed a species: relabel from the next frame
+
+    def species_name(self, class_name: str) -> str:
+        """Common name from the species card linked to the model class (cached: called
+        for every box of every frame)."""
+        if class_name not in self._names:
+            card = self._species.card_for_class(class_name, self._i18n.language)
+            self._names[class_name] = card.common_name if card else class_name
+        return self._names[class_name]
+
     def label_for(self, detection: Detection) -> str:
-        key = f"vision.class.{detection.class_name}"
-        name = self._i18n.t(key) if self._i18n.has(key) else detection.class_name
+        name = self.species_name(detection.class_name)
         if not self._debug:
             return name
         track = f" #{detection.track_id}" if detection.track_id is not None else ""

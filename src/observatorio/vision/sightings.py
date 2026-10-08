@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from typing import Protocol
 
 from observatorio.vision.detector import Detection
 
@@ -27,6 +28,15 @@ class Sighting:
     last_seen: datetime
     max_count: int
     best_conf: float
+    id: int | None = None  # set once persisted
+
+
+class SightingStore(Protocol):
+    """Persistence port (implemented by ``data.repositories.SightingRepository``)."""
+
+    def save(self, sighting: Sighting) -> None: ...
+
+    def for_day(self, day: date) -> list[Sighting]: ...
 
 
 class SightingRegistry:
@@ -35,6 +45,13 @@ class SightingRegistry:
         self._clock = clock
         self._open: dict[str, Sighting] = {}
         self._sightings: list[Sighting] = []
+
+    def restore(self, sightings: Iterable[Sighting]) -> None:
+        """Reload persisted sightings (app restart): the latest episode of each species is
+        reopened, so a bird still on screen after the restart is not counted twice."""
+        for sighting in sorted(sightings, key=lambda s: s.first_seen):
+            self._sightings.append(sighting)
+            self._open[sighting.class_name] = sighting
 
     def update(self, detections: Iterable[Detection]) -> list[Sighting]:
         """Feed one frame of detections; returns the sightings created or changed."""

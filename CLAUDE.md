@@ -8,7 +8,8 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Ejecutar (dev, cámara simulada): `uv run python -m observatorio`  (usa `config.toml`; `video.source = "mock"`)
 - Tests: `uv run pytest` · Solo Qt: `uv run pytest tests/qt`
 - Lint/format/tipos: `uv run ruff check . --fix; uv run ruff format .; uv run mypy src`
-- Migraciones: `uv run alembic revision --autogenerate -m "msg"` · `uv run alembic upgrade head`
+- Migraciones: `uv run alembic revision --autogenerate -m "msg"` (la app aplica `upgrade head` sola al iniciar; el test `test_migrations_match_the_models` falla si un modelo cambió sin migración)
+- Semillas (`seed/*.json`): se cargan solas solo en tablas vacías; reimportar a propósito: `uv run python -m observatorio.data.seed --force`
 - Crear admin: `uv run python scripts/create_admin.py`
 - Shell: PowerShell (Windows). No usar `&&`; encadenar con `;`.
 
@@ -28,7 +29,9 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 ## Convenciones
 - Código e identificadores en inglés; textos de UI SOLO vía `i18n.t("clave")` con claves en `locales/es.json` y `locales/en.json` (añadir siempre en ambos).
 - Commits en español, formato Conventional Commits: tipo en inglés + descripción en español, imperativo y minúscula. Ej.: `feat(video): agrega supervisor de failover`, `fix(ui): corrige tamaño mínimo de botones`.
-- Contenido (especies, quiz) vive en SQLite con tablas de traducción; nunca hardcodear textos de fichas.
+- Contenido (especies, quiz) vive en SQLite con tablas de traducción; nunca hardcodear textos de fichas. Idiomas: `config.SUPPORTED_LANGUAGES`; los esquemas Pydantic (`data/schemas.py`) exigen todos.
+- Repositorios (`data/repositories.py`) devuelven modelos de lectura ya traducidos (`SpeciesCard`, `QuizItem`); si falta un idioma, caen al español. Bajas = `active=False` (baja lógica), nunca borrar filas.
+- Una detección se enlaza a su ficha por `species.model_class_name` (hoy solo `"bird"` → ficha genérica "Ave del humedal"). `vision/` no importa `data/`: la persistencia de avistamientos entra por el Protocol `SightingStore`.
 - Configuración solo vía `config.py` (pydantic-settings). Nada de constantes mágicas para rutas, umbrales o URLs.
 - Rutas de medios relativas a `data/media/`; usar `MediaStore`.
 - Las vistas no consultan la DB directamente: usan repositorios/servicios y escuchan `contentChanged`.
@@ -58,6 +61,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Lógica pura (failover, sightings, repositorios, i18n) con pytest; vistas con pytest-qt.
 - Dobles de prueba en `tests/fakes.py` (`FakeSource`, `SourceSequence`, `make_frame`), `FakeDetector` (backend `fake`) y fixture `tiny_video` (mp4 generado al vuelo); no depender de GPU, red ni de los videos de `assets/`.
 - Lógica temporal con reloj inyectable (`clock=`) para testear sin `sleep`.
+- Base de datos en tests: fixture `db` (SQLite migrado en `tmp_path`), constructores `make_species`/`make_question` en `tests/fakes.py`.
 - Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
 
 ## Pendientes conocidos
@@ -67,3 +71,4 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Validar ≥ 15 FPS (RNF-01) en hardware NVIDIA real; idealmente una prueba temprana al cerrar la Fase 2.
 - Endurecimiento del kiosco a nivel SO (Ctrl+Alt+Supr, Assigned Access) aplazado a la Fase 10.
 - `assets/contingency.mp4` es hoy una copia de `test_video.mp4`: falta el video educativo real.
+- `seed/species.json` y `seed/quiz.json` son BORRADORES (5 especies + ficha genérica, 8 preguntas): validar textos, tamaños e identidad de especies (p. ej. "pato maicero" = *Anas georgica*, "jergón" = *Anas flavirostris*, garzas grande/chica) con el parque. Aún sin fotos ni cantos.

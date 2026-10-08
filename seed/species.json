@@ -1,0 +1,137 @@
+{
+  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
+  "species": [
+    {
+      "key": "ave",
+      "scientific_name": "Aves",
+      "model_class_name": "bird",
+      "conservation_status": "NE",
+      "in_catalog": false,
+      "sort_order": 0,
+      "texts": {
+        "es": {
+          "common_name": "Ave del humedal",
+          "habitat": "El humedal del Embalse Angostura alberga aves acuáticas, zancudas y de orilla.",
+          "diet": "Según la especie: plantas acuáticas, semillas, invertebrados o peces.",
+          "description": "La cámara detectó un ave. El observatorio aún está aprendiendo a reconocer cada especie: explora el catálogo para descubrir quién podría ser."
+        },
+        "en": {
+          "common_name": "Wetland bird",
+          "habitat": "The Angostura Reservoir wetland is home to waterbirds, waders and shorebirds.",
+          "diet": "Depending on the species: aquatic plants, seeds, invertebrates or fish.",
+          "description": "The camera spotted a bird. The observatory is still learning to recognize each species: explore the catalog to discover who it might be."
+        }
+      }
+    },
+    {
+      "key": "tagua",
+      "scientific_name": "Fulica armillata",
+      "size_cm_min": 43,
+      "size_cm_max": 55,
+      "conservation_status": "LC",
+      "sort_order": 10,
+      "texts": {
+        "es": {
+          "common_name": "Tagua común",
+          "habitat": "Lagunas, embalses y ríos de aguas tranquilas con abundante vegetación acuática.",
+          "diet": "Principalmente plantas acuáticas y algas, que obtiene en la superficie o sumergiéndose. También come pequeños invertebrados.",
+          "description": "Ave acuática de plumaje negro, con pico y escudete frontal amarillos separados por una mancha roja. Sobre sus patas tiene unas «ligas» rojas. Construye nidos flotantes con vegetación."
+        },
+        "en": {
+          "common_name": "Red-gartered Coot",
+          "habitat": "Lagoons, reservoirs and slow rivers with plenty of aquatic vegetation.",
+          "diet": "Mainly aquatic plants and algae, taken at the surface or by diving. It also eats small invertebrates.",
+          "description": "A black waterbird with a yellow bill and frontal shield separated by a red spot. It has red «garters» on its legs. It builds floating nests out of vegetation."
+        }
+      }
+    },
+    {
+      "key": "pato_jergon_chico",
+      "scientific_name": "Anas flavirostris",
+      "size_cm_min": 35,
+      "size_cm_max": 43,
+      "conservation_status": "LC",
+      "sort_order": 20,
+      "texts": {
+        "es": {
+          "common_name": "Pato jergón chico",
+          "habitat": "Lagunas, ríos, embalses y campos inundados.",
+          "diet": "Semillas, plantas acuáticas e invertebrados que filtra en aguas poco profundas.",
+          "description": "Pato pequeño de cabeza café moteada y pico amarillo con una línea negra al centro. Suele verse en parejas o grupos."
+        },
+        "en": {
+          "common_name": "Yellow-billed Teal",
+          "habitat": "Lagoons, rivers, reservoirs and flooded fields.",
+          "diet": "Seeds, aquatic plants and invertebrates that it filters in shallow water.",
+          "description": "A small duck with a speckled brown head and a yellow bill with a black central stripe. Usually seen in pairs or groups."
+        }
+      }
+    },
+    {
+      "key": "pato_maicero",
+      "scientific_name": "Anas georgica",
+      "size_cm_min": 45,
+      "size_cm_max": 55,
+      "conservation_status": "LC",
+      "sort_order": 30,
+      "texts": {
+        "es": {
+          "common_name": "Pato maicero",
+          "habitat": "Humedales, lagunas, ríos y campos agrícolas cercanos al agua.",
+          "diet": "Semillas, granos, plantas acuáticas e invertebrados. Su nombre se asocia a que se alimenta en campos de cultivo, como los de maíz.",
+          "description": "También llamado pato jergón grande. Tiene plumaje café moteado, cuello largo, cola puntiaguda y pico amarillo."
+        },
+        "en": {
+          "common_name": "Yellow-billed Pintail",
+          "habitat": "Wetlands, lagoons, rivers and farmland near water.",
+          "diet": "Seeds, grain, aquatic plants and invertebrates. Its Spanish name, «maicero», comes from feeding in crop fields such as maize.",
+          "description": "It has speckled brown plumage, a long neck, a pointed tail and a yellow bill."
+        }
+      }
+    },
+    {
+      "key": "garza_grande",
+      "scientific_name": "Ardea alba",
+      "size_cm_min": 85,
+      "size_cm_max": 102,
+      "conservation_status": "LC",
+      "sort_order": 40,
+      "texts": {
+        "es": {
+          "common_name": "Garza grande",
+          "habitat": "Orillas de lagunas, ríos, embalses y humedales de aguas poco profundas.",
+          "diet": "Peces, ranas, insectos y pequeños animales acuáticos.",
+          "description": "Garza de plumaje completamente blanco, pico amarillo y patas negras. Caza quieta en el agua y atrapa a sus presas con un rápido movimiento del cuello."
+        },
+        "en": {
+          "common_name": "Great Egret",
+          "habitat": "Shores of lagoons, rivers, reservoirs and shallow wetlands.",
+          "diet": "Fish, frogs, insects and small aquatic animals.",
+          "description": "An all-white heron with a yellow bill and black legs. It hunts standing still in the water and catches prey with a fast strike of its neck."
+        }
+      }
+    },
+    {
+      "key": "garza_chica",
+      "scientific_name": "Egretta thula",
+      "size_cm_min": 55,
+      "size_cm_max": 66,
+      "conservation_status": "LC",
+      "sort_order": 50,
+      "texts": {
+        "es": {
+          "common_name": "Garza chica",
+          "habitat": "Orillas de humedales, ríos, lagunas y costas.",
+          "diet": "Peces pequeños, crustáceos e insectos acuáticos.",
+          "description": "Garza blanca más pequeña que la garza grande. Se reconoce por su pico negro y sus patas negras con pies amarillos."
+        },
+        "en": {
+          "common_name": "Snowy Egret",
+          "habitat": "Shores of wetlands, rivers, lagoons and coasts.",
+          "diet": "Small fish, crustaceans and aquatic insects.",
+          "description": "A white heron smaller than the Great Egret. It is recognized by its black bill and black legs with yellow feet."
+        }
+      }
+    }
+  ]
+}

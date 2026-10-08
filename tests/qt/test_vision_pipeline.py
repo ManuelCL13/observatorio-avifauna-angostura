@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import date, datetime
 
 import pytest
 from pytestqt.qtbot import QtBot
@@ -8,6 +9,7 @@ from observatorio.config import SightingsSettings, VisionSettings
 from observatorio.video.frame_slot import Frame, SourceKind
 from observatorio.vision.detector import DetectionResult
 from observatorio.vision.pipeline import VisionPipeline
+from observatorio.vision.sightings import Sighting
 
 WAIT_MS = 3000
 
@@ -57,3 +59,56 @@ def test_live_detections_are_counted(
         current[0] = make_frame(1)
 
     assert len(vision.registry.today()) == 1
+
+
+class MemoryStore:
+    def __init__(self, existing: list[Sighting] | None = None) -> None:
+        self.saved: list[Sighting] = []
+        self._existing = existing or []
+
+    def save(self, sighting: Sighting) -> None:
+        sighting.id = sighting.id or len(self.saved) + 1
+        self.saved.append(sighting)
+
+    def for_day(self, day: date) -> list[Sighting]:
+        return [s for s in self._existing if s.first_seen.date() == day]
+
+
+def test_sightings_are_persisted_and_restored(qtbot: QtBot, current: list[Frame | None]) -> None:
+    now = datetime.now()
+    earlier = Sighting("tagua", now, now, 2, 0.9, id=7)
+    store = MemoryStore(existing=[earlier])
+    pipeline = VisionPipeline(
+        VisionSettings(backend="fake"), SightingsSettings(), lambda: current[0], store
+    )
+    assert pipeline.registry.today() == [earlier]
+
+    pipeline.start()
+    try:
+        with qtbot.waitSignal(pipeline.sightings_changed, timeout=WAIT_MS):
+            current[0] = make_frame(1)
+    finally:
+        pipeline.stop()
+
+    assert [s.class_name for s in store.saved] == ["bird"]
+    assert store.saved[0].id is not None
+
+
+def test_a_failing_store_does_not_break_detection(
+    qtbot: QtBot, current: list[Frame | None]
+) -> None:
+    class BrokenStore(MemoryStore):
+        def save(self, sighting: Sighting) -> None:
+            raise OSError("disk full")
+
+    pipeline = VisionPipeline(
+        VisionSettings(backend="fake"), SightingsSettings(), lambda: current[0], BrokenStore()
+    )
+    pipeline.start()
+    try:
+        with qtbot.waitSignal(pipeline.sightings_changed, timeout=WAIT_MS):
+            current[0] = make_frame(1)
+    finally:
+        pipeline.stop()
+
+    assert len(pipeline.registry.today()) == 1

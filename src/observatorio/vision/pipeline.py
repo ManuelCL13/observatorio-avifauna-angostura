@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from datetime import date
 
 from PySide6.QtCore import QObject, Signal
 
@@ -17,7 +18,7 @@ from observatorio.video.frame_slot import Frame, SourceKind
 from observatorio.vision.detector import DetectionResult, Detector
 from observatorio.vision.fake_detector import FakeDetector
 from observatorio.vision.inference_worker import InferenceStatus, InferenceWorker
-from observatorio.vision.sightings import Sighting, SightingRegistry
+from observatorio.vision.sightings import Sighting, SightingRegistry, SightingStore
 
 log = logging.getLogger(__name__)
 
@@ -41,10 +42,16 @@ class VisionPipeline(QObject):
         vision: VisionSettings,
         sightings: SightingsSettings,
         frame_provider: Callable[[], Frame | None],
+        store: SightingStore | None = None,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
         self.registry = SightingRegistry(sightings.cooldown_min)
+        self._store = store
+        if store is not None:
+            today = store.for_day(date.today())
+            self.registry.restore(today)
+            log.info("Restored %d sightings from today", len(today))
         self.latest_result: DetectionResult | None = None
         self.status = InferenceStatus.LOADING
         self._fps = RateMeter()
@@ -80,4 +87,13 @@ class VisionPipeline(QObject):
         if changed:
             for sighting in changed:
                 log.info("Sighting: %s x%d", sighting.class_name, sighting.max_count)
+                self._persist(sighting)
             self.sightings_changed.emit()
+
+    def _persist(self, sighting: Sighting) -> None:
+        if self._store is None:
+            return
+        try:
+            self._store.save(sighting)
+        except Exception:  # a storage hiccup must never stop the live experience
+            log.exception("Could not save sighting %s", sighting.class_name)

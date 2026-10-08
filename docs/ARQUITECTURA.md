@@ -40,18 +40,20 @@ Un `AppState(QObject)` central con `Signal`s tipadas: idioma, vista activa, espe
 - Los textos de UI van en `locales/es.json` y `locales/en.json`. El contenido (fichas y quiz) va en tablas de traducción por idioma, editables desde el CRUD.
 - Los medios (fotos, mp3, mp4) se guardan como archivos en `data/media/`, y la DB solo guarda la ruta relativa.
 
-### Esquema inicial (borrador)
+### Esquema (implementado en la Fase 3; migración inicial en `migrations/versions/`)
 ```
-species(id, scientific_name, model_class_name, size_cm, conservation_status, photo_path, audio_path, active)
-species_translation(species_id, lang, common_name, habitat, diet, description)
-quiz_question(id, active, order)
-quiz_question_translation(question_id, lang, text, feedback)
-quiz_option(id, question_id, is_correct, order)
-quiz_option_translation(option_id, lang, text)
-sighting(id, species_id NULL, label, track_id, confidence, seen_at)
-admin_user(id, username, password_hash, failed_attempts, locked_until)
-setting(key, value)               -- p. ej. ruta del video de contingencia activo
+species(id, key UQ, scientific_name, model_class_name UQ NULL, size_cm_min, size_cm_max,
+        conservation_status [UICN], photo_path, audio_path, in_catalog, active, sort_order)
+species_translation(species_id, lang, common_name, habitat, diet, description)      PK(species_id, lang)
+quiz_question(id, key UQ, active, sort_order)
+quiz_question_translation(question_id, lang, text, explanation)                    PK(question_id, lang)
+quiz_option(id, question_id, is_correct, sort_order)
+quiz_option_translation(option_id, lang, text)                                     PK(option_id, lang)
+sighting(id, class_name, first_seen, last_seen, max_count, best_conf)              UQ(class_name, first_seen)
 ```
+- `key` es un identificador estable (slug) que usan las semillas y el admin. Las bajas son lógicas (`active=False`).
+- `in_catalog=False` corresponde a la ficha genérica "Ave del humedal", enlazada a la clase `bird` del modelo COCO.
+- Fase 7 agregará `admin_user(id, username, password_hash, failed_attempts, locked_until)` y `setting(key, value)` (p. ej. el video de contingencia activo) con una nueva migración.
 
 ## 3. Stack
 | Área | Librería |
