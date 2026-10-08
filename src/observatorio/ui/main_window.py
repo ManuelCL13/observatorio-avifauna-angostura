@@ -1,14 +1,17 @@
-"""Temporary single window (Phases 0 to 5). Replaced by ScreenManager + Wall/Console windows
-in Phase 6."""
+"""Single-monitor window: live video (70 %) beside the touch console (30 %).
+
+Phase 6 adds the dual-display mode (video on the wall, console on the touch screen) and
+switches between both at runtime.
+"""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QMainWindow
+from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QWidget
 
+from observatorio.core.state import AppState
 from observatorio.data.repositories import SpeciesRepository
-from observatorio.services.i18n import I18n
 from observatorio.ui.widgets.video_view import Overlay, OverlayBox, VideoView
 from observatorio.video.failover import SourceKind
 from observatorio.video.pipeline import VideoPipeline
@@ -16,7 +19,8 @@ from observatorio.vision.detector import Detection, DetectionResult
 from observatorio.vision.inference_worker import InferenceStatus
 from observatorio.vision.pipeline import VisionPipeline
 
-INITIAL_SIZE = (1280, 720)
+INITIAL_SIZE = (1600, 900)
+VIDEO_STRETCH, CONSOLE_STRETCH = 7, 3  # 70 % / 30 % split (single-monitor mode)
 HUD_REFRESH_MS = 500
 SIMULATE_OUTAGE_KEY = "F9"
 
@@ -24,27 +28,37 @@ SIMULATE_OUTAGE_KEY = "F9"
 class MainWindow(QMainWindow):
     def __init__(
         self,
-        i18n: I18n,
+        state: AppState,
         video: VideoPipeline,
         vision: VisionPipeline,
         species: SpeciesRepository,
+        console: QWidget,
         debug: bool,
         box_max_age_s: float,
     ) -> None:
         super().__init__()
-        self._i18n = i18n
+        self._i18n = state.i18n
         self._video = video
         self._vision = vision
         self._species = species
         self._debug = debug
         self._names: dict[str, str] = {}  # model class -> display name (current language)
-        self.setWindowTitle(i18n.t("app.title"))
+        self.setWindowTitle(self._i18n.t("app.title"))
         self.resize(*INITIAL_SIZE)
 
         self.video_view = VideoView(video.active_frame, box_max_age_s)
-        self.setCentralWidget(self.video_view)
+        self.console = console
+        central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.video_view, VIDEO_STRETCH)
+        layout.addWidget(console, CONSOLE_STRETCH)
+        self.setCentralWidget(central)
+
         vision.detections_changed.connect(self.show_detections)
-        species.content_changed.connect(self._on_species_changed)
+        species.content_changed.connect(self._on_names_changed)
+        state.language_changed.connect(self._on_names_changed)
 
         if debug:
             shortcut = QShortcut(QKeySequence(SIMULATE_OUTAGE_KEY), self)
@@ -57,8 +71,11 @@ class MainWindow(QMainWindow):
             vision.status_changed.connect(self.refresh_hud)
             self.refresh_hud()
 
-    def _on_species_changed(self, _entity: str) -> None:
-        self._names.clear()  # an admin edit renamed a species: relabel from the next frame
+    def _on_names_changed(self, _what: str) -> None:
+        """Language switch or admin edit: relabel boxes from the next frame."""
+        self._names.clear()
+        if self._debug:
+            self.refresh_hud()
 
     def species_name(self, class_name: str) -> str:
         """Common name from the species card linked to the model class (cached: called

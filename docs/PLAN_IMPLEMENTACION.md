@@ -68,7 +68,7 @@ Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-0
 ## Fase 4 — Consola táctil (RF-06, RF-07, RF-08, RNF-02, RNF-04)
 **Tareas**
 - `AppState`, navegación con `QStackedWidget`, `I18nService` (+ `locales/*.json`) y selector ES/EN.
-- Tema: `tokens.py` + `style.qss`, fuente sans-serif embebida (p. ej. Atkinson Hyperlegible o Inter), `TouchButton` ≥ 44 px.
+- Tema: `tokens.py` + QSS generado (`stylesheet.py`), fuente Segoe UI (incluida en Windows, sin archivos que distribuir), `TouchButton` ≥ 44 px.
 - Vistas: Inicio, Catálogo, Ficha (foto, nombres, hábitat, alimentación, tamaño, estado de conservación, botón de canto), Avistamientos del día, "En pantalla ahora".
 - `AudioService` (QMediaPlayer) con stop al cambiar de vista.
 - `InactivityWatcher` de 60 s.
@@ -79,6 +79,7 @@ Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-0
 - La respuesta a un toque se percibe instantánea (sin trabajo pesado en los handlers).
 
 **Tests (pytest-qt):** cambio de idioma, inactividad, stop de audio al navegar.
+- ✅ Completada. Modo un monitor 70/30 (video + consola). Contraste verificado por test (todos los pares ≥ 4,5:1), todos los botones ≥ 44 px (los principales de 64 px), navegación medida < 300 ms por test, audio real probado. 179 tests. ⏳ Pendiente: fotos y cantos reales; probar en la pantalla táctil física.
 
 ## Fase 5 — Quiz de Quíbar (RF-09)
 **Tareas:** vista de quiz con ilustración de Quíbar, N preguntas aleatorias activas, feedback inmediato por respuesta, puntaje final con mensaje educativo y opción de reintentar.

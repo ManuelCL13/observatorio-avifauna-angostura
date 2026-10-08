@@ -41,7 +41,11 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 
 ## UI y accesibilidad (WCAG 2.1 AA)
 - Objetivos táctiles ≥ 44×44 px (usar `TouchButton`; tamaños en `ui/theme/tokens.py`).
-- Contraste ≥ 4.5:1; colores solo desde `tokens.py`/`style.qss`.
+- Contraste ≥ 4.5:1; colores solo desde `tokens.py`. Todo par texto/fondo nuevo va en `tokens.TEXT_PAIRS` (lo verifica `tests/unit/test_theme.py`).
+- QSS generado en `ui/theme/stylesheet.py`: **toda regla debe ir con prefijo `#console`** (en Qt un selector de ID le gana a cualquier selector de atributo; sin prefijo, el texto de los botones sale oscuro sobre fondo oscuro). Estilos por propiedades dinámicas: `role` en QLabel, `variant` en botones.
+- Consola (`ui/console/`): `ConsolePanel` (encabezado con idioma + vistas + barra inferior) y vistas que se reconstruyen en `refresh()`. Al limpiar, usar `common.clear_layout` (oculta al instante y limpia diseños anidados; `deleteLater` solo deja contenido viejo superpuesto). Servicios entran por `ConsoleContext`.
+- Idioma: `core/state.AppState.set_language` → `language_changed` (vistas y etiquetas del video se re-traducen). La inactividad restaura el idioma por defecto.
+- "En pantalla ahora": `core/now_on_screen.NowOnScreen` (mantiene la especie `ui.now_on_screen_hold_s` tras salir del cuadro; solo avisa si cambia el conjunto).
 - Respuesta táctil ≤ 300 ms: nada pesado en handlers de clic.
 - Al cambiar de vista: `AudioService.stop()`.
 - Inactividad 60 s → inicio, detener audio, cerrar sesión admin.
@@ -62,6 +66,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Dobles de prueba en `tests/fakes.py` (`FakeSource`, `SourceSequence`, `make_frame`), `FakeDetector` (backend `fake`) y fixture `tiny_video` (mp4 generado al vuelo); no depender de GPU, red ni de los videos de `assets/`.
 - Lógica temporal con reloj inyectable (`clock=`) para testear sin `sleep`.
 - Base de datos en tests: fixture `db` (SQLite migrado en `tmp_path`), constructores `make_species`/`make_question` en `tests/fakes.py`.
+- Tests de vistas: llamar `QApplication.processEvents()` antes de comprobar visibilidad (los widgets nuevos se muestran en el siguiente ciclo). Capturas de revisión visual: `QT_QPA_PLATFORM=offscreen` + `QT_QPA_FONTDIR=C:\Windows\Fonts`.
 - Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
 
 ## Pendientes conocidos

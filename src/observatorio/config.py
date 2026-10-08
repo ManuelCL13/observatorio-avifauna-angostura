@@ -74,6 +74,9 @@ class UiSettings(_Section):
     language: Language = DEFAULT_LANGUAGE
     inactivity_s: int = Field(default=60, ge=5)
     touch_screen_name: str = ""
+    # A species stays in "On screen now" this long after its last detection, so a child
+    # reaching for it can still tap it.
+    now_on_screen_hold_s: float = Field(default=4.0, ge=0)
 
 
 class KioskSettings(_Section):

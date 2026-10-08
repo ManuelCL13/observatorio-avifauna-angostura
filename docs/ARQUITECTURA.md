@@ -128,15 +128,15 @@ proyecto_obserbatorio/
 ├─ docs/           ARQUITECTURA.md · PLAN_IMPLEMENTACION.md
 ├─ src/observatorio/
 │  ├─ __main__.py  app.py  config.py  logging_setup.py
-│  ├─ core/        state.py (AppState) · events.py · inactivity.py
-│  ├─ video/       frame_slot.py · video_worker.py · failover.py · sources.py
-│  ├─ vision/      detector.py (Protocol) · ultralytics_detector.py · fake_detector.py · inference_worker.py · sightings.py
+│  ├─ core/        state.py (AppState) · inactivity.py · now_on_screen.py · metrics.py
+│  ├─ video/       frame_slot.py · video_worker.py · failover.py · sources.py · pipeline.py
+│  ├─ vision/      detector.py (Protocol) · device.py · ultralytics_detector.py · fake_detector.py · inference_worker.py · sightings.py · pipeline.py
 │  ├─ data/        db.py · models.py · repositories.py · schemas.py (Pydantic) · seed.py
-│  ├─ services/    audio.py · i18n.py · auth.py · media_store.py
-│  ├─ ui/          screen_manager.py · wall_window.py · console_window.py · split_window.py
-│  │  ├─ views/    home · catalog · species_card · sightings · quiz · admin/*
-│  │  ├─ widgets/  video_view.py · touch_button.py · virtual_keyboard.py · lock_icon.py
-│  │  └─ theme/    tokens.py · style.qss
+│  ├─ services/    audio.py · i18n.py · media_store.py · auth.py (Fase 7)
+│  ├─ ui/          main_window.py (70/30) · screen_manager.py · wall_window.py (Fase 6)
+│  │  ├─ console/  console_panel.py · views.py (inicio, catálogo, ficha, avistamientos) · common.py · quiz/admin (Fases 5 y 7)
+│  │  ├─ widgets/  video_view.py · touch_button.py · virtual_keyboard.py · lock_icon.py (Fase 7)
+│  │  └─ theme/    tokens.py (colores, tamaños, contraste) · stylesheet.py (QSS generado)
 │  └─ kiosk/       keyboard_hook.py · window_flags.py · autostart.py
 ├─ launcher/       supervisor.py
 ├─ locales/        es.json · en.json

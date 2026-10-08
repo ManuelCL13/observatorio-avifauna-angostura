@@ -1,0 +1,134 @@
+"""Qt stylesheet generated from the design tokens (single source of truth).
+
+Widgets opt in through dynamic properties:
+- ``QLabel[role=title|heading|body|muted|scientific|badge|placeholder]``
+- ``QPushButton[variant=primary|secondary|nav|card]`` (see ``TouchButton``)
+- ``QFrame[role=card]``
+- ``QLabel[status=LC|NT|...]`` for IUCN badges
+
+Every rule is scoped under ``#console``: in Qt stylesheets an ID selector outweighs any
+number of attribute selectors, so an unscoped ``QPushButton[variant=primary]`` would
+lose to the base ``#console QWidget`` rule (dark text on the dark button = failed
+contrast).
+"""
+
+from __future__ import annotations
+
+from observatorio.ui.theme import tokens as t
+
+SCOPE = "#console"
+SCROLLBAR_PX = 10
+
+
+def build_stylesheet() -> str:
+    families = ", ".join(f'"{family}"' for family in t.FONT_FAMILIES)
+    s = SCOPE
+    status_rules = "\n".join(
+        f'{s} QLabel[status="{code}"] {{ background: {color}; }}'
+        for code, color in t.STATUS_COLORS.items()
+    )
+    return f"""
+{s} {{
+    background: {t.BACKGROUND};
+}}
+{s} QWidget {{
+    font-family: {families};
+    font-size: {t.FONT_BODY_PX}px;
+    color: {t.TEXT};
+}}
+{s} QScrollArea, {s} QScrollArea > QWidget > QWidget {{
+    background: transparent;
+    border: none;
+}}
+{s} QScrollBar:vertical {{
+    background: transparent;
+    width: {SCROLLBAR_PX}px;
+    margin: 0;
+}}
+{s} QScrollBar::handle:vertical {{
+    background: {t.OUTLINE};
+    border-radius: {SCROLLBAR_PX // 2}px;
+    min-height: {t.TOUCH_MIN_PX}px;
+}}
+{s} QScrollBar::add-line:vertical, {s} QScrollBar::sub-line:vertical,
+{s} QScrollBar::add-page:vertical, {s} QScrollBar::sub-page:vertical {{
+    height: 0;
+    background: none;
+}}
+
+{s} QLabel[role="title"] {{ font-size: {t.FONT_TITLE_PX}px; font-weight: 700; }}
+{s} QLabel[role="heading"] {{ font-size: {t.FONT_HEADING_PX}px; font-weight: 600; }}
+{s} QLabel[role="muted"] {{ font-size: {t.FONT_SMALL_PX}px; color: {t.TEXT_MUTED}; }}
+{s} QLabel[role="scientific"] {{ font-style: italic; color: {t.TEXT_MUTED}; }}
+{s} QLabel[role="badge"] {{
+    font-size: {t.FONT_SMALL_PX}px;
+    font-weight: 600;
+    color: {t.ON_STATUS};
+    border-radius: {t.RADIUS_PX // 2}px;
+    padding: 4px 12px;
+}}
+{status_rules}
+{s} QLabel[role="placeholder"] {{
+    background: {t.SURFACE_ALT};
+    border-radius: {t.RADIUS_PX}px;
+    color: {t.TEXT_MUTED};
+    font-size: {t.FONT_SMALL_PX}px;
+}}
+{s} QFrame[role="card"] {{
+    background: {t.SURFACE};
+    border-radius: {t.RADIUS_PX}px;
+}}
+{s} #navBar {{
+    background: {t.SURFACE_ALT};
+}}
+
+{s} QPushButton {{
+    min-height: {t.BUTTON_HEIGHT_PX}px;
+    min-width: {t.TOUCH_MIN_PX}px;
+    border-radius: {t.RADIUS_PX}px;
+    font-size: {t.FONT_BUTTON_PX}px;
+    font-weight: 600;
+    padding: 0 {t.PADDING_PX}px;
+}}
+{s} QPushButton[variant="primary"] {{
+    background: {t.PRIMARY};
+    color: {t.ON_PRIMARY};
+    border: none;
+}}
+{s} QPushButton[variant="primary"]:pressed {{ background: {t.PRIMARY_PRESSED}; }}
+{s} QPushButton[variant="secondary"], {s} QPushButton[variant="card"] {{
+    background: {t.SURFACE};
+    color: {t.PRIMARY};
+    border: 2px solid {t.OUTLINE};
+}}
+{s} QPushButton[variant="card"] {{
+    min-height: {t.CARD_HEIGHT_PX}px;
+    text-align: left;
+    color: {t.TEXT};
+}}
+{s} QPushButton[variant="secondary"]:pressed, {s} QPushButton[variant="card"]:pressed {{
+    background: {t.SURFACE_ALT};
+}}
+{s} QPushButton[variant="secondary"]:checked {{
+    background: {t.PRIMARY};
+    color: {t.ON_PRIMARY};
+    border-color: {t.PRIMARY};
+}}
+{s} QPushButton[variant="nav"] {{
+    background: transparent;
+    color: {t.TEXT_MUTED};
+    border: none;
+    border-radius: 0;
+    min-height: {t.NAV_HEIGHT_PX}px;
+}}
+{s} QPushButton[variant="nav"]:checked {{
+    color: {t.PRIMARY};
+    border-top: 4px solid {t.PRIMARY};
+    background: {t.SURFACE};
+}}
+{s} QPushButton:disabled {{
+    background: {t.DISABLED_BACKGROUND};
+    color: {t.DISABLED_TEXT};
+    border: none;
+}}
+"""

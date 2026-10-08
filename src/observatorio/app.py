@@ -10,12 +10,20 @@ from PySide6.QtWidgets import QApplication
 
 from observatorio import __version__
 from observatorio.config import config_file_path, load_settings
+from observatorio.core.inactivity import InactivityWatcher
+from observatorio.core.now_on_screen import NowOnScreen
+from observatorio.core.state import AppState
 from observatorio.data.db import Database
 from observatorio.data.repositories import QuizRepository, SightingRepository, SpeciesRepository
 from observatorio.data.seed import load_seed, seed_if_empty
 from observatorio.logging_setup import setup_logging
+from observatorio.services.audio import AudioService
 from observatorio.services.i18n import I18n
+from observatorio.services.media_store import MediaStore
+from observatorio.ui.console.console_panel import ConsolePanel
+from observatorio.ui.console.views import ConsoleContext
 from observatorio.ui.main_window import MainWindow
+from observatorio.ui.theme.stylesheet import build_stylesheet
 from observatorio.video.pipeline import VideoPipeline
 from observatorio.vision.pipeline import VisionPipeline
 
@@ -41,8 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     app = QApplication(argv if argv is not None else sys.argv)
-    i18n = I18n(settings.ui.language)
-    app.setApplicationName(i18n.t("app.title"))
+    state = AppState(I18n(settings.ui.language), settings.ui.language)
+    app.setApplicationName(state.i18n.t("app.title"))
+    app.setStyleSheet(build_stylesheet())
 
     db = Database(settings.data.db_path)
     db.migrate()
@@ -64,11 +73,30 @@ def main(argv: list[str] | None = None) -> int:
     video.start()
     vision.start()
 
+    audio = AudioService()
+    now_on_screen = NowOnScreen(settings.ui.now_on_screen_hold_s)
+    vision.detections_changed.connect(now_on_screen.update)
+    console = ConsolePanel(
+        ConsoleContext(
+            state=state,
+            species=species,
+            media=MediaStore(settings.data.media_dir),
+            audio=audio,
+            now_on_screen=now_on_screen,
+            sightings_today=vision.registry.today,
+        )
+    )
+    vision.sightings_changed.connect(console.on_sightings_changed)
+    inactivity = InactivityWatcher(settings.ui.inactivity_s)
+    inactivity.timed_out.connect(console.reset)
+    inactivity.start()
+
     window = MainWindow(
-        i18n,
+        state,
         video,
         vision,
         species,
+        console,
         debug=settings.debug,
         box_max_age_s=settings.vision.box_max_age_s,
     )

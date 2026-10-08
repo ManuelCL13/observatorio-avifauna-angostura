@@ -2,10 +2,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
 from fakes import make_species
 from observatorio.config import SightingsSettings, VideoSettings, VisionSettings
+from observatorio.core.state import AppState
 from observatorio.data.db import Database
 from observatorio.data.repositories import SpeciesRepository
 from observatorio.services.i18n import I18n
@@ -57,7 +59,8 @@ def make_window(
     debug: bool,
     lang: str = "es",
 ) -> MainWindow:
-    window = MainWindow(I18n(lang), video, vision, species, debug=debug, box_max_age_s=1.0)
+    state = AppState(I18n(lang), "es")
+    window = MainWindow(state, video, vision, species, QWidget(), debug=debug, box_max_age_s=1.0)
     qtbot.addWidget(window)
     window.show()
     return window
@@ -147,4 +150,24 @@ def test_class_without_a_card_falls_back_to_model_name(
 
     qtbot.waitUntil(
         lambda: {b.label for b in window.video_view.visible_boxes()} == {"bird"}, timeout=WAIT_MS
+    )
+
+
+def test_language_switch_relabels_video_boxes(
+    qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline, species: SpeciesRepository
+) -> None:
+    state = AppState(I18n("es"), "es")
+    window = MainWindow(state, video, vision, species, QWidget(), debug=False, box_max_age_s=1.0)
+    qtbot.addWidget(window)
+    window.show()
+    qtbot.waitUntil(
+        lambda: {b.label for b in window.video_view.visible_boxes()} == {"Ave del humedal"},
+        timeout=WAIT_MS,
+    )
+
+    state.set_language("en")
+
+    qtbot.waitUntil(
+        lambda: {b.label for b in window.video_view.visible_boxes()} == {"Wetland bird"},
+        timeout=WAIT_MS,
     )
