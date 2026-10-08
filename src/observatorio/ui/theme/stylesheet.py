@@ -84,7 +84,6 @@ def build_stylesheet() -> str:
 
 {s} QPushButton {{
     min-height: {t.BUTTON_HEIGHT_PX}px;
-    min-width: {t.TOUCH_MIN_PX}px;
     border-radius: {t.RADIUS_PX}px;
     font-size: {t.FONT_BUTTON_PX}px;
     font-weight: 600;
@@ -99,7 +98,7 @@ def build_stylesheet() -> str:
 {s} QPushButton[variant="secondary"], {s} QPushButton[variant="card"] {{
     background: {t.SURFACE};
     color: {t.PRIMARY};
-    border: 2px solid {t.OUTLINE};
+    border: {t.OUTLINE_PX}px solid {t.OUTLINE};
 }}
 {s} QPushButton[variant="card"] {{
     min-height: {t.CARD_HEIGHT_PX}px;

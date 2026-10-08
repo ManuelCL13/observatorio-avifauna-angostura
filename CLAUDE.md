@@ -41,7 +41,8 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Type hints obligatorios; `mypy` y `ruff` limpios antes de cerrar una tarea.
 
 ## UI y accesibilidad (WCAG 2.1 AA)
-- Objetivos táctiles ≥ 44×44 px (usar `TouchButton`; tamaños en `ui/theme/tokens.py`).
+- Objetivos táctiles ≥ 44×44 px (usar `TouchButton`; tamaños en `ui/theme/tokens.py`). `TouchButton` mide su ancho mínimo con su propio texto: **no fijar `min-width` en QSS ni `setMinimumWidth`** (un mínimo explícito hace que Qt ignore ese cálculo y corte el texto en pantallas chicas).
+- La ventana abre maximizada (`showMaximized`) y debe caber en 1280×720 lógicos (notebooks con escala de Windows); lo verifica `test_ui_fits_and_never_clips_text_on_small_screens`.
 - Contraste ≥ 4.5:1; colores solo desde `tokens.py`. Todo par texto/fondo nuevo va en `tokens.TEXT_PAIRS` (lo verifica `tests/unit/test_theme.py`).
 - QSS generado en `ui/theme/stylesheet.py`: **toda regla debe ir con prefijo `#console`** (en Qt un selector de ID le gana a cualquier selector de atributo; sin prefijo, el texto de los botones sale oscuro sobre fondo oscuro). Estilos por propiedades dinámicas: `role` en QLabel, `variant` en botones.
 - Consola (`ui/console/`): `ConsolePanel` (encabezado con idioma + vistas + barra inferior) y vistas que se reconstruyen en `refresh()`. Al limpiar, usar `common.clear_layout` (oculta al instante y limpia diseños anidados; `deleteLater` solo deja contenido viejo superpuesto). Servicios entran por `ConsoleContext`.

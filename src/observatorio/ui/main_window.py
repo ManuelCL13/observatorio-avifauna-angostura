@@ -19,7 +19,6 @@ from observatorio.vision.detector import Detection, DetectionResult
 from observatorio.vision.inference_worker import InferenceStatus
 from observatorio.vision.pipeline import VisionPipeline
 
-INITIAL_SIZE = (1600, 900)
 VIDEO_STRETCH, CONSOLE_STRETCH = 7, 3  # 70 % / 30 % split (single-monitor mode)
 HUD_REFRESH_MS = 500
 SIMULATE_OUTAGE_KEY = "F9"
@@ -44,7 +43,6 @@ class MainWindow(QMainWindow):
         self._debug = debug
         self._names: dict[str, str] = {}  # model class -> display name (current language)
         self.setWindowTitle(self._i18n.t("app.title"))
-        self.resize(*INITIAL_SIZE)
 
         self.video_view = VideoView(video.active_frame, box_max_age_s)
         self.console = console

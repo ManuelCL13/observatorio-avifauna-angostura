@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QWidget
 from pytestqt.qtbot import QtBot
 
 from fakes import make_species
@@ -21,6 +21,7 @@ from observatorio.ui.console.console_panel import CATALOG, HOME, SIGHTINGS, SPEC
 from observatorio.ui.console.views import ConsoleContext
 from observatorio.ui.theme import tokens
 from observatorio.ui.theme.stylesheet import build_stylesheet
+from observatorio.ui.widgets.touch_button import TouchButton
 from observatorio.vision.detector import Detection, DetectionResult
 from observatorio.vision.sightings import Sighting
 
@@ -241,3 +242,29 @@ def test_navigation_responds_within_the_touch_budget(qtbot: QtBot, panel: Consol
         click(qtbot, panel, target)
         QApplication.processEvents()
         assert time.perf_counter() - started < TOUCH_BUDGET_S, target
+
+
+SMALL_SCREENS = [(1280, 720), (1366, 768)]  # typical notebooks (logical px, Windows scaling)
+
+
+@pytest.mark.parametrize(("width", "height"), SMALL_SCREENS)
+def test_ui_fits_and_never_clips_text_on_small_screens(
+    panel: ConsolePanel, width: int, height: int
+) -> None:
+    host = QWidget()
+    layout = QHBoxLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(QWidget(), 7)  # video placeholder, same 70/30 split as MainWindow
+    layout.addWidget(panel, 3)
+    host.resize(width, height)
+    host.show()
+
+    minimum = host.minimumSizeHint()
+    assert minimum.width() <= width and minimum.height() <= height
+    for view in (HOME, CATALOG, SIGHTINGS):
+        panel.navigate(view)
+        QApplication.processEvents()
+        for button in panel.findChildren(TouchButton):
+            if button.isVisible():
+                assert button.width() >= button.sizeHint().width(), button.text()
+    panel.setParent(None)  # hand the panel back to the fixture before `host` is freed

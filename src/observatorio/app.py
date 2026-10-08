@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
         debug=settings.debug,
         box_max_age_s=settings.vision.box_max_age_s,
     )
-    window.show()
+    window.showMaximized()  # fit any screen (notebooks too); kiosk fullscreen: Phase 8
 
     exit_code = app.exec()
     log.info("Exiting with code %d", exit_code)

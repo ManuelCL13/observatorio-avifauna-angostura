@@ -86,6 +86,7 @@ BUTTON_HEIGHT_PX = 64  # comfortable for children and wheelchair users
 NAV_HEIGHT_PX = 80
 CARD_HEIGHT_PX = 96
 PHOTO_HEIGHT_PX = 240
+OUTLINE_PX = 2  # border width of secondary/card buttons
 RADIUS_PX = 12
 SPACING_PX = 16
 PADDING_PX = 20

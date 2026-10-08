@@ -85,7 +85,9 @@ class ConsolePanel(QWidget):
         layout.setContentsMargins(
             tokens.PADDING_PX, tokens.PADDING_PX // 2, tokens.PADDING_PX, tokens.PADDING_PX // 2
         )
-        self._title = make_label(role="heading", wrap=False)
+        # The title may wrap so that, on narrow screens, it gives way to the language
+        # buttons instead of squeezing their text.
+        self._title = make_label(role="heading", wrap=True)
         layout.addWidget(self._title, 1)
         self._language_buttons: dict[str, TouchButton] = {}
         group = QButtonGroup(self)
@@ -93,7 +95,7 @@ class ConsolePanel(QWidget):
             button = TouchButton(variant="secondary")
             button.setObjectName(f"lang:{language}")
             button.setCheckable(True)
-            button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
             button.clicked.connect(lambda _=False, lang=language: self.ctx.state.set_language(lang))
             group.addButton(button)
             layout.addWidget(button)
