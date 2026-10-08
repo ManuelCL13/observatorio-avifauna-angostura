@@ -1,4 +1,8 @@
 {
   "app.title": "Observatorio de Avifauna — Parque Angostura",
-  "app.starting": "Iniciando observatorio…"
+  "hud.source.live": "● EN VIVO",
+  "hud.source.contingency": "● CONTINGENCIA",
+  "hud.fps": "Video: {fps:.1f} FPS",
+  "hud.outage.hint": "{key}: simular corte de cámara",
+  "hud.outage.on": "{key}: corte simulado ACTIVO (pulsar para restaurar)"
 }

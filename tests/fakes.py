@@ -1,0 +1,63 @@
+"""Test doubles shared across test modules (importable thanks to ``pythonpath = ["tests"]``)."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from observatorio.video.frame_slot import BgrImage, Frame, to_qimage
+
+FRAME_SHAPE = (48, 64, 3)
+TINY_VIDEO_FPS = 10.0
+TINY_VIDEO_FRAMES = 5
+
+
+def make_image(value: int = 0) -> BgrImage:
+    return np.full(FRAME_SHAPE, value % 256, dtype=np.uint8)
+
+
+def make_frame(index: int, timestamp: float = 0.0) -> Frame:
+    image = make_image(index)
+    return Frame(image, to_qimage(image), index, timestamp)
+
+
+class FakeSource:
+    """In-memory FrameSource: yields ``frames`` frames (or forever) then reports loss."""
+
+    def __init__(
+        self, frames: int | None = None, fail_open: bool = False, pace_fps: float | None = None
+    ) -> None:
+        self.name = "fake"
+        self._frames = frames
+        self._fail_open = fail_open
+        self._pace_fps = pace_fps
+        self.reads = 0
+        self.released = False
+
+    @property
+    def pace_fps(self) -> float | None:
+        return self._pace_fps
+
+    def open(self) -> bool:
+        return not self._fail_open
+
+    def read(self) -> BgrImage | None:
+        if self._frames is not None and self.reads >= self._frames:
+            return None
+        self.reads += 1
+        return make_image(self.reads)
+
+    def release(self) -> None:
+        self.released = True
+
+
+class SourceSequence:
+    """Source factory returning the given sources in order, then repeating the last one."""
+
+    def __init__(self, *sources: FakeSource) -> None:
+        self._sources = list(sources)
+        self.calls = 0
+
+    def __call__(self) -> FakeSource:
+        source = self._sources[min(self.calls, len(self._sources) - 1)]
+        self.calls += 1
+        return source

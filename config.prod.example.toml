@@ -10,6 +10,9 @@ rtsp_url = ""                          # completar con la URL de la cámara Dahu
 mock_path = "assets/test_video.mp4"
 contingency_path = "assets/contingency.mp4"
 failover_timeout_s = 3.0
+recovery_s = 2.0
+open_timeout_s = 5.0
+reconnect_max_s = 10.0
 
 [vision]
 backend = "torch"

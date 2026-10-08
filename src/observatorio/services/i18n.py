@@ -36,7 +36,7 @@ class I18n:
         self._strings = load_locale(language, self._locales_dir)
         self.language = language
 
-    def t(self, key: str, **params: object) -> str:
+    def t(self, key: str, /, **params: object) -> str:
         """Translate ``key``; falls back to Spanish, then to the key itself."""
         text = self._strings.get(key) or self._fallback.get(key)
         if text is None:

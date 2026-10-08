@@ -42,6 +42,9 @@ class VideoSettings(_Section):
     mock_path: ProjectPath = Path("assets/test_video.mp4")
     contingency_path: ProjectPath = Path("assets/contingency.mp4")
     failover_timeout_s: float = Field(default=3.0, gt=0)
+    recovery_s: float = Field(default=2.0, ge=0)
+    open_timeout_s: float = Field(default=5.0, gt=0)
+    reconnect_max_s: float = Field(default=10.0, gt=0)
 
 
 class VisionSettings(_Section):

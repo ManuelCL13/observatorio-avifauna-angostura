@@ -1,4 +1,8 @@
 {
   "app.title": "Bird Observatory — Angostura Park",
-  "app.starting": "Starting observatory…"
+  "hud.source.live": "● LIVE",
+  "hud.source.contingency": "● CONTINGENCY",
+  "hud.fps": "Video: {fps:.1f} FPS",
+  "hud.outage.hint": "{key}: simulate camera outage",
+  "hud.outage.on": "{key}: simulated outage ACTIVE (press to restore)"
 }

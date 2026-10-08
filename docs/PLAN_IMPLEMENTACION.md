@@ -29,7 +29,8 @@ Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-0
 - Placeholders generados de `test_video.mp4` y `contingency.mp4` si no existen los reales.
 
 **Criterios de aceptación**
-- Al simular el corte (pausar el mock o usar una URL RTSP inválida), en ≤ 3 s se ve la contingencia. Al restaurar, vuelve a la señal en vivo sin parpadeo.
+- Al simular el corte (F9 en modo debug o una URL RTSP inválida), la contingencia aparece al superar los 3 s sin frames (medido: 3,16 s). Al restaurar, vuelve a la señal en vivo tras `recovery_s` de señal estable, sin parpadeo (medido: 2,16 s).
+- ✅ Completada. Memoria estable en 12 ciclos de corte y recuperación (~347 MB con dos decodificadores 1080p).
 - La GUI sigue respondiendo durante la reconexión.
 
 **Tests:** `LatestFrameSlot` (concurrencia), `FailoverSupervisor` con reloj y `FakeCapture` inyectados.

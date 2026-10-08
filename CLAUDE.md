@@ -44,7 +44,8 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Acceso admin: icono de candado discreto en una esquina → login con teclado virtual propio (`widgets/virtual_keyboard.py`).
 
 ## Flags de configuración clave
-- `video.source`: `mock` | `rtsp` · `video.rtsp_url` · `video.failover_timeout_s = 3`
+- `video.source`: `mock` | `rtsp` · `video.rtsp_url` (contiene credenciales: nunca loguearla) · `video.failover_timeout_s = 3` · `video.recovery_s = 2`
+- `debug = true`: HUD sobre el video (fuente activa, FPS) y **F9** simula un corte de cámara
 - `vision.backend`: `torch` | `openvino` | `fake` · `vision.weights` (`.pt` o carpeta `*_openvino_model/`) · `vision.conf = 0.70` · `vision.imgsz = 640`
 - `vision.device`: `auto` | `cpu` | `cuda` | `intel:gpu` (`auto` = cuda si existe → intel:gpu con OpenVINO → cpu; se registra en log)
 - `config.toml` es por equipo (git-ignored); partir de `config.example.toml` (dev) o `config.prod.example.toml` (parque)
@@ -52,7 +53,8 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 
 ## Testing
 - Lógica pura (failover, sightings, repositorios, i18n) con pytest; vistas con pytest-qt.
-- Para tests de video usar `FakeCapture` y `FakeDetector`; no depender de GPU ni red.
+- Dobles de prueba en `tests/fakes.py` (`FakeSource`, `SourceSequence`, `make_frame`) y fixture `tiny_video` (mp4 generado al vuelo); no depender de GPU, red ni de los videos de `assets/`.
+- Lógica temporal con reloj inyectable (`clock=`) para testear sin `sleep`.
 - Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
 
 ## Pendientes conocidos
@@ -60,4 +62,4 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Modelo actual = COCO genérico ("bird"); el fine-tuning de especies locales es la Fase 9.
 - Validar ≥ 15 FPS (RNF-01) en hardware NVIDIA real; idealmente una prueba temprana al cerrar la Fase 2.
 - Endurecimiento del kiosco a nivel SO (Ctrl+Alt+Supr, Assigned Access) aplazado a la Fase 10.
-- Faltan `assets/test_video.mp4` y `assets/contingency.mp4` reales (usar placeholders).
+- `assets/contingency.mp4` es hoy una copia de `test_video.mp4`: falta el video educativo real.

@@ -13,6 +13,7 @@ from observatorio.config import config_file_path, load_settings
 from observatorio.logging_setup import setup_logging
 from observatorio.services.i18n import I18n
 from observatorio.ui.main_window import MainWindow
+from observatorio.video.pipeline import VideoPipeline
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +40,11 @@ def main(argv: list[str] | None = None) -> int:
     i18n = I18n(settings.ui.language)
     app.setApplicationName(i18n.t("app.title"))
 
-    window = MainWindow(i18n)
+    pipeline = VideoPipeline(settings.video)
+    app.aboutToQuit.connect(pipeline.stop)
+    pipeline.start()
+
+    window = MainWindow(i18n, pipeline, debug=settings.debug)
     window.show()
 
     exit_code = app.exec()
