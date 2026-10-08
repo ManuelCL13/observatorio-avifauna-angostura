@@ -12,6 +12,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Semillas (`seed/*.json`): se cargan solas solo en tablas vacías; reimportar a propósito: `uv run python -m observatorio.data.seed --force`
 - Crear admin: `uv run python scripts/create_admin.py`
 - Shell: PowerShell (Windows). No usar `&&`; encadenar con `;`.
+- Repositorio: GitHub **privado** `ManuelCL13/observatorio-avifauna-angostura` (remote `origin`, rama `main`). Hacer `git push` al cerrar cada fase. Nunca versionar `config.toml`, `data/`, modelos ni videos (ya están en `.gitignore`).
 
 ## Reglas de concurrencia (no negociables)
 - El hilo GUI NUNCA hace I/O de red, decodificación de video ni inferencia.
