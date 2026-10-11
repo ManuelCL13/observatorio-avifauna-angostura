@@ -43,7 +43,8 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 ## UI y accesibilidad (WCAG 2.1 AA)
 - Objetivos táctiles ≥ 44×44 px (usar `TouchButton`; tamaños en `ui/theme/tokens.py`). `TouchButton` mide su ancho mínimo con su propio texto: **no fijar `min-width` en QSS ni `setMinimumWidth`** (un mínimo explícito hace que Qt ignore ese cálculo y corte el texto en pantallas chicas).
 - La ventana abre maximizada (`showMaximized`) y debe caber en 1280×720 lógicos (notebooks con escala de Windows); lo verifica `test_ui_fits_and_never_clips_text_on_small_screens`.
-- Contraste ≥ 4.5:1; colores solo desde `tokens.py`. Todo par texto/fondo nuevo va en `tokens.TEXT_PAIRS` (lo verifica `tests/unit/test_theme.py`).
+- **Identidad visual = marca Colbún** (manual 2023 en `docs/marca/`, fuera de git; secciones citadas en `tokens.py`): tipografía **Montserrat** (OFL, en `assets/fonts/`, cargada por `ui/theme/fonts.load_brand_fonts()` antes del stylesheet; jerarquía: títulos Extra Bold, bajadas Medium, texto Regular, botones Bold), logo sin slogan en `assets/brand/` (mín. 56 px de ancho, espacio de seguridad = alto de la "o"), franja decorativa degradada. Los colores brillantes de marca (celeste, verde, naranja, amarillo) **no alcanzan 4,5:1 con texto blanco**: solo como acentos (franja, tintes), nunca detrás de texto; botones y estados activos = azul oscuro de marca `#3662B2`.
+- Contraste ≥ 4.5:1; colores solo desde `tokens.py`. Todo par texto/fondo nuevo va en `tokens.TEXT_PAIRS` y todo indicador de estado en `NON_TEXT_PAIRS` (≥ 3:1) (lo verifica `tests/unit/test_theme.py`).
 - QSS generado en `ui/theme/stylesheet.py`: **toda regla debe ir con prefijo `#console`** (en Qt un selector de ID le gana a cualquier selector de atributo; sin prefijo, el texto de los botones sale oscuro sobre fondo oscuro). Estilos por propiedades dinámicas: `role` en QLabel, `variant` en botones.
 - Consola (`ui/console/`): `ConsolePanel` (encabezado con idioma + vistas + barra inferior) y vistas que se reconstruyen en `refresh()`. Al limpiar, usar `common.clear_layout` (oculta al instante y limpia diseños anidados; `deleteLater` solo deja contenido viejo superpuesto). Servicios entran por `ConsoleContext`.
 - Idioma: `core/state.AppState.set_language` → `language_changed` (vistas y etiquetas del video se re-traducen). La inactividad restaura el idioma por defecto.
@@ -72,6 +73,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
 
 ## Pendientes conocidos
+- **Guía de aves tipo Pokédex** (sugerencia del docente, a implementar junto al quiz): ver `docs/PLAN_IMPLEMENTACION.md` §"Guía tipo Pokédex" (entradas numeradas, siluetas de aves no avistadas, contador de descubiertas, preguntas abiertas).
 - Licencia Ultralytics AGPL-3.0: revisar con Colbún antes del despliegue.
 - Modelo actual = COCO genérico ("bird"); el fine-tuning de especies locales es la Fase 9. Medido en `test_video.mp4`: garzas y taguas en la orilla ≥ 80 %, pero taguas lejanas nadando solo ~22 % (no se muestran). `yolo11s` detecta algo más que `yolov8n` a ~2× costo.
 - Tests Qt con texto en modo `offscreen`: sin `QT_QPA_FONTDIR=C:\Windows\Fonts` el texto sale como cuadritos en capturas (solo afecta capturas de prueba).

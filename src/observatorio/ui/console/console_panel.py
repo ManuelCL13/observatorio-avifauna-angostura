@@ -9,9 +9,12 @@ from __future__ import annotations
 import logging
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QFrame,
     QHBoxLayout,
+    QLabel,
     QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
@@ -19,7 +22,6 @@ from PySide6.QtWidgets import (
 )
 
 from observatorio.config import SUPPORTED_LANGUAGES
-from observatorio.ui.console.common import make_label
 from observatorio.ui.console.views import (
     CatalogView,
     ConsoleContext,
@@ -63,6 +65,10 @@ class ConsolePanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self._build_header())
+        stripe = QFrame()
+        stripe.setObjectName("brandStripe")  # Colbún "franja decorativa"
+        stripe.setFixedHeight(tokens.BRAND_STRIPE_PX)
+        layout.addWidget(stripe)
         layout.addWidget(self._stack, 1)
         layout.addWidget(self._build_nav())
 
@@ -82,13 +88,16 @@ class ConsolePanel(QWidget):
     def _build_header(self) -> QWidget:
         header = QWidget()
         layout = QHBoxLayout(header)
+        # Brand clear space around the logo: the height of its "o". Horizontally it is the
+        # margin/spacing; vertically the taller language buttons leave even more room.
+        clear_space = round(tokens.LOGO_HEIGHT_PX * tokens.LOGO_CLEAR_SPACE_RATIO)
         layout.setContentsMargins(
-            tokens.PADDING_PX, tokens.PADDING_PX // 2, tokens.PADDING_PX, tokens.PADDING_PX // 2
+            clear_space, clear_space // 2, tokens.PADDING_PX, clear_space // 2
         )
-        # The title may wrap so that, on narrow screens, it gives way to the language
-        # buttons instead of squeezing their text.
-        self._title = make_label(role="heading", wrap=True)
-        layout.addWidget(self._title, 1)
+        layout.setSpacing(clear_space)
+        self._logo = self._build_logo()
+        layout.addWidget(self._logo)
+        layout.addStretch(1)
         self._language_buttons: dict[str, TouchButton] = {}
         group = QButtonGroup(self)
         for language in SUPPORTED_LANGUAGES:
@@ -101,6 +110,24 @@ class ConsolePanel(QWidget):
             layout.addWidget(button)
             self._language_buttons[language] = button
         return header
+
+    def _build_logo(self) -> QLabel:
+        """Colbún logo (small articulation, no slogan); falls back to the console title
+        text if the asset is missing."""
+        logo = QLabel()
+        logo.setObjectName("brandLogo")
+        pixmap = QPixmap(str(tokens.BRAND_LOGO))
+        if pixmap.isNull():
+            log.warning("Brand logo not found: %s", tokens.BRAND_LOGO)
+            logo.setProperty("role", "heading")
+            return logo
+        ratio = self.devicePixelRatioF()
+        scaled = pixmap.scaledToHeight(
+            round(tokens.LOGO_HEIGHT_PX * ratio), Qt.TransformationMode.SmoothTransformation
+        )
+        scaled.setDevicePixelRatio(ratio)  # crisp on high-DPI screens
+        logo.setPixmap(scaled)
+        return logo
 
     def _build_nav(self) -> QWidget:
         nav = QWidget()
@@ -158,7 +185,8 @@ class ConsolePanel(QWidget):
 
     def _retranslate(self, _language: str = "") -> None:
         t = self.ctx.t
-        self._title.setText(t("console.title"))
+        if self._logo.pixmap().isNull():
+            self._logo.setText(t("console.title"))
         for language, button in self._language_buttons.items():
             button.setText(t(f"console.lang.{language}"))
             button.setChecked(language == self.ctx.state.language)

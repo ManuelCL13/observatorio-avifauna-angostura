@@ -20,6 +20,7 @@ from observatorio.services.media_store import MediaStore
 from observatorio.ui.console.console_panel import CATALOG, HOME, SIGHTINGS, SPECIES, ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
 from observatorio.ui.theme import tokens
+from observatorio.ui.theme.fonts import load_brand_fonts
 from observatorio.ui.theme.stylesheet import build_stylesheet
 from observatorio.ui.widgets.touch_button import TouchButton
 from observatorio.vision.detector import Detection, DetectionResult
@@ -66,6 +67,7 @@ def panel(
 ) -> Iterator[ConsolePanel]:
     app = QApplication.instance()
     assert isinstance(app, QApplication)
+    load_brand_fonts()  # real brand font: size checks must use the real glyph widths
     app.setStyleSheet(build_stylesheet())
     ctx = ConsoleContext(
         state=AppState(I18n("es"), "es"),
@@ -268,3 +270,12 @@ def test_ui_fits_and_never_clips_text_on_small_screens(
             if button.isVisible():
                 assert button.width() >= button.sizeHint().width(), button.text()
     panel.setParent(None)  # hand the panel back to the fixture before `host` is freed
+
+
+def test_header_shows_the_colbun_logo_at_a_legible_size(panel: ConsolePanel) -> None:
+    logo = panel.findChild(QLabel, "brandLogo")
+    assert logo is not None
+    pixmap = logo.pixmap()
+    assert not pixmap.isNull()
+    logical_width = pixmap.width() / pixmap.devicePixelRatio()
+    assert logical_width >= tokens.LOGO_MIN_WIDTH_PX

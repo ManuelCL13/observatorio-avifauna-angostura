@@ -81,9 +81,27 @@ Trazabilidad de requisitos: RF-01 → F8 · RF-02 → F1 · RF-11 → F1 · RF-0
 **Tests (pytest-qt):** cambio de idioma, inactividad, stop de audio al navegar.
 - ✅ Completada. Modo un monitor 70/30 (video + consola). Contraste verificado por test (todos los pares ≥ 4,5:1), todos los botones ≥ 44 px (los principales de 64 px), navegación medida < 300 ms por test, audio real probado. 179 tests. ⏳ Pendiente: fotos y cantos reales; probar en la pantalla táctil física.
 
-## Fase 5 — Quiz de Quíbar (RF-09)
+## Fase 4b — Identidad visual Colbún ✅
+Retroalimentación del docente: usar colores y tipografía de Colbún (manual de marca 2023).
+- Montserrat (OFL) incluida en `assets/fonts/`, con la jerarquía del manual. Logo sin slogan en el encabezado, respetando el tamaño mínimo y el espacio de seguridad. Franja decorativa degradada.
+- Los colores brillantes de marca no alcanzan 4,5:1 con texto blanco, así que van como acentos. Botones y estados activos usan el azul oscuro de marca `#3662B2` (5,9:1). Contraste verificado por test.
+
+## Fase 5 — Quiz de Quíbar (RF-09) + Guía tipo Pokédex
 **Tareas:** vista de quiz con ilustración de Quíbar, N preguntas aleatorias activas, feedback inmediato por respuesta, puntaje final con mensaje educativo y opción de reintentar.
 **Criterios de aceptación:** partida completa en ES/EN; el quiz respeta preguntas activas/inactivas.
+
+### Guía tipo Pokédex (sugerencia del docente)
+La pestaña "Aves" de la consola pasa a ser una **Pokédex del humedal**:
+- Entradas numeradas (#001…), usando `species.sort_order` como número.
+- Especies **no avistadas como silueta** y **avistadas a todo color**, con el contador **"X de N aves descubiertas"**.
+- Ficha con estilo de entrada: número, foto, etiquetas de tipo (acuática, zancuda…), tamaño, estado de conservación y canto.
+- Reutiliza `SightingRegistry.today()` y `SpeciesRepository.list_cards()`.
+
+**Preguntas a resolver al diseñarla:**
+- ¿"Descubierta" significa hoy (se reinicia cada día) o alguna vez?
+- ¿Cuentan las aves detectadas en contingencia? La decisión vigente es que no suman avistamientos.
+- ¿Se agregan etiquetas de "tipo" de ave? Requiere un campo nuevo y una migración.
+- ¿Cómo se ve la silueta si aún no hay foto? (podría usarse una ilustración genérica).
 
 ## Fase 6 — Gestión de pantallas
 **Tareas:** `ScreenManager`, `WallWindow`, `ConsoleWindow`, `SplitWindow` 70/30, conmutación en caliente, hit-test sobre las cajas en modo dividido.

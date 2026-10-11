@@ -1,13 +1,41 @@
 """Design tokens: the only place where colors and sizes are defined (WCAG 2.1 AA).
 
+Visual identity: Colbún brand manual 2023 (``docs/marca/``, kept out of git): colors
+from §1.9-1.10 and §5.3.2, typography from §1.11-1.14, logo from §1.8.
+
 Every text/background pair used by the UI is listed in ``TEXT_PAIRS`` and checked by
-``tests/unit/test_theme.py`` (contrast >= 4.5:1). Light palette: the room is lit by
-daylight, where dark-on-light reads best.
+``tests/unit/test_theme.py`` (contrast >= 4.5:1). The bright brand colors (blue, green,
+orange, yellow) fail that contrast with white text (1.5-2.5:1), so they are used as
+accents (stripe, active tab, tints) and never behind text; buttons use the brand's dark
+blue, one of the button colors of §5.3.2.
 """
 
 from __future__ import annotations
 
 from PySide6.QtGui import QColor
+
+from observatorio.config import PROJECT_ROOT
+
+# --- Colbún brand colors (manual §1.9 primary, §1.10 secondary) ---------------------------
+
+BRAND_BLUE = "#00B2E6"
+BRAND_GREEN = "#8BBB2F"
+BRAND_ORANGE = "#FF8031"
+BRAND_GRAY = "#706F6F"
+BRAND_YELLOW = "#FFCD00"
+BRAND_DARK_BLUE = "#3662B2"
+
+# "Franja decorativa" (§5.3.2): orange -> yellow -> green -> blue.
+BRAND_STRIPE_STOPS = [BRAND_ORANGE, BRAND_YELLOW, BRAND_GREEN, BRAND_BLUE]
+BRAND_STRIPE_PX = 6
+
+# Small articulation of the logo, without slogan (§1.8). Digital minimum width: 56 px;
+# clear space: the height of the "o" (~0.64 of the logo height) on every side (§1.6-1.7).
+BRAND_LOGO = PROJECT_ROOT / "assets" / "brand" / "colbun_logo.png"
+LOGO_HEIGHT_PX = 32
+LOGO_MIN_WIDTH_PX = 56
+LOGO_CLEAR_SPACE_RATIO = 0.64
+FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
 
 # --- Video surface (wall display) --------------------------------------------------------
 
@@ -18,9 +46,9 @@ HUD_BACKGROUND = QColor(0, 0, 0, 170)
 HUD_FOREGROUND = QColor(255, 255, 255)
 HUD_FONT_PX = 18
 
-# Detection boxes: yellow stands out on water, sky and vegetation; black label text on
-# yellow gives ~15:1 contrast.
-BOX_COLOR = QColor(255, 214, 10)
+# Detection boxes: brand yellow stands out on water, sky and vegetation; black label text
+# on it gives ~14:1 contrast.
+BOX_COLOR = QColor(BRAND_YELLOW)
 BOX_LABEL_TEXT = QColor(0, 0, 0)
 BOX_LINE_PX = 3
 BOX_LABEL_MIN_PX = 16
@@ -28,17 +56,17 @@ BOX_LABEL_HEIGHT_RATIO = 1 / 36  # label font grows with the video height (wall 
 
 # --- Console palette ---------------------------------------------------------------------
 
-BACKGROUND = "#F4F1EA"  # warm paper
-SURFACE = "#FFFFFF"  # cards
-SURFACE_ALT = "#E3ECE9"  # nav bar, placeholders
-TEXT = "#17302E"
-TEXT_MUTED = "#42524F"
-PRIMARY = "#0A5C57"  # wetland teal
-PRIMARY_PRESSED = "#063C39"
+BACKGROUND = "#F4F7F9"  # cool near-white
+SURFACE = "#FFFFFF"  # cards (white is a brand background, §5.3.1)
+SURFACE_ALT = "#E6F6FC"  # brand blue at 10 % (nav bar, placeholders)
+TEXT = "#2B2A2A"  # darkest shade of the brand gray
+TEXT_MUTED = "#5E5D5D"  # brand gray darkened to reach 4.5:1 on every surface
+PRIMARY = BRAND_DARK_BLUE  # buttons, selected states (white text 5.9:1)
+PRIMARY_PRESSED = "#284A87"
 ON_PRIMARY = "#FFFFFF"
-OUTLINE = "#5E716D"  # borders of interactive elements (>= 3:1, WCAG 1.4.11)
-DISABLED_TEXT = "#5A6764"
-DISABLED_BACKGROUND = "#DDE3E1"
+OUTLINE = BRAND_GRAY  # borders of interactive elements (>= 3:1, WCAG 1.4.11)
+DISABLED_TEXT = "#575656"
+DISABLED_BACKGROUND = "#E1E5E8"
 
 # IUCN status badges (white text on each).
 STATUS_COLORS: dict[str, str] = {
@@ -68,16 +96,26 @@ TEXT_PAIRS: list[tuple[str, str]] = [
     (DISABLED_TEXT, DISABLED_BACKGROUND),
     *((ON_STATUS, color) for color in STATUS_COLORS.values()),
 ]
-NON_TEXT_PAIRS: list[tuple[str, str]] = [(OUTLINE, SURFACE), (OUTLINE, BACKGROUND)]
+NON_TEXT_PAIRS: list[tuple[str, str]] = [
+    (OUTLINE, SURFACE),
+    (OUTLINE, BACKGROUND),
+    (PRIMARY, SURFACE),  # active tab line (brand blue is only 2.5:1: stripe/tints only)
+]
 
-# --- Typography (Segoe UI ships with Windows: no font files to deploy) -------------------
+# --- Typography (§1.11 Montserrat, OFL licence, bundled in assets/fonts) ------------------
+# Hierarchy (§1.14): titles Extra Bold, lead text Medium, body Regular, others Bold.
+# Arial is the brand's system fallback (§1.13).
 
-FONT_FAMILIES = ["Segoe UI", "Arial", "sans-serif"]
+FONT_FAMILIES = ["Montserrat", "Arial", "sans-serif"]
 FONT_SMALL_PX = 17  # nothing smaller anywhere in the console
 FONT_BODY_PX = 20
 FONT_BUTTON_PX = 21
 FONT_HEADING_PX = 24
 FONT_TITLE_PX = 30
+WEIGHT_TITLE = 800  # Extra Bold
+WEIGHT_HEADING = 700  # Bold
+WEIGHT_BUTTON = 700  # Bold ("otros")
+WEIGHT_LEAD = 500  # Medium
 
 # --- Touch targets and spacing (WCAG 2.5.5: >= 44x44 px) ---------------------------------
 

@@ -27,6 +27,10 @@ def build_stylesheet() -> str:
         f'{s} QLabel[status="{code}"] {{ background: {color}; }}'
         for code, color in t.STATUS_COLORS.items()
     )
+    last = len(t.BRAND_STRIPE_STOPS) - 1
+    stripe_stops = ", ".join(
+        f"stop:{i / last:.2f} {color}" for i, color in enumerate(t.BRAND_STRIPE_STOPS)
+    )
     return f"""
 {s} {{
     background: {t.BACKGROUND};
@@ -56,13 +60,20 @@ def build_stylesheet() -> str:
     background: none;
 }}
 
-{s} QLabel[role="title"] {{ font-size: {t.FONT_TITLE_PX}px; font-weight: 700; }}
-{s} QLabel[role="heading"] {{ font-size: {t.FONT_HEADING_PX}px; font-weight: 600; }}
-{s} QLabel[role="muted"] {{ font-size: {t.FONT_SMALL_PX}px; color: {t.TEXT_MUTED}; }}
+{s} QLabel[role="title"] {{ font-size: {t.FONT_TITLE_PX}px; font-weight: {t.WEIGHT_TITLE}; }}
+{s} QLabel[role="heading"] {{
+    font-size: {t.FONT_HEADING_PX}px;
+    font-weight: {t.WEIGHT_HEADING};
+}}
+{s} QLabel[role="muted"] {{
+    font-size: {t.FONT_SMALL_PX}px;
+    font-weight: {t.WEIGHT_LEAD};
+    color: {t.TEXT_MUTED};
+}}
 {s} QLabel[role="scientific"] {{ font-style: italic; color: {t.TEXT_MUTED}; }}
 {s} QLabel[role="badge"] {{
     font-size: {t.FONT_SMALL_PX}px;
-    font-weight: 600;
+    font-weight: {t.WEIGHT_BUTTON};
     color: {t.ON_STATUS};
     border-radius: {t.RADIUS_PX // 2}px;
     padding: 4px 12px;
@@ -81,12 +92,15 @@ def build_stylesheet() -> str:
 {s} #navBar {{
     background: {t.SURFACE_ALT};
 }}
+{s} #brandStripe {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, {stripe_stops});
+}}
 
 {s} QPushButton {{
     min-height: {t.BUTTON_HEIGHT_PX}px;
     border-radius: {t.RADIUS_PX}px;
     font-size: {t.FONT_BUTTON_PX}px;
-    font-weight: 600;
+    font-weight: {t.WEIGHT_BUTTON};
     padding: 0 {t.PADDING_PX}px;
 }}
 {s} QPushButton[variant="primary"] {{

@@ -136,11 +136,11 @@ proyecto_obserbatorio/
 │  ├─ ui/          main_window.py (70/30) · screen_manager.py · wall_window.py (Fase 6)
 │  │  ├─ console/  console_panel.py · views.py (inicio, catálogo, ficha, avistamientos) · common.py · quiz/admin (Fases 5 y 7)
 │  │  ├─ widgets/  video_view.py · touch_button.py · virtual_keyboard.py · lock_icon.py (Fase 7)
-│  │  └─ theme/    tokens.py (colores, tamaños, contraste) · stylesheet.py (QSS generado)
+│  │  └─ theme/    tokens.py (marca Colbún, tamaños, contraste) · stylesheet.py (QSS generado) · fonts.py (Montserrat)
 │  └─ kiosk/       keyboard_hook.py · window_flags.py · autostart.py
 ├─ launcher/       supervisor.py
 ├─ locales/        es.json · en.json
-├─ assets/         contingency.mp4 · test_video.mp4 · quibar/ · fonts/ · ui_sounds/
+├─ assets/         contingency.mp4 · test_video.mp4 · brand/ (logo Colbún) · fonts/ (Montserrat + OFL) · quibar/ · ui_sounds/
 ├─ data/           observatorio.db · media/{photos,audio,video}/   (git-ignored)
 ├─ seed/           species.json · quiz.json
 ├─ models/         weights/*.pt   (git-ignored)

@@ -33,7 +33,7 @@ class TouchButton(QPushButton):
         hint = super().sizeHint()
         font = QFont(self.font())
         font.setPixelSize(tokens.FONT_BUTTON_PX)
-        font.setWeight(QFont.Weight.DemiBold)
+        font.setWeight(QFont.Weight(tokens.WEIGHT_BUTTON))
         metrics = QFontMetrics(font)
         lines = self.text().split("\n")
         text_width = max(metrics.horizontalAdvance(line) for line in lines)

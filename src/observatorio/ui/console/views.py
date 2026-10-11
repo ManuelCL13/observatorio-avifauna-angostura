@@ -83,6 +83,7 @@ class HomeView(_ScrollView):
     def refresh(self) -> None:
         ctx, body = self.ctx, self.body
         clear_layout(body)
+        body.addWidget(make_label(ctx.t("console.title"), "muted"))
         body.addWidget(make_label(ctx.t("home.title"), "title"))
         body.addWidget(make_label(ctx.t("home.subtitle"), "muted"))
         body.addSpacing(tokens.SPACING_PX // 2)

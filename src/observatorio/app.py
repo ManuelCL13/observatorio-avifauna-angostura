@@ -23,6 +23,7 @@ from observatorio.services.media_store import MediaStore
 from observatorio.ui.console.console_panel import ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
 from observatorio.ui.main_window import MainWindow
+from observatorio.ui.theme.fonts import load_brand_fonts
 from observatorio.ui.theme.stylesheet import build_stylesheet
 from observatorio.video.pipeline import VideoPipeline
 from observatorio.vision.pipeline import VisionPipeline
@@ -51,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
     state = AppState(I18n(settings.ui.language), settings.ui.language)
     app.setApplicationName(state.i18n.t("app.title"))
+    load_brand_fonts()  # before the stylesheet, which names the brand font
     app.setStyleSheet(build_stylesheet())
 
     db = Database(settings.data.db_path)
