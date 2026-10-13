@@ -22,6 +22,7 @@ NAMING_CONVENTION = {
 }
 
 LANG_LENGTH = 5
+CREDIT_LENGTH = 160
 
 
 class Base(DeclarativeBase):
@@ -41,6 +42,9 @@ class Species(Base):
     conservation_status: Mapped[str] = mapped_column(String(2))  # IUCN code: LC, NT, VU...
     photo_path: Mapped[str | None] = mapped_column(String(255))  # relative to media dir
     audio_path: Mapped[str | None] = mapped_column(String(255))
+    # Author and licence shown on the card (photos/songs under free licences need credit).
+    photo_credit: Mapped[str | None] = mapped_column(String(CREDIT_LENGTH))
+    audio_credit: Mapped[str | None] = mapped_column(String(CREDIT_LENGTH))
     in_catalog: Mapped[bool] = mapped_column(default=True)  # False for the generic "bird"
     active: Mapped[bool] = mapped_column(default=True)  # soft delete
     sort_order: Mapped[int] = mapped_column(default=0)

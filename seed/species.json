@@ -1,5 +1,5 @@
 {
-  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
+  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = las 5 más comunes según el guía del parque (entrevista); pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos y cantos en seed/media/ con licencias libres (créditos en seed/media/CREDITS.md). model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
   "species": [
     {
       "key": "ave",
@@ -43,6 +43,34 @@
           "diet": "Mainly aquatic plants and algae, taken at the surface or by diving. It also eats small invertebrates.",
           "description": "A black waterbird with a yellow bill and frontal shield separated by a red spot. It has red «garters» on its legs. It builds floating nests out of vegetation."
         }
+      },
+      "photo_path": "photos/tagua.jpg",
+      "audio_path": "audio/tagua.mp3",
+      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Franco Arenas (iNaturalist) · CC BY 4.0"
+    },
+    {
+      "key": "pato_rana_pico_delgado",
+      "scientific_name": "Oxyura vittata",
+      "size_cm_min": 36,
+      "size_cm_max": 46,
+      "conservation_status": "LC",
+      "sort_order": 20,
+      "photo_path": "photos/pato_rana_pico_delgado.jpg",
+      "photo_credit": "Mariano Cosentino (Wikimedia Commons) · CC BY 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Pato rana de pico delgado",
+          "habitat": "Lagunas y embalses de agua dulce con totorales y vegetación densa en las orillas.",
+          "diet": "Larvas de insectos, pequeños crustáceos, semillas y plantas acuáticas, que busca buceando.",
+          "description": "Pato buceador de cola rígida, que a menudo lleva levantada. En época de reproducción el macho tiene el cuerpo castaño rojizo, la cabeza negra y el pico celeste; la hembra es café, con una franja clara en la mejilla. Sus patas están muy atrás del cuerpo: es un gran buceador, pero camina con torpeza en tierra."
+        },
+        "en": {
+          "common_name": "Lake Duck",
+          "habitat": "Freshwater lagoons and reservoirs with reed beds and dense vegetation along the shore.",
+          "diet": "Insect larvae, small crustaceans, seeds and aquatic plants, found by diving.",
+          "description": "A diving duck with a stiff tail, often held upright. In the breeding season the male has a reddish-chestnut body, a black head and a sky-blue bill; the female is brown with a pale stripe on the cheek. Its legs are set far back on the body: a superb diver, but clumsy on land."
+        }
       }
     },
     {
@@ -51,19 +79,75 @@
       "size_cm_min": 35,
       "size_cm_max": 43,
       "conservation_status": "LC",
-      "sort_order": 20,
+      "sort_order": 30,
       "texts": {
         "es": {
           "common_name": "Pato jergón chico",
           "habitat": "Lagunas, ríos, embalses y campos inundados.",
           "diet": "Semillas, plantas acuáticas e invertebrados que filtra en aguas poco profundas.",
-          "description": "Pato pequeño de cabeza café moteada y pico amarillo con una línea negra al centro. Suele verse en parejas o grupos."
+          "description": "Pato pequeño de cabeza café moteada y pico amarillo con una línea negra al centro. Suele verse en parejas o grupos, y su llamado es un silbido corto y agudo."
         },
         "en": {
           "common_name": "Yellow-billed Teal",
           "habitat": "Lagoons, rivers, reservoirs and flooded fields.",
           "diet": "Seeds, aquatic plants and invertebrates that it filters in shallow water.",
-          "description": "A small duck with a speckled brown head and a yellow bill with a black central stripe. Usually seen in pairs or groups."
+          "description": "A small duck with a speckled brown head and a yellow bill with a black central stripe. Usually seen in pairs or groups; its call is a short, high whistle."
+        }
+      },
+      "photo_path": "photos/pato_jergon_chico.jpg",
+      "audio_path": "audio/pato_jergon_chico.mp3",
+      "photo_credit": "Charles J. Sharp (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Eduardo Luis Beltrocco (iNaturalist) · CC BY 4.0"
+    },
+    {
+      "key": "gaviota_franklin",
+      "scientific_name": "Leucophaeus pipixcan",
+      "size_cm_min": 32,
+      "size_cm_max": 38,
+      "conservation_status": "LC",
+      "sort_order": 40,
+      "photo_path": "photos/gaviota_franklin.jpg",
+      "audio_path": "audio/gaviota_franklin.mp3",
+      "photo_credit": "dbmcc09 (Wikimedia Commons) · CC BY 4.0",
+      "audio_credit": "Mary Krieger (iNaturalist) · CC BY 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Gaviota de Franklin",
+          "habitat": "Costas, lagos, embalses y campos de cultivo. Anida en las praderas húmedas de Canadá y Estados Unidos.",
+          "diet": "Insectos, lombrices, pequeños peces y crustáceos. Suele seguir a los tractores que aran la tierra para atrapar los insectos que quedan al descubierto.",
+          "description": "Gaviota pequeña y gran viajera: nace en Norteamérica y vuela miles de kilómetros para pasar la primavera y el verano en Chile y Perú. Tiene el dorso gris oscuro y medialunas blancas sobre y bajo el ojo. En plumaje reproductivo luce una capucha negra completa; aquí suele verse con media capucha."
+        },
+        "en": {
+          "common_name": "Franklin's Gull",
+          "habitat": "Coasts, lakes, reservoirs and farmland. It nests in the wet prairies of Canada and the United States.",
+          "diet": "Insects, earthworms, small fish and crustaceans. It often follows ploughing tractors to catch the insects they uncover.",
+          "description": "A small gull and a great traveller: born in North America, it flies thousands of kilometres to spend the southern spring and summer in Chile and Peru. It has a dark grey back and white crescents above and below the eye. In breeding plumage it wears a full black hood; here it is usually seen with a half hood."
+        }
+      }
+    },
+    {
+      "key": "gaviota_dominicana",
+      "scientific_name": "Larus dominicanus",
+      "size_cm_min": 54,
+      "size_cm_max": 65,
+      "conservation_status": "LC",
+      "sort_order": 50,
+      "photo_path": "photos/gaviota_dominicana.jpg",
+      "audio_path": "audio/gaviota_dominicana.mp3",
+      "photo_credit": "maxymax13 (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Nicolas Olejnik (iNaturalist) · CC BY 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Gaviota dominicana",
+          "habitat": "Costas, ríos, lagos y embalses, e incluso ciudades. Es la gaviota grande más común de Chile.",
+          "diet": "Omnívora y oportunista: peces, moluscos, crustáceos, carroña y restos de comida. Rompe conchas dejándolas caer sobre las rocas desde el aire.",
+          "description": "Gaviota grande de cabeza y cuerpo blancos, dorso y alas negros, patas amarillo verdosas y pico amarillo con una mancha roja. Los pollos picotean esa mancha para pedir alimento a sus padres. Los jóvenes son café moteado y tardan unos tres a cuatro años en lucir el plumaje adulto."
+        },
+        "en": {
+          "common_name": "Kelp Gull",
+          "habitat": "Coasts, rivers, lakes and reservoirs, even cities. It is the most common large gull in Chile.",
+          "diet": "Omnivorous and opportunistic: fish, molluscs, crustaceans, carrion and food scraps. It breaks shells by dropping them onto rocks from the air.",
+          "description": "A large gull with a white head and body, black back and wings, greenish-yellow legs and a yellow bill with a red spot. Chicks peck at that spot to ask their parents for food. Young birds are mottled brown and take about three to four years to reach adult plumage."
         }
       }
     },
@@ -73,7 +157,7 @@
       "size_cm_min": 45,
       "size_cm_max": 55,
       "conservation_status": "LC",
-      "sort_order": 30,
+      "sort_order": 60,
       "texts": {
         "es": {
           "common_name": "Pato maicero",
@@ -87,7 +171,8 @@
           "diet": "Seeds, grain, aquatic plants and invertebrates. Its Spanish name, «maicero», comes from feeding in crop fields such as maize.",
           "description": "It has speckled brown plumage, a long neck, a pointed tail and a yellow bill."
         }
-      }
+      },
+      "active": false
     },
     {
       "key": "garza_grande",
@@ -95,7 +180,7 @@
       "size_cm_min": 85,
       "size_cm_max": 102,
       "conservation_status": "LC",
-      "sort_order": 40,
+      "sort_order": 70,
       "texts": {
         "es": {
           "common_name": "Garza grande",
@@ -109,7 +194,8 @@
           "diet": "Fish, frogs, insects and small aquatic animals.",
           "description": "An all-white heron with a yellow bill and black legs. It hunts standing still in the water and catches prey with a fast strike of its neck."
         }
-      }
+      },
+      "active": false
     },
     {
       "key": "garza_chica",
@@ -117,7 +203,7 @@
       "size_cm_min": 55,
       "size_cm_max": 66,
       "conservation_status": "LC",
-      "sort_order": 50,
+      "sort_order": 80,
       "texts": {
         "es": {
           "common_name": "Garza chica",
@@ -131,7 +217,8 @@
           "diet": "Small fish, crustaceans and aquatic insects.",
           "description": "A white heron smaller than the Great Egret. It is recognized by its black bill and black legs with yellow feet."
         }
-      }
+      },
+      "active": false
     }
   ]
 }

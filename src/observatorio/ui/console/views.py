@@ -266,6 +266,10 @@ class SpeciesView(ScrollView):
                 ctx.media, card.photo_path, tokens.PHOTO_HEIGHT_PX, ctx.t("species.no_photo")
             )
         )
+        if card.photo_credit and card.photo_path:
+            body.addWidget(
+                make_label(ctx.t("species.photo_credit", credit=card.photo_credit), "muted")
+            )
         number = catalog_numbers(ctx.species.list_cards(ctx.state.language)).get(card.key)
         if number is not None:  # the generic "wetland bird" card has no guide number
             body.addWidget(make_label(ctx.t("guide.number", n=number), "entryNumber"))
@@ -289,6 +293,10 @@ class SpeciesView(ScrollView):
             self._play.clicked.connect(lambda: self._toggle_song(audio_path))
         body.addWidget(self._play)
         self._update_play_button()
+        if card.audio_credit and audio_path is not None:
+            body.addWidget(
+                make_label(ctx.t("species.audio_credit", credit=card.audio_credit), "muted")
+            )
 
         for heading, text in (
             ("species.about", card.description),

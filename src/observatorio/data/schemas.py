@@ -13,6 +13,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from observatorio.config import SUPPORTED_LANGUAGES, Language
+from observatorio.data.models import CREDIT_LENGTH
 
 # IUCN Red List categories.
 ConservationStatus = Literal["LC", "NT", "VU", "EN", "CR", "EW", "EX", "DD", "NE"]
@@ -58,6 +59,8 @@ class SpeciesIn(_Input):
     conservation_status: ConservationStatus
     photo_path: str | None = None
     audio_path: str | None = None
+    photo_credit: str | None = Field(default=None, max_length=CREDIT_LENGTH)  # "author · licence"
+    audio_credit: str | None = Field(default=None, max_length=CREDIT_LENGTH)
     in_catalog: bool = True
     active: bool = True
     sort_order: int = 0
@@ -133,6 +136,8 @@ class SpeciesCard:
     model_class_name: str | None
     photo_path: str | None
     audio_path: str | None
+    photo_credit: str | None = None
+    audio_credit: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

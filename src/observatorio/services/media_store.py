@@ -51,6 +51,22 @@ class MediaStore:
         log.info("Imported %s as %s", source.name, relative)
         return relative
 
+    def install(self, source: Path, relative: str) -> bool:
+        """Copy a bundled file (seed photos and songs) to ``relative`` unless already there.
+        False if the source is missing."""
+        target = (self.root / relative).resolve()
+        if not target.is_relative_to(self.root):
+            raise MediaError(f"'{relative}': outside the media store")
+        if target.is_file():
+            return True
+        if not source.is_file():
+            log.warning("Bundled media file missing: %s", source)
+            return False
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        log.info("Installed bundled media %s", relative)
+        return True
+
     def resolve(self, relative: str | None) -> Path | None:
         """Absolute path of a stored file, or ``None`` if unset, missing or outside the
         store (paths come from an editable database: never trust them blindly)."""

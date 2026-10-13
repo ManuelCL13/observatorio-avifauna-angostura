@@ -82,9 +82,9 @@ def main(argv: list[str] | None = None) -> int:
     db.migrate()
     species = SpeciesRepository(db)
     quiz = QuizRepository(db)
-    seed_if_empty(load_seed(), species, quiz)
-
     media = MediaStore(settings.data.media_dir)
+    seed_if_empty(load_seed(), species, quiz, media)
+
     video = VideoPipeline(settings.video)
     # The admin panel may have chosen another contingency video (applies without restart).
     contingency = ContingencyVideo(SettingsRepository(db), media, settings.video.contingency_path)

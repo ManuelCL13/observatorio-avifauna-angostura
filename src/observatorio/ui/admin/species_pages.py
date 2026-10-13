@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from PySide6.QtWidgets import QCheckBox, QComboBox
 
 from observatorio.config import SUPPORTED_LANGUAGES
+from observatorio.data.models import CREDIT_LENGTH
 from observatorio.data.repositories import DuplicateModelClassError
 from observatorio.data.schemas import ConservationStatus, SpeciesIn
 from observatorio.services.media_store import ALLOWED_EXTENSIONS, MediaError, MediaKind
@@ -95,6 +96,7 @@ class SpeciesEditPage(AdminPage):
             self.add_button(
                 "admin.species.photo.remove", "secondary", self._remove_photo, "removePhoto"
             )
+            self._credit_field("photo_credit", draft.photo_credit if draft else None)
 
         body.addWidget(make_label(t("admin.species.song"), "heading"))
         song = ctx.media.resolve(self.audio)
@@ -105,6 +107,7 @@ class SpeciesEditPage(AdminPage):
             self.add_button(
                 "admin.species.song.remove", "secondary", self._remove_song, "removeSong"
             )
+            self._credit_field("audio_credit", draft.audio_credit if draft else None)
 
         for lang in SUPPORTED_LANGUAGES:
             body.addSpacing(body.spacing())
@@ -166,6 +169,23 @@ class SpeciesEditPage(AdminPage):
                 )
         self.finish()
 
+    def _credit_field(self, name: str, value: str | None) -> None:
+        """Author and licence of the photo or song, shown on the card."""
+        self.form.line(
+            self.body,
+            name,
+            self.ctx.t(f"admin.species.{name}"),
+            value or "",
+            hint=self.ctx.t("admin.species.credit_hint"),
+            max_length=CREDIT_LENGTH,
+        )
+
+    def _credit(self, name: str) -> str | None:
+        if name in self.form.fields:
+            return self.form[name] or None
+        # No field (e.g. the song file is missing on this computer): keep the saved credit.
+        return getattr(self.draft, name, None)
+
     def _status_box(self) -> QComboBox:
         t = self.ctx.t
         self.body.addWidget(make_label(t("admin.species.status"), "fieldLabel"))
@@ -195,6 +215,7 @@ class SpeciesEditPage(AdminPage):
         if (stored := self._import(MediaKind.PHOTO, "admin.species.photo.pick")) is not None:
             self.photo = stored
             self.rebuild()
+            self.form.restore({"photo_credit": ""})  # the old author no longer applies
 
     def _remove_photo(self) -> None:
         self.photo = None
@@ -205,6 +226,7 @@ class SpeciesEditPage(AdminPage):
             self.ctx.audio.stop()
             self.audio = stored
             self.rebuild()
+            self.form.restore({"audio_credit": ""})
 
     def _remove_song(self) -> None:
         self.ctx.audio.stop()
@@ -249,6 +271,8 @@ class SpeciesEditPage(AdminPage):
                     "conservation_status": self.status,
                     "photo_path": self.photo,
                     "audio_path": self.audio,
+                    "photo_credit": self._credit("photo_credit") if self.photo else None,
+                    "audio_credit": self._credit("audio_credit") if self.audio else None,
                     "in_catalog": self.in_catalog,
                     "active": draft.active if draft else True,
                     "sort_order": sort_order,

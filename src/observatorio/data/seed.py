@@ -16,12 +16,16 @@ from typing import Any
 from observatorio.config import PROJECT_ROOT, load_settings
 from observatorio.data.db import Database
 from observatorio.data.repositories import QuizRepository, SpeciesRepository
-from observatorio.data.schemas import SeedData
+from observatorio.data.schemas import SeedData, SpeciesIn
+from observatorio.services.media_store import MediaStore
 
 log = logging.getLogger(__name__)
 
 SEED_DIR = PROJECT_ROOT / "seed"
 SEED_FILES = ("species.json", "quiz.json")
+# Photos and songs of the seed species (free licences, credits in seed/media/CREDITS.md),
+# copied into data/media/ at the same relative path when the species are seeded.
+SEED_MEDIA_DIR = SEED_DIR / "media"
 
 
 def _without_comments(data: dict[str, Any]) -> dict[str, Any]:
@@ -37,8 +41,24 @@ def load_seed(seed_dir: Path = SEED_DIR) -> SeedData:
     return SeedData.model_validate(merged)
 
 
-def seed_if_empty(seed: SeedData, species: SpeciesRepository, quiz: QuizRepository) -> None:
+def install_media(
+    items: list[SpeciesIn], media: MediaStore, media_dir: Path = SEED_MEDIA_DIR
+) -> None:
+    for item in items:
+        for relative in (item.photo_path, item.audio_path):
+            if relative:
+                media.install(media_dir / relative, relative)
+
+
+def seed_if_empty(
+    seed: SeedData,
+    species: SpeciesRepository,
+    quiz: QuizRepository,
+    media: MediaStore | None = None,
+) -> None:
     if species.count() == 0:
+        if media is not None:
+            install_media(seed.species, media)
         for item in seed.species:
             species.upsert(item)
         log.info("Seeded %d species", len(seed.species))
@@ -48,8 +68,15 @@ def seed_if_empty(seed: SeedData, species: SpeciesRepository, quiz: QuizReposito
         log.info("Seeded %d quiz questions", len(seed.questions))
 
 
-def apply_seed(seed: SeedData, species: SpeciesRepository, quiz: QuizRepository) -> None:
+def apply_seed(
+    seed: SeedData,
+    species: SpeciesRepository,
+    quiz: QuizRepository,
+    media: MediaStore | None = None,
+) -> None:
     """Upsert every seed item (overwrites edits to those keys; other rows untouched)."""
+    if media is not None:
+        install_media(seed.species, media)
     for item in seed.species:
         species.upsert(item)
     for question in seed.questions:
@@ -64,15 +91,17 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
 
-    db = Database(load_settings().data.db_path)
+    settings = load_settings()
+    db = Database(settings.data.db_path)
     db.migrate()
     seed = load_seed()
     species, quiz = SpeciesRepository(db), QuizRepository(db)
+    media = MediaStore(settings.data.media_dir)
     if args.force:
-        apply_seed(seed, species, quiz)
+        apply_seed(seed, species, quiz, media)
         print(f"Applied {len(seed.species)} species and {len(seed.questions)} questions")
     else:
-        seed_if_empty(seed, species, quiz)
+        seed_if_empty(seed, species, quiz, media)
     db.dispose()
 
 

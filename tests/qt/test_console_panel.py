@@ -14,7 +14,7 @@ from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
 from observatorio.data.db import Database
 from observatorio.data.repositories import QuizRepository, SpeciesRepository
-from observatorio.data.seed import load_seed, seed_if_empty
+from observatorio.data.seed import install_media, load_seed, seed_if_empty
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
 from observatorio.ui.console.console_panel import (
@@ -131,18 +131,30 @@ def test_tapping_a_species_opens_its_card_and_back_returns(
     qtbot: QtBot, panel: ConsolePanel
 ) -> None:
     click(qtbot, panel, "nav:catalog")
-    click(qtbot, panel, "species:garza_chica")
+    click(qtbot, panel, "species:gaviota_dominicana")
 
     assert panel.current == SPECIES
     shown = texts(panel)
-    assert "Garza chica" in shown
-    assert "Egretta thula" in shown
+    assert "Gaviota dominicana" in shown
+    assert "Larus dominicanus" in shown
     assert "Preocupación menor" in shown
-    assert "Tamaño: 55–66 cm" in shown  # noqa: RUF001 (en dash, as displayed)
+    assert "Tamaño: 54–65 cm" in shown  # noqa: RUF001 (en dash, as displayed)
     assert "N.º 005" in shown  # guide entry number
 
     click(qtbot, panel, "back")
     assert panel.current == CATALOG
+
+
+def test_card_credits_the_photo_and_song_authors(
+    qtbot: QtBot, panel: ConsolePanel, species: SpeciesRepository
+) -> None:
+    install_media(load_seed().species, panel.ctx.media)
+    panel.open_species("tagua")
+
+    shown = texts(panel)
+    assert "Foto: Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0" in shown
+    assert "Canto: Franco Arenas (iNaturalist) · CC BY 4.0" in shown
+    assert visible_button(panel, "playSong").isEnabled()
 
 
 def test_language_switch_retranslates_everything(qtbot: QtBot, panel: ConsolePanel) -> None:

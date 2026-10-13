@@ -353,6 +353,26 @@ def test_new_card_with_photo_is_saved_with_a_generated_key(
     assert admin_ctx.media.resolve(card.photo_path) is not None
 
 
+def test_photo_credit_is_edited_and_cleared_with_a_new_photo(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext, picker: Picker, tmp_path: Path
+) -> None:
+    log_in(qtbot, panel, admin_ctx)
+    click(qtbot, panel, f"go:{SPECIES_LIST}")
+    click(qtbot, panel, "edit:tagua")
+    fill(panel, "photo_credit", "Ana Pérez · CC BY 4.0")
+    click(qtbot, panel, "save")
+
+    card = admin_ctx.species.get_card("tagua", "es")
+    assert card is not None and card.photo_credit == "Ana Pérez · CC BY 4.0"
+
+    photo = tmp_path / "nueva.png"
+    QPixmap(8, 8).save(str(photo))
+    picker.next = photo
+    click(qtbot, panel, "edit:tagua")
+    click(qtbot, panel, "pickPhoto")
+    assert visible(panel, QLineEdit, "field:photo_credit").text() == ""
+
+
 def test_deactivating_a_card_needs_two_taps(
     qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
 ) -> None:

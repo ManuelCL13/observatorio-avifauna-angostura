@@ -114,6 +114,8 @@ class SpeciesRepository(QObject):
             species.conservation_status = data.conservation_status
             species.photo_path = data.photo_path
             species.audio_path = data.audio_path
+            species.photo_credit = data.photo_credit
+            species.audio_credit = data.audio_credit
             species.in_catalog = data.in_catalog
             species.active = data.active
             species.sort_order = data.sort_order
@@ -179,6 +181,8 @@ class SpeciesRepository(QObject):
                     "conservation_status": species.conservation_status,
                     "photo_path": species.photo_path,
                     "audio_path": species.audio_path,
+                    "photo_credit": species.photo_credit,
+                    "audio_credit": species.audio_credit,
                     "in_catalog": species.in_catalog,
                     "active": species.active,
                     "sort_order": species.sort_order,
@@ -206,6 +210,8 @@ def _to_card(species: Species, lang: str) -> SpeciesCard:
         model_class_name=species.model_class_name,
         photo_path=species.photo_path,
         audio_path=species.audio_path,
+        photo_credit=species.photo_credit,
+        audio_credit=species.audio_credit,
     )
 
 
