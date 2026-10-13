@@ -35,3 +35,6 @@ Desktop.ini
 # Manual de marca Colbún: material interno y pesado (>100 MB); solo se versionan
 # los valores y recursos derivados (tokens, assets/brand, assets/fonts).
 docs/marca/*.pdf
+
+# Videos fuente descargados para armar los videos de demo y contingencia (uso académico)
+/videos/

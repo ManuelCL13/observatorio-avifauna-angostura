@@ -44,6 +44,10 @@ dev = [
     "pre-commit>=3.8",
     "types-psutil>=7.2.2.20260906",
 ]
+# Herramientas de preparación (no se instalan en el kiosco): uv run --group tools ...
+tools = [
+    "imageio-ffmpeg>=0.5",
+]
 
 [build-system]
 requires = ["hatchling"]

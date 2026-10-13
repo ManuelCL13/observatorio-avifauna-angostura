@@ -161,6 +161,10 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - ✅ Línea `Health:` en el log cada minuto (memoria, hilos, FPS de video e IA, fuente) y `scripts/soak_test.py` (lanza la app, la cierra al terminar, deja un CSV y juzga: memoria +5 % como máximo, comparando medianas tras 10 min de calentamiento). ⏳ Pendiente: la corrida de 8 h (idealmente con el modelo real y luego en el equipo NVIDIA, Fase 10).
 
 ## Fase 9 — Modelo de especies locales
+**Especies (decisión del usuario):** tagua común, queltehue, pato jergón chico, gaviota de Franklin y gaviota dominicana.
+
+**Regla:** el modelo se entrena con imágenes y videos propios de la Fase 9, **nunca** con `assets/test_video.mp4` ni `assets/contingency.mp4` (armados con `scripts/build_videos.py`), que sirven para mostrar el sistema funcionando con aves que el modelo no vio.
+
 **Tareas**
 - `training/README.md` con la guía de captura en el humedal y de etiquetado en Label Studio o CVAT, exportado a formato YOLO.
 - `dataset.yaml`, `train.py` (fine-tuning desde yolov8n/yolo11n), `evaluate.py` (mAP y matriz de confusión).
