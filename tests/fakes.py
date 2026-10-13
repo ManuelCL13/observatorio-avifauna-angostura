@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
+from PySide6.QtCore import QObject, Signal
 
 from observatorio.data.schemas import QuizQuestionIn, SpeciesIn
 from observatorio.video.frame_slot import BgrImage, Frame, SourceKind, to_qimage
@@ -102,3 +104,25 @@ def make_question(key: str = "q1", correct_index: int = 0, options: int = 3) -> 
             ],
         }
     )
+
+
+class FakeAudio(QObject):
+    """AudioService double: records what would have played."""
+
+    playing_changed = Signal(bool)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.is_playing = False
+        self.stops = 0
+        self.played: list[Path] = []
+
+    def play(self, path: Path) -> None:
+        self.played.append(path)
+        self.is_playing = True
+        self.playing_changed.emit(True)
+
+    def stop(self) -> None:
+        self.stops += 1
+        self.is_playing = False
+        self.playing_changed.emit(False)

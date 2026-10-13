@@ -40,6 +40,7 @@ class VideoWorker(QThread):
         self._stop_event = threading.Event()
         self._running = threading.Event()
         self._running.set()
+        self._reopen = threading.Event()
         self._index = 0
 
     def set_paused(self, paused: bool) -> None:
@@ -53,6 +54,11 @@ class VideoWorker(QThread):
     def paused(self) -> bool:
         return not self._running.is_set()
 
+    def reopen(self) -> None:
+        """Close the current source and open a fresh one from the factory (e.g. the
+        admin picked another contingency video). Works while paused too."""
+        self._reopen.set()
+
     def stop(self) -> None:
         self._stop_event.set()
         self._running.set()
@@ -62,6 +68,7 @@ class VideoWorker(QThread):
         threading.current_thread().name = self.objectName()  # readable %(threadName)s in logs
         backoff = INITIAL_BACKOFF_S
         while not self._stop_event.is_set():
+            self._reopen.clear()
             source = self._source_factory()
             if not source.open():
                 source.release()
@@ -80,7 +87,9 @@ class VideoWorker(QThread):
             finally:
                 source.release()
                 self.connection_changed.emit(False)
-            if not self._stop_event.is_set():
+            if self._reopen.is_set():
+                log.info("%s: switching source", self.objectName())
+            elif not self._stop_event.is_set():
                 log.warning("%s: lost %s, reconnecting", self.objectName(), source.name)
         log.info("%s: stopped", self.objectName())
 
@@ -89,6 +98,8 @@ class VideoWorker(QThread):
         period = 1.0 / pace_fps if pace_fps else 0.0
         next_due = time.monotonic()
         while not self._stop_event.is_set():
+            if self._reopen.is_set():
+                return
             if not self._running.is_set():
                 self._stop_event.wait(PAUSE_POLL_S)
                 next_due = time.monotonic()

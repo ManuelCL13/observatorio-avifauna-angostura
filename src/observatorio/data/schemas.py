@@ -3,8 +3,11 @@ read-only views handed to the UI."""
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -17,6 +20,13 @@ ConservationStatus = Literal["LC", "NT", "VU", "EN", "CR", "EW", "EX", "DD", "NE
 SLUG_PATTERN = r"^[a-z0-9_]+$"
 MIN_OPTIONS = 2
 MAX_OPTIONS = 4
+
+
+def slugify(text: str, max_length: int = 48) -> str:
+    """Stable key from a name: "Garza grande" -> "garza_grande" (accents removed)."""
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "_", ascii_text.lower()).strip("_")
+    return slug[:max_length].rstrip("_")
 
 
 class _Input(BaseModel):
@@ -123,6 +133,30 @@ class SpeciesCard:
     model_class_name: str | None
     photo_path: str | None
     audio_path: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ContentSummary:
+    """One row of an admin list (species or question), inactive ones included."""
+
+    key: str
+    title: str
+    subtitle: str
+    active: bool
+
+
+@dataclass(frozen=True, slots=True)
+class AdminAccount:
+    username: str
+    active: bool
+
+
+@dataclass(frozen=True, slots=True)
+class AuditRecord:
+    at: datetime
+    username: str
+    action: str
+    target: str
 
 
 @dataclass(frozen=True, slots=True)

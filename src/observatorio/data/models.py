@@ -135,3 +135,38 @@ class SightingRecord(Base):
     last_seen: Mapped[datetime]
     max_count: Mapped[int]
     best_conf: Mapped[float]
+
+
+# --- Administration (Phase 7) ------------------------------------------------------------
+
+
+class AdminUser(Base):
+    __tablename__ = "admin_user"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(32), unique=True)  # stored lowercase
+    password_hash: Mapped[str] = mapped_column(String(255))  # argon2id, never the password
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime]
+
+
+class AuditEntry(Base):
+    """Who changed what from the admin panel."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(index=True)
+    username: Mapped[str] = mapped_column(String(32))
+    action: Mapped[str] = mapped_column(String(64))  # e.g. "species.save"
+    target: Mapped[str] = mapped_column(String(128))  # e.g. the species key
+
+
+class AppSetting(Base):
+    """Content settings editable from the admin panel (e.g. the contingency video).
+    Technical settings stay in config.toml."""
+
+    __tablename__ = "app_setting"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)

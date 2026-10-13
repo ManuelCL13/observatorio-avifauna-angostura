@@ -36,6 +36,11 @@ touch_screen_name = ""                 # pantalla de la consola táctil (nombre 
 [quiz]
 questions_per_game = 5                 # preguntas por partida del Quiz de Quíbar
 
+[admin]
+max_login_attempts = 5                 # intentos fallidos antes de bloquear el ingreso
+lockout_min = 5.0                      # minutos de bloqueo
+min_password_length = 8
+
 [kiosk]
 enabled = true
 

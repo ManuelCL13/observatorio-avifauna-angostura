@@ -8,7 +8,10 @@ from fakes import make_question, make_species
 from observatorio.data.db import Database
 from observatorio.data.models import SpeciesTranslation
 from observatorio.data.repositories import (
+    AdminUserRepository,
+    AuditRepository,
     QuizRepository,
+    SettingsRepository,
     SightingRepository,
     SpeciesRepository,
 )
@@ -135,3 +138,59 @@ def test_sightings_are_saved_updated_and_loaded_by_day(db: Database) -> None:
 
     (loaded,) = repo.for_day(date(2026, 10, 8))
     assert (loaded.id, loaded.max_count, loaded.first_seen) == (sighting.id, 4, morning)
+
+
+# --- Admin editing --------------------------------------------------------------------
+
+
+def test_species_editable_round_trips_and_lists_inactive_ones(db: Database) -> None:
+    species = SpeciesRepository(db)
+    original = make_species(size_cm_min=30, size_cm_max=40, sort_order=2)
+    species.upsert(original)
+    species.deactivate("tagua")
+
+    editable = species.editable("tagua")
+    assert editable is not None
+    assert editable.model_dump() == {**original.model_dump(), "active": False}
+    assert [(s.key, s.title, s.active) for s in species.summaries("en")] == [
+        ("tagua", "Coot", False)
+    ]
+    assert species.next_sort_order() == 3
+
+    species.set_active("tagua", True)
+    assert species.get_card("tagua", "es") is not None
+
+
+def test_question_editable_round_trips(db: Database) -> None:
+    quiz = QuizRepository(db)
+    original = make_question("q1", correct_index=2)
+    quiz.upsert(original)
+
+    assert quiz.editable("q1") == original
+    assert quiz.editable("missing") is None
+    [summary] = quiz.summaries("es")
+    assert (summary.title, summary.subtitle, summary.active) == ("¿q1?", "op2", True)
+
+
+def test_admin_accounts_audit_and_settings(db: Database) -> None:
+    users, audit, settings = AdminUserRepository(db), AuditRepository(db), SettingsRepository(db)
+    now = datetime(2026, 10, 13, 12, 0)
+    users.add("ana", "hash-a", now)
+    users.add("beto", "hash-b", now)
+    users.set_active("beto", False)
+
+    assert users.count_active() == 1
+    assert users.password_hash("ana") == "hash-a"
+    assert users.password_hash("beto") is None  # inactive accounts cannot log in
+    assert [(a.username, a.active) for a in users.accounts()] == [("ana", True), ("beto", False)]
+
+    audit.record("ana", "species.save", "tagua", now)
+    audit.record("ana", "quiz.save", "q1", now)
+    assert [r.action for r in audit.recent(5)] == ["quiz.save", "species.save"]
+
+    assert settings.get("contingency_video") is None
+    settings.set("contingency_video", "video/a.mp4")
+    settings.set("contingency_video", "video/b.mp4")
+    assert settings.get("contingency_video") == "video/b.mp4"
+    settings.set("contingency_video", None)
+    assert settings.get("contingency_video") is None

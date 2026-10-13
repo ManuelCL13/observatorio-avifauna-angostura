@@ -2,7 +2,8 @@
 
 Widgets opt in through dynamic properties:
 - ``QLabel[role=title|heading|body|muted|scientific|badge|placeholder]``
-- ``QPushButton[variant=primary|secondary|nav|card]`` (see ``TouchButton``)
+- ``QPushButton[variant=primary|secondary|nav|card|danger|key|lock]`` (see ``TouchButton``)
+- ``QLineEdit``, ``QPlainTextEdit``, ``QComboBox``, ``QCheckBox`` (admin forms)
 - ``QFrame[role=card]``
 - ``QLabel[status=LC|NT|...]`` for IUCN badges
 
@@ -187,6 +188,63 @@ def build_stylesheet() -> str:
     background: {t.SURFACE_ALT};
     border-radius: {t.RADIUS_PX // 2}px;
 }}
+
+{s} QPushButton[variant="danger"] {{
+    background: {t.ERROR};
+    color: {t.ON_PRIMARY};
+    border: none;
+}}
+{s} QPushButton[variant="lock"] {{
+    background: transparent;
+    border: none;
+    padding: 0;
+    min-height: {t.LOCK_BUTTON_PX}px;
+}}
+{s} QPushButton[variant="lock"]:pressed {{ background: {t.SURFACE_ALT}; }}
+{s} #virtualKeyboard {{
+    background: {t.SURFACE_ALT};
+    border-top: {t.OUTLINE_PX}px solid {t.DISABLED_BACKGROUND};
+}}
+{s} QPushButton[variant="key"] {{
+    background: {t.SURFACE};
+    color: {t.TEXT};
+    border: {t.OUTLINE_PX}px solid {t.OUTLINE};
+    border-radius: {t.RADIUS_PX // 2}px;
+    padding: 0;
+    min-height: {t.KEY_HEIGHT_PX}px;
+}}
+{s} QPushButton[variant="key"]:pressed {{ background: {t.SURFACE_ALT}; }}
+{s} QPushButton[variant="key"]:checked {{
+    background: {t.PRIMARY};
+    color: {t.ON_PRIMARY};
+    border-color: {t.PRIMARY};
+}}
+
+{s} QLineEdit, {s} QPlainTextEdit, {s} QComboBox {{
+    background: {t.SURFACE};
+    color: {t.TEXT};
+    border: {t.OUTLINE_PX}px solid {t.OUTLINE};
+    border-radius: {t.RADIUS_PX // 2}px;
+    padding: 4px 12px;
+    selection-background-color: {t.PRIMARY};
+    selection-color: {t.ON_PRIMARY};
+}}
+{s} QLineEdit, {s} QComboBox {{ min-height: {t.FIELD_HEIGHT_PX - 2 * t.OUTLINE_PX - 8}px; }}
+{s} QLineEdit:focus, {s} QPlainTextEdit:focus {{
+    border: {t.FOCUS_OUTLINE_PX}px solid {t.PRIMARY};
+}}
+{s} QComboBox QAbstractItemView {{
+    background: {t.SURFACE};
+    color: {t.TEXT};
+    selection-background-color: {t.PRIMARY};
+    selection-color: {t.ON_PRIMARY};
+}}
+{s} QComboBox QAbstractItemView::item {{ min-height: {t.TOUCH_MIN_PX}px; }}
+{s} QCheckBox {{ spacing: {t.SPACING_PX}px; min-height: {t.TOUCH_MIN_PX}px; }}
+{s} QCheckBox::indicator {{ width: 32px; height: 32px; }}
+{s} QLabel[role="fieldLabel"] {{ font-weight: {t.WEIGHT_HEADING}; }}
+{s} QLabel[role="error"] {{ font-weight: {t.WEIGHT_BUTTON}; color: {t.ERROR}; }}
+{s} QLabel[role="success"] {{ font-weight: {t.WEIGHT_BUTTON}; color: {t.SUCCESS}; }}
 {s} QLabel[role="correct"] {{ font-size: {t.FONT_HEADING_PX}px; font-weight: {t.WEIGHT_TITLE};
     color: {t.SUCCESS}; }}
 {s} QLabel[role="wrong"] {{ font-size: {t.FONT_HEADING_PX}px; font-weight: {t.WEIGHT_TITLE};

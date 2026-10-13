@@ -125,3 +125,13 @@ class RtspSource:
         if self._cap is not None:
             self._cap.release()
             self._cap = None
+
+
+def probe_video(path: Path) -> bool:
+    """True if ``path`` opens and decodes at least one frame. Blocking: call it from a
+    worker thread, never from the GUI thread."""
+    source = FileSource(path)
+    try:
+        return source.open() and source.read() is not None
+    finally:
+        source.release()

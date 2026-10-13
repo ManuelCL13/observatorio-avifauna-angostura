@@ -50,10 +50,13 @@ quiz_question_translation(question_id, lang, text, explanation)                 
 quiz_option(id, question_id, is_correct, sort_order)
 quiz_option_translation(option_id, lang, text)                                     PK(option_id, lang)
 sighting(id, class_name, first_seen, last_seen, max_count, best_conf)              UQ(class_name, first_seen)
+admin_user(id, username, password_hash, active, created_at)                       UQ(username)
+audit_log(id, at, username, action, target)                                        (quién cambió qué)
+app_setting(key, value)                                                            PK(key)
 ```
 - `key` es un identificador estable (slug) que usan las semillas y el admin. Las bajas son lógicas (`active=False`).
 - `in_catalog=False` corresponde a la ficha genérica "Ave del humedal", enlazada a la clase `bird` del modelo COCO.
-- Fase 7 agregará `admin_user(id, username, password_hash, failed_attempts, locked_until)` y `setting(key, value)` (p. ej. el video de contingencia activo) con una nueva migración.
+- Fase 7 (migración `c12a29f37600`): `admin_user` guarda solo hashes argon2id y usuarios en minúscula; las cuentas se desactivan, no se borran. Los intentos fallidos se cuentan en memoria (`AuthService`), no en la DB. `app_setting` guarda ajustes de contenido editables desde el admin; hoy solo `contingency_video` (ruta relativa a `data/media/`).
 
 ## 3. Stack
 | Área | Librería |
@@ -134,14 +137,15 @@ proyecto_obserbatorio/
 ├─ docs/           ARQUITECTURA.md · PLAN_IMPLEMENTACION.md
 ├─ src/observatorio/
 │  ├─ __main__.py  app.py  config.py  logging_setup.py
-│  ├─ core/        state.py (AppState) · inactivity.py · now_on_screen.py · quiz_game.py · metrics.py
+│  ├─ core/        state.py (AppState) · inactivity.py · now_on_screen.py · quiz_game.py · metrics.py · admin_session.py
 │  ├─ video/       frame_slot.py · video_worker.py · failover.py · sources.py · pipeline.py
 │  ├─ vision/      detector.py (Protocol) · device.py · ultralytics_detector.py · fake_detector.py · inference_worker.py · sightings.py · pipeline.py
 │  ├─ data/        db.py · models.py · repositories.py · schemas.py (Pydantic) · seed.py
-│  ├─ services/    audio.py · i18n.py · media_store.py · auth.py (Fase 7)
+│  ├─ services/    audio.py · i18n.py · media_store.py · auth.py (argon2 + bloqueo) · contingency.py (video de contingencia elegido)
 │  ├─ ui/          screen_manager.py (modo dual/dividido, planificador, ventanas) · video_panel.py (video + recuadros + HUD)
-│  │  ├─ console/  console_panel.py · views.py (inicio, guía, ficha, avistamientos) · quiz_view.py · common.py · admin (Fase 7)
-│  │  ├─ widgets/  video_view.py · touch_button.py · content_button.py · virtual_keyboard.py · lock_icon.py (Fase 7)
+│  │  ├─ console/  console_panel.py (+ candado admin) · views.py (inicio, guía, ficha, avistamientos) · quiz_view.py · common.py
+│  │  ├─ admin/    admin_area.py (páginas + teclado) · page.py (AdminPage, Form) · context.py · account_pages.py (primer uso, login, inicio, cuentas) · species_pages.py · quiz_pages.py · contingency_page.py
+│  │  ├─ widgets/  video_view.py · touch_button.py · content_button.py · virtual_keyboard.py
 │  │  └─ theme/    tokens.py (marca Colbún, tamaños, contraste) · stylesheet.py (QSS generado) · fonts.py (Montserrat)
 │  └─ kiosk/       keyboard_hook.py · window_flags.py · autostart.py
 ├─ launcher/       supervisor.py

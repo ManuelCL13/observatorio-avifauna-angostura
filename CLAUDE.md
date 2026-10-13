@@ -58,7 +58,9 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Respuesta táctil ≤ 300 ms: nada pesado en handlers de clic.
 - Al cambiar de vista: `AudioService.stop()`.
 - Inactividad 60 s → inicio, detener audio, cerrar sesión admin.
-- Acceso admin: icono de candado discreto en una esquina → login con teclado virtual propio (`widgets/virtual_keyboard.py`).
+- **Panel admin** (`ui/admin/`, Fase 7): candado discreto en el encabezado (solo si se pasa `ConsolePanel(ctx, admin_ctx)`) → `AdminArea` reemplaza la consola de visitantes. Sin admins → `SetupPage` (primer uso); si no → `LoginPage`. Páginas = `AdminPage` (`refresh()` reconstruye; `Form` guarda y restaura lo escrito al cambiar de idioma o al reconstruir); se navega con `navigate(página, argumento)` y las páginas con `requires_session` exigen sesión. Teclado propio `widgets/virtual_keyboard.py`: aparece al enfocar un campo (`focusChanged`) y encoge la página (nunca tapa el campo). En modo dividido el panel ocupa toda la ventana (`ScreenManager.set_console_only`). Acciones difíciles de deshacer usan doble toque (`add_confirm_button`). Archivos vía `AdminContext.pick_file` (diálogo Qt no nativo, inyectable en tests). Todo cambio queda en la bitácora: `ctx.audit(acción, objetivo)` con textos `admin.audit.<acción>`.
+- Login (`services/auth.AuthService`): argon2id; bloqueo por usuario en memoria tras `admin.max_login_attempts` fallos durante `admin.lockout_min`; los usuarios inexistentes se tratan igual (no se revela qué cuentas existen). Contraseñas nunca se registran ni se dejan en pantalla.
+- Video de contingencia (`services/contingency.ContingencyVideo`): el elegido en el admin (ajuste `contingency_video` en la tabla `app_setting`) o, si no hay, `video.contingency_path`. Se aplica sin reiniciar: `VideoPipeline.set_contingency_path` → `VideoWorker.reopen()`. El video nuevo se valida y copia en un `QThread` (`VideoImportWorker`).
 
 ## Flags de configuración clave
 - `video.source`: `mock` | `rtsp` · `video.rtsp_url` (contiene credenciales: nunca loguearla) · `video.failover_timeout_s = 3` · `video.recovery_s = 2`
@@ -69,13 +71,15 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Contingencia (decisión del usuario): la IA **sigue detectando** sobre el video de contingencia para mantener la interacción, pero **no suma avistamientos**. Cada `Frame`/`DetectionResult` lleva `source` (`SourceKind.LIVE`/`CONTINGENCY`); filtrar por eso, nunca por el estado actual del supervisor
 - `config.toml` es por equipo (git-ignored); partir de `config.example.toml` (dev) o `config.prod.example.toml` (parque)
 - `sightings.cooldown_min` · `kiosk.enabled` (false en dev) · `ui.inactivity_s = 60` · `ui.touch_screen_name`
+- `admin.max_login_attempts = 5` · `admin.lockout_min = 5` · `admin.min_password_length = 8`
 
 ## Testing
 - Lógica pura (failover, sightings, repositorios, i18n) con pytest; vistas con pytest-qt.
-- Dobles de prueba en `tests/fakes.py` (`FakeSource`, `SourceSequence`, `make_frame`), `FakeDetector` (backend `fake`) y fixture `tiny_video` (mp4 generado al vuelo); no depender de GPU, red ni de los videos de `assets/`.
+- Dobles de prueba en `tests/fakes.py` (`FakeSource`, `SourceSequence`, `make_frame`, `FakeAudio`), `FakeDetector` (backend `fake`) y fixture `tiny_video` (mp4 generado al vuelo); no depender de GPU, red ni de los videos de `assets/`.
 - Lógica temporal con reloj inyectable (`clock=`) para testear sin `sleep`.
 - Base de datos en tests: fixture `db` (SQLite migrado en `tmp_path`), constructores `make_species`/`make_question` en `tests/fakes.py`.
-- Tests de vistas: llamar `QApplication.processEvents()` antes de comprobar visibilidad (los widgets nuevos se muestran en el siguiente ciclo). Capturas de revisión visual: `QT_QPA_PLATFORM=offscreen` + `QT_QPA_FONTDIR=C:\Windows\Fonts`.
+- Tests de vistas: llamar `QApplication.processEvents()` antes de comprobar visibilidad (los widgets nuevos se muestran en el siguiente ciclo). En páginas largas (admin) hacen falta varias pasadas (`settle()` en `test_admin_panel.py`) y desplazar hasta el botón antes de tocarlo.
+- La pantalla virtual de `offscreen` mide 800×600: si un test hace clic, la consola debe caber ahí (el scroller cinético busca el widget tocado por posición de pantalla; fuera de ella el clic se pierde). Los tests de argon2 usan un `PasswordHasher` barato. Capturas de revisión visual: `QT_QPA_PLATFORM=offscreen` + `QT_QPA_FONTDIR=C:\Windows\Fonts`.
 - Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
 
 ## Pendientes conocidos
@@ -85,4 +89,5 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Validar ≥ 15 FPS (RNF-01) en hardware NVIDIA real; idealmente una prueba temprana al cerrar la Fase 2.
 - Endurecimiento del kiosco a nivel SO (Ctrl+Alt+Supr, Assigned Access) aplazado a la Fase 10.
 - `assets/contingency.mp4` es un video de prueba distinto (aves del humedal, 29,97 FPS, con franjas negras integradas). Falta el video educativo definitivo del parque. Los `.mp4` no están en git: copiarlos a mano en cada equipo.
+- Al reemplazar o quitar una foto, canto o video desde el admin, el archivo anterior queda en `data/media/` (no se borra: puede estar en uso). Limpieza manual si el disco se llena.
 - `seed/species.json` y `seed/quiz.json` son BORRADORES (5 especies + ficha genérica, 8 preguntas): validar textos, tamaños e identidad de especies (p. ej. "pato maicero" = *Anas georgica*, "jergón" = *Anas flavirostris*, garzas grande/chica) con el parque. Aún sin fotos ni cantos.

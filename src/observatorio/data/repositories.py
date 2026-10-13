@@ -13,10 +13,14 @@ from typing import Protocol
 
 from PySide6.QtCore import QObject, Signal
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from observatorio.config import DEFAULT_LANGUAGE
+from observatorio.config import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, Language
 from observatorio.data.db import Database
 from observatorio.data.models import (
+    AdminUser,
+    AppSetting,
+    AuditEntry,
     QuizOption,
     QuizOptionTranslation,
     QuizQuestion,
@@ -26,11 +30,17 @@ from observatorio.data.models import (
     SpeciesTranslation,
 )
 from observatorio.data.schemas import (
+    AdminAccount,
+    AuditRecord,
+    ContentSummary,
+    QuestionText,
     QuizChoice,
     QuizItem,
+    QuizOptionIn,
     QuizQuestionIn,
     SpeciesCard,
     SpeciesIn,
+    SpeciesText,
 )
 from observatorio.vision.sightings import Sighting
 
@@ -46,6 +56,10 @@ def pick_translation[T: _Translation](translations: Sequence[T], lang: str) -> T
     """Requested language, else the default language, else whatever exists."""
     by_lang = {t.lang: t for t in translations}
     return by_lang.get(lang) or by_lang.get(DEFAULT_LANGUAGE) or translations[0]
+
+
+class DuplicateModelClassError(ValueError):
+    """Another species is already linked to this detection-model class."""
 
 
 class SpeciesRepository(QObject):
@@ -81,6 +95,14 @@ class SpeciesRepository(QObject):
 
     def upsert(self, data: SpeciesIn) -> None:
         with self._db.new_session() as session, session.begin():
+            if data.model_class_name is not None:
+                owner = session.scalar(
+                    select(Species.key).where(
+                        Species.model_class_name == data.model_class_name, Species.key != data.key
+                    )
+                )
+                if owner is not None:
+                    raise DuplicateModelClassError(owner)
             species = session.scalar(select(Species).where(Species.key == data.key))
             if species is None:
                 species = Species(key=data.key)
@@ -103,12 +125,70 @@ class SpeciesRepository(QObject):
 
     def deactivate(self, key: str) -> None:
         """Soft delete ("dar de baja"): hidden everywhere, history kept."""
+        self.set_active(key, False)
+
+    def set_active(self, key: str, active: bool) -> None:
         with self._db.new_session() as session, session.begin():
             species = session.scalar(select(Species).where(Species.key == key))
             if species is None:
                 raise KeyError(key)
-            species.active = False
+            species.active = active
         self.content_changed.emit(SPECIES)
+
+    def exists(self, key: str) -> bool:
+        with self._db.new_session() as session:
+            return session.scalar(select(Species.id).where(Species.key == key)) is not None
+
+    def summaries(self, lang: str) -> list[ContentSummary]:
+        """Every species for the admin list, inactive ones included."""
+        query = select(Species).order_by(Species.sort_order, Species.key)
+        with self._db.new_session() as session:
+            return [
+                ContentSummary(
+                    species.key,
+                    pick_translation(species.translations, lang).common_name,
+                    species.scientific_name,
+                    species.active,
+                )
+                for species in session.scalars(query)
+            ]
+
+    def editable(self, key: str) -> SpeciesIn | None:
+        """The stored species as an input model for the admin editor (inactive ones
+        included); a missing language is pre-filled from the fallback."""
+        with self._db.new_session() as session:
+            species = session.scalar(select(Species).where(Species.key == key))
+            if species is None:
+                return None
+            texts: dict[Language, SpeciesText] = {}
+            for lang in SUPPORTED_LANGUAGES:
+                text = pick_translation(species.translations, lang)
+                texts[lang] = SpeciesText(
+                    common_name=text.common_name,
+                    habitat=text.habitat,
+                    diet=text.diet,
+                    description=text.description,
+                )
+            return SpeciesIn.model_validate(
+                {
+                    "key": species.key,
+                    "scientific_name": species.scientific_name,
+                    "model_class_name": species.model_class_name,
+                    "size_cm_min": species.size_cm_min,
+                    "size_cm_max": species.size_cm_max,
+                    "conservation_status": species.conservation_status,
+                    "photo_path": species.photo_path,
+                    "audio_path": species.audio_path,
+                    "in_catalog": species.in_catalog,
+                    "active": species.active,
+                    "sort_order": species.sort_order,
+                    "texts": texts,
+                }
+            )
+
+    def next_sort_order(self) -> int:
+        with self._db.new_session() as session:
+            return (session.scalar(select(func.max(Species.sort_order))) or 0) + 1
 
 
 def _to_card(species: Species, lang: str) -> SpeciesCard:
@@ -186,12 +266,62 @@ class QuizRepository(QObject):
         self.content_changed.emit(QUIZ)
 
     def deactivate(self, key: str) -> None:
+        self.set_active(key, False)
+
+    def set_active(self, key: str, active: bool) -> None:
         with self._db.new_session() as session, session.begin():
             question = session.scalar(select(QuizQuestion).where(QuizQuestion.key == key))
             if question is None:
                 raise KeyError(key)
-            question.active = False
+            question.active = active
         self.content_changed.emit(QUIZ)
+
+    def exists(self, key: str) -> bool:
+        query = select(QuizQuestion.id).where(QuizQuestion.key == key)
+        with self._db.new_session() as session:
+            return session.scalar(query) is not None
+
+    def summaries(self, lang: str) -> list[ContentSummary]:
+        """Every question for the admin list (with its right answer), inactive included."""
+        query = select(QuizQuestion).order_by(QuizQuestion.sort_order, QuizQuestion.key)
+        with self._db.new_session() as session:
+            summaries = []
+            for question in session.scalars(query):
+                item = _to_quiz_item(question, lang)
+                answer = next((choice.text for choice in item.choices if choice.correct), "")
+                summaries.append(ContentSummary(item.key, item.text, answer, question.active))
+            return summaries
+
+    def editable(self, key: str) -> QuizQuestionIn | None:
+        with self._db.new_session() as session:
+            question = session.scalar(select(QuizQuestion).where(QuizQuestion.key == key))
+            if question is None:
+                return None
+            texts: dict[Language, QuestionText] = {}
+            for lang in SUPPORTED_LANGUAGES:
+                text = pick_translation(question.translations, lang)
+                texts[lang] = QuestionText(text=text.text, explanation=text.explanation)
+            options = [
+                QuizOptionIn(
+                    correct=option.is_correct,
+                    texts={
+                        lang: pick_translation(option.translations, lang).text
+                        for lang in SUPPORTED_LANGUAGES
+                    },
+                )
+                for option in question.options
+            ]
+            return QuizQuestionIn(
+                key=question.key,
+                active=question.active,
+                sort_order=question.sort_order,
+                texts=texts,
+                options=options,
+            )
+
+    def next_sort_order(self) -> int:
+        with self._db.new_session() as session:
+            return (session.scalar(select(func.max(QuizQuestion.sort_order))) or 0) + 1
 
 
 def _to_quiz_item(question: QuizQuestion, lang: str) -> QuizItem:
@@ -245,3 +375,95 @@ class SightingRepository:
                 )
                 for record in session.scalars(query)
             ]
+
+
+class AdminUserRepository:
+    """Admin accounts. Usernames are stored lowercase; only argon2 hashes are kept."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def count_active(self) -> int:
+        query = select(func.count()).select_from(AdminUser).where(AdminUser.active)
+        with self._db.new_session() as session:
+            return session.scalar(query) or 0
+
+    def password_hash(self, username: str) -> str | None:
+        """Hash of an *active* account, or ``None``."""
+        query = select(AdminUser.password_hash).where(
+            AdminUser.username == username, AdminUser.active
+        )
+        with self._db.new_session() as session:
+            return session.scalar(query)
+
+    def exists(self, username: str) -> bool:
+        query = select(AdminUser.id).where(AdminUser.username == username)
+        with self._db.new_session() as session:
+            return session.scalar(query) is not None
+
+    def add(self, username: str, password_hash: str, now: datetime) -> None:
+        with self._db.new_session() as session, session.begin():
+            session.add(AdminUser(username=username, password_hash=password_hash, created_at=now))
+
+    def set_password_hash(self, username: str, password_hash: str) -> None:
+        with self._db.new_session() as session, session.begin():
+            self._get(session, username).password_hash = password_hash
+
+    def set_active(self, username: str, active: bool) -> None:
+        with self._db.new_session() as session, session.begin():
+            self._get(session, username).active = active
+
+    def accounts(self) -> list[AdminAccount]:
+        query = select(AdminUser).order_by(AdminUser.username)
+        with self._db.new_session() as session:
+            return [AdminAccount(user.username, user.active) for user in session.scalars(query)]
+
+    @staticmethod
+    def _get(session: Session, username: str) -> AdminUser:
+        user = session.scalar(select(AdminUser).where(AdminUser.username == username))
+        if user is None:
+            raise KeyError(username)
+        return user
+
+
+class AuditRepository:
+    """Who changed what from the admin panel."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def record(self, username: str, action: str, target: str, now: datetime) -> None:
+        with self._db.new_session() as session, session.begin():
+            session.add(AuditEntry(at=now, username=username, action=action, target=target))
+
+    def recent(self, limit: int) -> list[AuditRecord]:
+        query = select(AuditEntry).order_by(AuditEntry.at.desc(), AuditEntry.id.desc())
+        with self._db.new_session() as session:
+            return [
+                AuditRecord(entry.at, entry.username, entry.action, entry.target)
+                for entry in session.scalars(query.limit(limit))
+            ]
+
+
+class SettingsRepository:
+    """Content settings edited from the admin panel (see ``AppSetting``)."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def get(self, key: str) -> str | None:
+        with self._db.new_session() as session:
+            setting = session.get(AppSetting, key)
+            return setting.value if setting else None
+
+    def set(self, key: str, value: str | None) -> None:
+        """Store ``value``; ``None`` removes the setting (back to the default)."""
+        with self._db.new_session() as session, session.begin():
+            setting = session.get(AppSetting, key)
+            if value is None:
+                if setting is not None:
+                    session.delete(setting)
+            elif setting is None:
+                session.add(AppSetting(key=key, value=value))
+            else:
+                setting.value = value

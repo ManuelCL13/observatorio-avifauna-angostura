@@ -116,6 +116,8 @@ TEXT_PAIRS: list[tuple[str, str]] = [
 NON_TEXT_PAIRS: list[tuple[str, str]] = [
     (OUTLINE, SURFACE),
     (OUTLINE, BACKGROUND),
+    (OUTLINE, SURFACE_ALT),  # on-screen keyboard keys on the keyboard background
+    (TEXT_MUTED, BACKGROUND),  # admin lock icon in the header
     (PRIMARY, SURFACE),  # active tab line (brand blue is only 2.5:1: stripe/tints only)
 ]
 
@@ -153,6 +155,16 @@ GUIDE_COLUMNS = 2
 GUIDE_COLUMNS_WIDE = 3  # when the guide is at least GUIDE_WIDE_MIN_PX wide
 GUIDE_WIDE_MIN_PX = 900
 OUTLINE_PX = 2  # border width of secondary/card buttons
+FOCUS_OUTLINE_PX = 3  # border of the text field being edited
+# Admin panel (Phase 7).
+LOCK_BUTTON_PX = 48  # discreet header button, still >= 44 px
+LOCK_ICON_PX = 26
+FIELD_HEIGHT_PX = 56  # single-line text fields
+TEXT_AREA_HEIGHT_PX = 130  # multi-line fields (descriptions)
+KEY_HEIGHT_PX = 56  # on-screen keyboard keys (>= 44 px wide too)
+KEYBOARD_MAX_WIDTH_PX = 1100  # wider keyboards make the outer keys hard to reach
+ADMIN_THUMB_PX = 140
+VIDEO_PREVIEW_HEIGHT_PX = 270
 RADIUS_PX = 12
 SPACING_PX = 16
 PADDING_PX = 20

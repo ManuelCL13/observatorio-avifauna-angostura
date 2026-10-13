@@ -111,3 +111,19 @@ def test_stop_returns_promptly_even_while_reconnecting(slot: LatestFrameSlot) ->
     worker.stop()
     assert time.monotonic() - started < 1.0
     assert worker.isFinished()
+
+
+def test_reopen_switches_to_a_fresh_source_even_while_paused(
+    qtbot: QtBot, slot: LatestFrameSlot, workers: list[VideoWorker]
+) -> None:
+    first, second = FakeSource(), FakeSource()
+    worker = make_worker(SourceSequence(first, second), slot, workers)
+    worker.start()
+    qtbot.waitUntil(lambda: first.reads > 0, timeout=WAIT_MS)
+    worker.set_paused(True)
+
+    worker.reopen()
+
+    qtbot.waitUntil(lambda: first.released, timeout=WAIT_MS)
+    worker.set_paused(False)
+    qtbot.waitUntil(lambda: second.reads > 0, timeout=WAIT_MS)

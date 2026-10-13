@@ -1,0 +1,54 @@
+"""Services the admin panel works with, handed in by the app (and by the tests)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+from PySide6.QtWidgets import QFileDialog, QWidget
+
+from observatorio.core.admin_session import AdminSession
+from observatorio.core.state import AppState
+from observatorio.data.repositories import AuditRepository, QuizRepository, SpeciesRepository
+from observatorio.services.audio import AudioService
+from observatorio.services.auth import AuthService
+from observatorio.services.contingency import ContingencyVideo
+from observatorio.services.media_store import MediaStore
+
+FilePicker = Callable[[QWidget, str, str], Path | None]
+
+
+def pick_file(parent: QWidget, title: str, name_filter: str) -> Path | None:
+    """Qt's own file dialog (not the native one): its taps reach the inactivity watcher,
+    and it can browse a USB drive plugged in by the staff."""
+    dialog = QFileDialog(parent, title, str(Path.home()), name_filter)
+    dialog.setOption(QFileDialog.Option.DontUseNativeDialog)
+    dialog.setFileMode(QFileDialog.FileMode.ExistingFile)
+    if dialog.exec() and dialog.selectedFiles():
+        return Path(dialog.selectedFiles()[0])
+    return None
+
+
+@dataclass(frozen=True)
+class AdminContext:
+    state: AppState
+    session: AdminSession
+    auth: AuthService
+    species: SpeciesRepository
+    quiz: QuizRepository
+    media: MediaStore
+    audio: AudioService
+    audit_log: AuditRepository
+    contingency: ContingencyVideo
+    pick_file: FilePicker = pick_file
+    now: Callable[[], datetime] = field(default=datetime.now)
+
+    def t(self, key: str, /, **params: object) -> str:
+        return self.state.i18n.t(key, **params)
+
+    def audit(self, action: str, target: str) -> None:
+        """Record who made a content change."""
+        if self.session.user is not None:
+            self.audit_log.record(self.session.user, action, target, self.now())

@@ -10,16 +10,27 @@ from PySide6.QtWidgets import QApplication
 
 from observatorio import __version__
 from observatorio.config import config_file_path, load_settings
+from observatorio.core.admin_session import AdminSession
 from observatorio.core.inactivity import InactivityWatcher
 from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
 from observatorio.data.db import Database
-from observatorio.data.repositories import QuizRepository, SightingRepository, SpeciesRepository
+from observatorio.data.repositories import (
+    AdminUserRepository,
+    AuditRepository,
+    QuizRepository,
+    SettingsRepository,
+    SightingRepository,
+    SpeciesRepository,
+)
 from observatorio.data.seed import load_seed, seed_if_empty
 from observatorio.logging_setup import setup_logging
 from observatorio.services.audio import AudioService
+from observatorio.services.auth import AuthService
+from observatorio.services.contingency import ContingencyVideo
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
+from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.console.console_panel import ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
 from observatorio.ui.screen_manager import SIMULATE_SINGLE_SCREEN_KEY, ScreenManager
@@ -62,7 +73,12 @@ def main(argv: list[str] | None = None) -> int:
     quiz = QuizRepository(db)
     seed_if_empty(load_seed(), species, quiz)
 
+    media = MediaStore(settings.data.media_dir)
     video = VideoPipeline(settings.video)
+    # The admin panel may have chosen another contingency video (applies without restart).
+    contingency = ContingencyVideo(SettingsRepository(db), media, settings.video.contingency_path)
+    video.set_contingency_path(contingency.path())
+    contingency.changed.connect(video.set_contingency_path)
     vision = VisionPipeline(
         settings.vision, settings.sightings, video.active_frame, SightingRepository(db)
     )
@@ -83,13 +99,24 @@ def main(argv: list[str] | None = None) -> int:
         ConsoleContext(
             state=state,
             species=species,
-            media=MediaStore(settings.data.media_dir),
+            media=media,
             audio=audio,
             now_on_screen=now_on_screen,
             sightings_today=vision.registry.today,
             quiz=quiz,
             questions_per_game=settings.quiz.questions_per_game,
-        )
+        ),
+        AdminContext(
+            state=state,
+            session=AdminSession(),
+            auth=AuthService(AdminUserRepository(db), settings.admin),
+            species=species,
+            quiz=quiz,
+            media=media,
+            audio=audio,
+            audit_log=AuditRepository(db),
+            contingency=contingency,
+        ),
     )
     vision.sightings_changed.connect(console.on_sightings_changed)
     inactivity = InactivityWatcher(settings.ui.inactivity_s)
@@ -119,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
                 key=SIMULATE_SINGLE_SCREEN_KEY,
             )
         )
+    console.admin_mode_changed.connect(screens.set_console_only)
     screens.apply_current()  # and again by itself whenever a monitor is (un)plugged
 
     exit_code = app.exec()

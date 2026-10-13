@@ -1,20 +1,23 @@
 """Interactive touch console: header with language switch, views, bottom navigation.
 
 The navigation bar sits at the bottom so the main controls are within reach of children
-and wheelchair users (RNF-04). Every navigation stops the bird song (RF-07).
+and wheelchair users (RNF-04). Every navigation stops the bird song (RF-07). A discreet
+lock in the header opens the admin panel (RF-12), which replaces the visitor views until
+the admin leaves or the inactivity timeout closes the session.
 """
 
 from __future__ import annotations
 
 import logging
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap, QResizeEvent
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QIcon, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
@@ -22,6 +25,9 @@ from PySide6.QtWidgets import (
 )
 
 from observatorio.config import SUPPORTED_LANGUAGES
+from observatorio.ui.admin.admin_area import AdminArea
+from observatorio.ui.admin.context import AdminContext
+from observatorio.ui.console.common import lock_icon
 from observatorio.ui.console.quiz_view import QuizView
 from observatorio.ui.console.views import (
     CatalogView,
@@ -42,9 +48,17 @@ NAV_TABS = (HOME, CATALOG, SIGHTINGS, QUIZ)
 
 
 class ConsolePanel(QWidget):
-    def __init__(self, ctx: ConsoleContext, parent: QWidget | None = None) -> None:
+    admin_mode_changed = Signal(bool)
+
+    def __init__(
+        self,
+        ctx: ConsoleContext,
+        admin: AdminContext | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self.ctx = ctx
+        self._admin_ctx = admin
         self.setObjectName("console")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.current = HOME
@@ -83,11 +97,21 @@ class ConsolePanel(QWidget):
         main_layout.setSpacing(0)
         main_layout.addWidget(self._stack, 1)
         main_layout.addWidget(self._build_nav())
-        row = QHBoxLayout()
+        visitor = QWidget()
+        row = QHBoxLayout(visitor)
+        row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
         row.addWidget(main, 1)
         row.addWidget(self.side)
-        layout.addLayout(row, 1)
+        # Visitor console, or the admin panel in its place.
+        self._modes = QStackedWidget()
+        self._modes.addWidget(visitor)
+        self.admin: AdminArea | None = None
+        if admin is not None:
+            self.admin = AdminArea(admin)
+            self.admin.exit_requested.connect(self.leave_admin)
+            self._modes.addWidget(self.admin)
+        layout.addWidget(self._modes, 1)
 
         self.side.species_requested.connect(self.open_species)
         self.home.species_requested.connect(self.open_species)
@@ -129,7 +153,26 @@ class ConsolePanel(QWidget):
             group.addButton(button)
             layout.addWidget(button)
             self._language_buttons[language] = button
+        self._lock: QPushButton | None = None
+        if self._admin_ctx is not None:
+            self._lock = self._build_lock()
+            layout.addWidget(self._lock)
         return header
+
+    def _build_lock(self) -> QPushButton:
+        """Discreet admin access: a small muted padlock, still a 48 px touch target."""
+        lock = QPushButton()
+        lock.setObjectName("adminLock")
+        lock.setProperty("variant", "lock")
+        lock.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        lock.setCursor(Qt.CursorShape.PointingHandCursor)
+        lock.setFixedSize(tokens.LOCK_BUTTON_PX, tokens.LOCK_BUTTON_PX)
+        lock.setIcon(
+            QIcon(lock_icon(tokens.LOCK_ICON_PX, tokens.TEXT_MUTED, self.devicePixelRatioF()))
+        )
+        lock.setIconSize(QSize(tokens.LOCK_ICON_PX, tokens.LOCK_ICON_PX))
+        lock.clicked.connect(self.enter_admin)
+        return lock
 
     def _build_logo(self) -> QLabel:
         """Colbún logo (small articulation, no slogan); falls back to the console title
@@ -189,9 +232,35 @@ class ConsolePanel(QWidget):
     def back(self) -> None:
         self.navigate(self._back_target)
 
+    # --- Admin panel -------------------------------------------------------------------
+
+    @property
+    def in_admin(self) -> bool:
+        return self.admin is not None and self._modes.currentWidget() is self.admin
+
+    def enter_admin(self) -> None:
+        if self.admin is None:
+            return
+        self.ctx.audio.stop()
+        if not self.in_admin:
+            self._modes.setCurrentWidget(self.admin)
+            self.admin_mode_changed.emit(True)
+        self.admin.open()
+
+    def leave_admin(self) -> None:
+        if self.admin is None or not self.in_admin:
+            return
+        self.admin.close_panel()
+        self._modes.setCurrentIndex(0)
+        self.admin_mode_changed.emit(False)
+        self.navigate(HOME)
+
     def reset(self) -> None:
-        """Inactivity timeout: ready for the next visitor."""
+        """Inactivity timeout: ready for the next visitor (and admin session closed)."""
         log.info("Console reset after inactivity")
+        if self._admin_ctx is not None:
+            self._admin_ctx.session.logout()
+            self.leave_admin()
         self.ctx.audio.stop()
         self.quiz.reset()
         self.ctx.state.reset()
@@ -242,4 +311,7 @@ class ConsolePanel(QWidget):
             button.setChecked(language == self.ctx.state.language)
         for name, button in self._nav_buttons.items():
             button.setText(t(f"nav.{name}"))
+        if self._lock is not None:
+            self._lock.setAccessibleName(t("admin.lock"))
+            self._lock.setToolTip(t("admin.lock"))
         self._refresh_current()

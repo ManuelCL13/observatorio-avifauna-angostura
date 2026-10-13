@@ -5,11 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QWidget
 from pytestqt.qtbot import QtBot
 
-from fakes import make_species
+from fakes import FakeAudio, make_species
 from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
 from observatorio.data.db import Database
@@ -35,26 +35,6 @@ from observatorio.vision.sightings import Sighting
 
 TOUCH_BUDGET_S = 0.3  # RNF-02
 QUESTIONS_PER_GAME = 3
-
-
-class FakeAudio(QObject):
-    playing_changed = Signal(bool)
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.is_playing = False
-        self.stops = 0
-        self.played: list[Path] = []
-
-    def play(self, path: Path) -> None:
-        self.played.append(path)
-        self.is_playing = True
-        self.playing_changed.emit(True)
-
-    def stop(self) -> None:
-        self.stops += 1
-        self.is_playing = False
-        self.playing_changed.emit(False)
 
 
 @pytest.fixture

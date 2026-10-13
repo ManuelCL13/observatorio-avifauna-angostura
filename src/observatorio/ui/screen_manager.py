@@ -125,6 +125,7 @@ class ScreenManager(QObject):
         self._screens = screens
         self.plan: ScreenPlan | None = None
         self.force_single_screen = False  # debug aid: behave as if only one monitor existed
+        self.console_only = False  # admin panel open: in split mode it takes the window
 
         self.console_window = _AppWindow()
         self.console_window.setWindowTitle(title)
@@ -158,6 +159,16 @@ class ScreenManager(QObject):
         self.force_single_screen = not self.force_single_screen
         log.warning("Simulated single screen: %s", self.force_single_screen)
         self.apply_current()
+
+    def set_console_only(self, enabled: bool) -> None:
+        """While the admin panel is open, the split window shows only the console: forms
+        and the on-screen keyboard need more than 30 % of a notebook screen. In dual mode
+        the video keeps playing on its own screen."""
+        self.console_only = enabled
+        self._update_video_visibility()
+
+    def _update_video_visibility(self) -> None:
+        self._video.setVisible(not (self.console_only and self.mode is DisplayMode.SPLIT))
 
     def apply_current(self) -> None:
         screens = self._screens()
@@ -212,6 +223,7 @@ class ScreenManager(QObject):
         if console_screen is not None:
             self._show_on(self.console_window, console_screen, full_screen=False)
         self.plan = plan
+        self._update_video_visibility()
 
     @staticmethod
     def _centred(console: QWidget) -> QWidget:

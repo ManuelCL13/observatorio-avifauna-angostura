@@ -83,6 +83,12 @@ class QuizSettings(_Section):
     questions_per_game: int = Field(default=5, ge=1)
 
 
+class AdminSettings(_Section):
+    max_login_attempts: int = Field(default=5, ge=1)  # failed tries before the lockout
+    lockout_min: float = Field(default=5.0, ge=0)
+    min_password_length: int = Field(default=8, ge=4)
+
+
 class KioskSettings(_Section):
     enabled: bool = False
 
@@ -110,6 +116,7 @@ class Settings(BaseSettings):
     sightings: SightingsSettings = SightingsSettings()
     ui: UiSettings = UiSettings()
     quiz: QuizSettings = QuizSettings()
+    admin: AdminSettings = AdminSettings()
     kiosk: KioskSettings = KioskSettings()
     data: DataSettings = DataSettings()
     logging: LoggingSettings = LoggingSettings()

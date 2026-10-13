@@ -126,7 +126,7 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - La guía pasa a 3 columnas cuando hay espacio. Inicio agrega el acceso "Jugar el Quiz de Quíbar".
 - Probado en los 2 monitores reales: consola de 1440 px con el panel lateral. 229 tests.
 
-## Fase 7 — Administración (RF-12, RF-13, RF-14)
+## Fase 7 — Administración (RF-12, RF-13, RF-14) ✅
 **Tareas**
 - Icono de candado → login; `AuthService` (argon2, bloqueo tras 5 intentos durante 5 min); `scripts/create_admin.py`.
 - `VirtualKeyboard` (ES con ñ y tildes, teclas ≥ 44 px), que se muestra al enfocar un campo.
@@ -140,6 +140,11 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - **Primer admin por pantalla de primer uso:** si no existe ninguno, el candado ofrece crearlo con el teclado en pantalla (`scripts/create_admin.py` queda como alternativa para TI).
 - **Bloqueo:** 5 intentos fallidos → 5 minutos sin poder ingresar.
 - **Solo contenido:** fichas, fotos, cantos, quiz y video de contingencia. La configuración técnica (cámara, pantallas) sigue en `config.toml`.
+
+**Resultado**
+- ✅ Completada. Candado en el encabezado → primer uso o login. Inicio del panel con los últimos cambios (quién y qué). Fichas: alta, edición, baja/reactivación con doble toque, foto y canto. Quiz: textos, 2 a 4 alternativas y la correcta. Video de contingencia: vista previa; el video nuevo se valida y copia en segundo plano y se aplica sin reiniciar. Cuentas: crear, desactivar otras y cambiar la propia contraseña.
+- Teclado en pantalla propio (ñ, tildes, ¿¡, página de símbolos), teclas de 56 px. En modo de una pantalla el panel usa toda la ventana.
+- Los cambios se ven al instante en la consola (verificado por test). La inactividad cierra la sesión. 278 tests. ⏳ Pendiente: probar con la pantalla táctil física y con un pendrive real.
 
 ## Fase 8 — Kiosco y operación (RF-01, RNF-03)
 **Tareas:** flags de ventana en pantalla completa, `keyboard_hook.py` (`WH_KEYBOARD_LL`), `autostart.py` (HKCU Run), `launcher/supervisor.py` y `scripts/soak_test.py` (registro de RSS, FPS y número de hilos).

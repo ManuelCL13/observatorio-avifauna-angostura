@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
@@ -21,6 +22,7 @@ class VideoPipeline(QObject):
     def __init__(self, settings: VideoSettings, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._settings = settings
+        self.contingency_path: Path = settings.contingency_path
         self.live_slot = LatestFrameSlot()
         self.contingency_slot = LatestFrameSlot()
 
@@ -28,7 +30,7 @@ class VideoPipeline(QObject):
             self._make_live_source, self.live_slot, settings.reconnect_max_s, "VideoWorker-live"
         )
         self._contingency_worker = VideoWorker(
-            lambda: FileSource(settings.contingency_path),
+            lambda: FileSource(self.contingency_path),
             self.contingency_slot,
             settings.reconnect_max_s,
             "VideoWorker-contingency",
@@ -77,6 +79,14 @@ class VideoPipeline(QObject):
         """Debug aid: freeze the live feed as if the camera link were cut."""
         log.warning("Simulated live outage: %s", enabled)
         self._live_worker.set_paused(enabled)
+
+    def set_contingency_path(self, path: Path) -> None:
+        """Play another contingency video from now on (admin panel), without restart."""
+        if path == self.contingency_path:
+            return
+        log.info("Contingency video: %s", path.name)
+        self.contingency_path = path
+        self._contingency_worker.reopen()
 
     def _on_source_changed(self, kind: SourceKind) -> None:
         self._contingency_worker.set_paused(kind is SourceKind.LIVE)
