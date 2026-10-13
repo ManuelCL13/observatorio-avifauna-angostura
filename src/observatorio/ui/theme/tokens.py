@@ -41,6 +41,7 @@ FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
 QUIBAR_IMAGE = PROJECT_ROOT / "assets" / "quibar" / "quibar.png"
 QUIBAR_HEIGHT_PX = 220
 QUIBAR_SMALL_HEIGHT_PX = 120
+QUIBAR_QUESTION_HEIGHT_PX = 110  # beside each quiz question
 BIRD_SILHOUETTE = PROJECT_ROOT / "assets" / "ui" / "bird_silhouette.svg"
 
 # --- Video surface (wall display) --------------------------------------------------------

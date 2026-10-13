@@ -514,3 +514,30 @@ def test_guide_uses_more_columns_when_there_is_room(
     ]
     assert len(entries) == 5
     assert len({entry.x() for entry in entries}) == columns
+
+
+def visible_quibar(panel: ConsolePanel) -> list[QLabel]:
+    QApplication.processEvents()
+    return [
+        label
+        for label in panel.findChildren(QLabel, "quibar")
+        if label.isVisible() and not label.pixmap().isNull()
+    ]
+
+
+@pytest.mark.parametrize("width", [576, 1400])
+def test_quibar_welcomes_visitors_on_home(panel: ConsolePanel, width: int) -> None:
+    panel.resize(width, 1000)
+    panel.navigate(HOME)
+
+    assert len(visible_quibar(panel)) == 1
+
+
+def test_quibar_accompanies_every_question(qtbot: QtBot, panel: ConsolePanel) -> None:
+    click(qtbot, panel, "nav:quiz")
+    click(qtbot, panel, "quizStart")
+    assert len(visible_quibar(panel)) == 1
+
+    click(qtbot, panel, "choice:0")
+    click(qtbot, panel, "quizNext")
+    assert len(visible_quibar(panel)) == 1

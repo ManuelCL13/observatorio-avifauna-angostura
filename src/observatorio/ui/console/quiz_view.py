@@ -9,13 +9,17 @@ from __future__ import annotations
 
 import random
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QLabel
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel
 
 from observatorio.core.quiz_game import QuizGame
 from observatorio.data.schemas import QuizItem
-from observatorio.ui.console.common import answer_mark, clear_layout, make_label
+from observatorio.ui.console.common import (
+    answer_mark,
+    clear_layout,
+    make_label,
+    quibar_label,
+)
 from observatorio.ui.console.views import ConsoleContext, ScrollView
 from observatorio.ui.theme import tokens
 from observatorio.ui.widgets.content_button import ContentButton
@@ -78,18 +82,7 @@ class QuizView(ScrollView):
         return items[0] if items else None
 
     def _quibar(self, height: int) -> QLabel:
-        label = QLabel()
-        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        pixmap = QPixmap(str(tokens.QUIBAR_IMAGE))
-        if not pixmap.isNull():
-            ratio = self.devicePixelRatioF()
-            scaled = pixmap.scaledToHeight(
-                round(height * ratio), Qt.TransformationMode.SmoothTransformation
-            )
-            scaled.setDevicePixelRatio(ratio)
-            label.setPixmap(scaled)
-        label.setAccessibleName("Quíbar")
-        return label
+        return quibar_label(height, self.devicePixelRatioF())
 
     def _render_intro(self) -> None:
         ctx, body = self.ctx, self.body
@@ -117,7 +110,12 @@ class QuizView(ScrollView):
         body.addWidget(
             make_label(ctx.t("quiz.progress", i=game.current + 1, n=game.total), "muted")
         )
-        body.addWidget(make_label(item.text, "heading"))
+        # Quíbar asks the question: the mascot stays with the visitor through the game.
+        question_row = QHBoxLayout()
+        question_row.setSpacing(tokens.SPACING_PX)
+        question_row.addWidget(make_label(item.text, "heading"), 1)
+        question_row.addWidget(self._quibar(tokens.QUIBAR_QUESTION_HEIGHT_PX), 0)
+        body.addLayout(question_row)
         chosen = game.answers[game.current]
         mark_px = tokens.FONT_BUTTON_PX
         for index, choice in enumerate(game.displayed_choices(item)):

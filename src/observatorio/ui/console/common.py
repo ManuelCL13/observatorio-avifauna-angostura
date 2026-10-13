@@ -60,6 +60,22 @@ def silhouette_pixmap(height: int) -> QPixmap:
     return pixmap
 
 
+def quibar_label(height: int, device_pixel_ratio: float) -> QLabel:
+    """The park mascot Quíbar, crisp on high-DPI screens (empty if the asset is missing)."""
+    label = QLabel()
+    label.setObjectName("quibar")
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setAccessibleName("Quíbar")
+    pixmap = QPixmap(str(tokens.QUIBAR_IMAGE))
+    if not pixmap.isNull():
+        scaled = pixmap.scaledToHeight(
+            round(height * device_pixel_ratio), Qt.TransformationMode.SmoothTransformation
+        )
+        scaled.setDevicePixelRatio(device_pixel_ratio)
+        label.setPixmap(scaled)
+    return label
+
+
 def answer_mark(correct: bool, size: int) -> QPixmap:
     """White ✔ / ✘ drawn as vector strokes: font glyphs are unreliable (Windows swaps
     the check mark for a coloured emoji). Gives quiz answers a cue beyond colour."""

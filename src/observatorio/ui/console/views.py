@@ -27,6 +27,7 @@ from observatorio.ui.console.common import (
     format_size,
     make_label,
     make_scroll,
+    quibar_label,
     species_button,
 )
 from observatorio.ui.theme import tokens
@@ -97,6 +98,9 @@ class HomeView(ScrollView):
         body.addWidget(make_label(ctx.t("console.title"), "muted"))
         body.addWidget(make_label(ctx.t("home.title"), "title"))
         body.addWidget(make_label(ctx.t("home.subtitle"), "muted"))
+        # Quíbar welcomes visitors: large when the side panel leaves Home roomy.
+        height = tokens.QUIBAR_HEIGHT_PX if self.sidebar_visible else tokens.QUIBAR_SMALL_HEIGHT_PX
+        body.addWidget(quibar_label(height, self.devicePixelRatioF()))
         body.addSpacing(tokens.SPACING_PX // 2)
 
         if not self.sidebar_visible:
