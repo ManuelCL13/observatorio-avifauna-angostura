@@ -100,9 +100,21 @@ class _CentredColumn(QWidget):
 
 
 class _AppWindow(QMainWindow):
-    """Closing any of the kiosk windows closes the whole application."""
+    """Closing any of the windows closes the whole application. In kiosk mode (``locked``)
+    they cannot be closed at all: the admin panel exits with ``QApplication.exit``, which
+    does not ask the windows."""
+
+    def __init__(self, kiosk: bool) -> None:
+        super().__init__()
+        self.locked = kiosk
+        if kiosk:
+            # Above any other window (pop-ups, a stray app); its own dialogs stay above it.
+            self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 (Qt override)
+        if self.locked:
+            event.ignore()
+            return
         super().closeEvent(event)
         QApplication.quit()
 
@@ -116,9 +128,11 @@ class ScreenManager(QObject):
         touch_screen_name: str = "",
         screens: Callable[[], list[QScreen]] = QGuiApplication.screens,
         debug: bool = False,
+        kiosk: bool = False,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
+        self.kiosk = kiosk
         self._video = video_panel
         self._console = console_panel
         self._touch_screen_name = touch_screen_name
@@ -127,9 +141,9 @@ class ScreenManager(QObject):
         self.force_single_screen = False  # debug aid: behave as if only one monitor existed
         self.console_only = False  # admin panel open: in split mode it takes the window
 
-        self.console_window = _AppWindow()
+        self.console_window = _AppWindow(kiosk)
         self.console_window.setWindowTitle(title)
-        self.wall_window = _AppWindow()
+        self.wall_window = _AppWindow(kiosk)
         self.wall_window.setWindowTitle(title)
         if debug:
             shortcut = QShortcut(QKeySequence(SIMULATE_SINGLE_SCREEN_KEY), self.console_window)
@@ -221,9 +235,15 @@ class ScreenManager(QObject):
         video.show()  # re-parented widgets are hidden by Qt until shown again
         console.show()
         if console_screen is not None:
-            self._show_on(self.console_window, console_screen, full_screen=False)
+            self._show_on(self.console_window, console_screen, full_screen=self.kiosk)
         self.plan = plan
         self._update_video_visibility()
+
+    def unlock(self) -> None:
+        """Let Windows close the windows (signing out / shutting down), so the kiosk never
+        shows up as "this app is preventing shutdown"."""
+        for window in (self.console_window, self.wall_window):
+            window.locked = False
 
     @staticmethod
     def _centred(console: QWidget) -> QWidget:
@@ -239,8 +259,8 @@ class ScreenManager(QObject):
 
     @staticmethod
     def _show_on(window: QMainWindow, screen: QScreen, full_screen: bool) -> None:
-        """Move ``window`` to ``screen`` and fill it (maximized, or full screen for the
-        wall display: a clean projection without window borders)."""
+        """Move ``window`` to ``screen`` and fill it (maximized, or full screen without
+        borders nor taskbar for the wall display and for every window in kiosk mode)."""
         window.showNormal()
         window.setGeometry(screen.availableGeometry())
         handle = window.windowHandle()

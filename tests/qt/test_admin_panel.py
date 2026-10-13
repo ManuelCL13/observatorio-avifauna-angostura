@@ -371,6 +371,31 @@ def test_deactivating_a_card_needs_two_taps(
     assert admin_ctx.species.get_card("tagua", "es") is not None
 
 
+def test_close_program_needs_two_taps_and_is_recorded(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    calls: list[str] = []
+    object.__setattr__(admin_ctx, "quit_app", lambda: calls.append("quit"))
+    log_in(qtbot, panel, admin_ctx)
+    panel.admin.show_page(HOME) if panel.admin else None  # rebuild with the button
+
+    click(qtbot, panel, "quit")
+    assert calls == []
+    click(qtbot, panel, "quit")
+
+    assert calls == ["quit"]
+    assert admin_ctx.session.user is None
+    assert [r.action for r in admin_ctx.audit_log.recent(1)] == ["app.quit"]
+
+
+def test_close_program_is_hidden_without_a_way_to_quit(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    log_in(qtbot, panel, admin_ctx)
+    settle()
+    assert not [w for w in panel.findChildren(QPushButton, "quit") if w.isVisible()]
+
+
 def test_language_switch_keeps_what_was_typed(
     qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
 ) -> None:

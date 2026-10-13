@@ -120,11 +120,21 @@ class AdminHomePage(AdminPage):
             )
         self.body.addSpacing(self.body.spacing())
         self.add_button("admin.logout", "secondary", self._logout, "logout")
+        if ctx.quit_app is not None:
+            self.body.addSpacing(self.body.spacing())
+            self.add_text(t("admin.home.quit.hint"), "muted")
+            self.add_confirm_button("admin.home.quit", "admin.confirm", self._quit, "quit")
         self.finish()
 
     def _logout(self) -> None:
         self.ctx.session.logout()
         self.navigate.emit(EXIT, "")
+
+    def _quit(self) -> None:
+        self.ctx.audit("app.quit", "")
+        self.ctx.session.logout()
+        if self.ctx.quit_app is not None:
+            self.ctx.quit_app()
 
 
 class AccountsPage(AdminPage):

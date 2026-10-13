@@ -44,6 +44,9 @@ class AdminContext:
     contingency: ContingencyVideo
     pick_file: FilePicker = pick_file
     now: Callable[[], datetime] = field(default=datetime.now)
+    # Closes the program on purpose (the supervisor does not relaunch it); the only way
+    # out in kiosk mode. None hides the button.
+    quit_app: Callable[[], None] | None = None
 
     def t(self, key: str, /, **params: object) -> str:
         return self.state.i18n.t(key, **params)

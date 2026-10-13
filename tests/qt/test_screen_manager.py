@@ -127,3 +127,22 @@ def test_f10_toggles_between_single_and_dual_screen_layouts(
     screens.toggle_single_screen()
     assert screens.mode is DisplayMode.DUAL
     assert screens.wall_window.centralWidget() is video
+
+
+def test_kiosk_windows_fill_the_screen_and_cannot_be_closed(
+    qtbot: QtBot, panels: tuple[QLabel, QLabel]
+) -> None:
+    video, console = panels
+    screens = ScreenManager(video, console, "Observatorio", kiosk=True)
+    qtbot.addWidget(screens.console_window)
+    qtbot.addWidget(screens.wall_window)
+    screens.apply_current()
+    window = screens.console_window
+    assert window.isFullScreen()
+
+    window.close()  # Alt+F4 or the window's X
+    assert window.isVisible()
+
+    screens.unlock()  # Windows signing out
+    window.close()
+    assert not window.isVisible()

@@ -25,6 +25,7 @@ from observatorio.data.repositories import (
     SpeciesRepository,
 )
 from observatorio.data.seed import load_seed, seed_if_empty
+from observatorio.kiosk.keyboard_hook import KeyboardHook
 from observatorio.logging_setup import setup_logging
 from observatorio.services.audio import AudioService
 from observatorio.services.auth import AuthService
@@ -92,7 +93,11 @@ def main(argv: list[str] | None = None) -> int:
         settings.vision, settings.sightings, video.active_frame, SightingRepository(db)
     )
 
+    keyboard_hook = KeyboardHook() if settings.kiosk.enabled else None
+
     def shutdown() -> None:
+        if keyboard_hook is not None:
+            keyboard_hook.stop()
         vision.stop()  # consumer first, then the producers it reads from
         video.stop()
         db.dispose()
@@ -100,6 +105,10 @@ def main(argv: list[str] | None = None) -> int:
     app.aboutToQuit.connect(shutdown)
     video.start()
     vision.start()
+
+    def quit_app() -> None:
+        log.info("Program closed from the admin panel")
+        app.exit(0)  # exit code 0: the supervisor does not relaunch it
 
     audio = AudioService()
     now_on_screen = NowOnScreen(settings.ui.now_on_screen_hold_s)
@@ -125,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
             audio=audio,
             audit_log=AuditRepository(db),
             contingency=contingency,
+            quit_app=quit_app,
         ),
     )
     vision.sightings_changed.connect(console.on_sightings_changed)
@@ -147,7 +157,10 @@ def main(argv: list[str] | None = None) -> int:
         state.i18n.t("app.title"),
         settings.ui.touch_screen_name,
         debug=settings.debug,
+        kiosk=settings.kiosk.enabled,
     )
+    # Windows signing out or shutting down: let it close the kiosk windows.
+    app.commitDataRequest.connect(lambda _manager: screens.unlock())
     if settings.debug:
         video_panel.add_hud_line(
             lambda: state.i18n.t(
@@ -157,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     console.admin_mode_changed.connect(screens.set_console_only)
     screens.apply_current()  # and again by itself whenever a monitor is (un)plugged
+    if keyboard_hook is not None:
+        keyboard_hook.start()
 
     exit_code = app.exec()
     log.info("Exiting with code %d", exit_code)
