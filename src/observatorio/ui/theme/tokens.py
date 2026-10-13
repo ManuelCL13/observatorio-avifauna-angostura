@@ -141,6 +141,9 @@ NAV_HEIGHT_PX = 80
 CARD_HEIGHT_PX = 96
 PHOTO_HEIGHT_PX = 240
 ENTRY_PHOTO_PX = 120  # bird-guide grid cards
+# On a wide touch screen the console is a centred column: full-width buttons on a
+# 2560 px monitor would be hard to scan and to reach.
+CONSOLE_MAX_WIDTH_PX = 960
 GUIDE_COLUMNS = 2
 OUTLINE_PX = 2  # border width of secondary/card buttons
 RADIUS_PX = 12

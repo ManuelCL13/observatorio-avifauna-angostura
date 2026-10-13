@@ -111,11 +111,17 @@ Un avistamiento es un **episodio de presencia de una especie** (`SightingRegistr
 4. La lista "Avistamientos de la jornada" muestra solo la fecha local de hoy y descarta los días anteriores, así la memoria no crece con los días.
 
 ## 6. Pantallas
-`ScreenManager` lee `QGuiApplication.screens()` y escucha `screenAdded` y `screenRemoved`:
-- **Dos pantallas**: `WallWindow` (video limpio, no táctil) y `ConsoleWindow` en la pantalla táctil (se identifica por `ui.touch_screen_name`; si no hay coincidencia, usa la pantalla primaria).
-- **Una pantalla**: `SplitWindow` con 70 % de video a la izquierda y 30 % de consola a la derecha.
-- Conmuta en caliente al conectar o desconectar un monitor.
-- **Tocar un ave detectada**: como el muro no es táctil, la consola muestra "En pantalla ahora" con tarjetas tocables de las detecciones activas. En el modo dividido, además se puede tocar dentro de un recuadro (hit-test).
+`ui/screen_manager.py` maneja dos paneles únicos, `VideoPanel` (video, recuadros y HUD) y `ConsolePanel`, y los mueve entre dos ventanas sin recrearlos. Así el video, la IA y un quiz en curso nunca se interrumpen.
+- **Planificador puro** `plan_screens(screens, touch_screen_name)`:
+  - **2 o más pantallas → DUAL:** la consola va en la pantalla de `ui.touch_screen_name` (o en la principal si no se configuró o no está conectada); el video va a pantalla completa y sin bordes en **la más grande de las demás** (muro o proyector).
+  - **1 pantalla → SPLIT:** una ventana con 70 % de video y 30 % de consola.
+- Windows no informa qué pantalla es táctil, por eso se configura por nombre. Al iniciar, el log lista las pantallas (`Screen N: 'nombre' WxH`).
+- **Conmuta en caliente** con `screenAdded`, `screenRemoved` y `primaryScreenChanged`, con un retraso de 500 ms porque Windows emite varios eventos por cambio.
+- En pantallas táctiles anchas, la consola es una **columna centrada de 960 px** (`tokens.CONSOLE_MAX_WIDTH_PX`).
+- Cerrar cualquiera de las dos ventanas cierra la app. En la Fase 8 (kiosco) no habrá forma de cerrarlas.
+- **Tocar un ave detectada:**
+  - En modo dividido, tocar un recuadro del video abre su ficha. El área táctil de cada recuadro se agranda hasta 44 px y, si hay recuadros superpuestos, gana el más pequeño.
+  - En modo dual el muro no es táctil; la consola ofrece "En pantalla ahora".
 
 ## 7. Inactividad y recarga en caliente
 - Un event filter global en `QApplication` (eventos de toque, mouse o tecla) reinicia un `QTimer` de `ui.inactivity_s`. Al vencer: vuelve al inicio, detiene el audio y cierra la sesión admin.
@@ -133,7 +139,7 @@ proyecto_obserbatorio/
 │  ├─ vision/      detector.py (Protocol) · device.py · ultralytics_detector.py · fake_detector.py · inference_worker.py · sightings.py · pipeline.py
 │  ├─ data/        db.py · models.py · repositories.py · schemas.py (Pydantic) · seed.py
 │  ├─ services/    audio.py · i18n.py · media_store.py · auth.py (Fase 7)
-│  ├─ ui/          main_window.py (70/30) · screen_manager.py · wall_window.py (Fase 6)
+│  ├─ ui/          screen_manager.py (modo dual/dividido, planificador, ventanas) · video_panel.py (video + recuadros + HUD)
 │  │  ├─ console/  console_panel.py · views.py (inicio, guía, ficha, avistamientos) · quiz_view.py · common.py · admin (Fase 7)
 │  │  ├─ widgets/  video_view.py · touch_button.py · content_button.py · virtual_keyboard.py · lock_icon.py (Fase 7)
 │  │  └─ theme/    tokens.py (marca Colbún, tamaños, contraste) · stylesheet.py (QSS generado) · fonts.py (Montserrat)

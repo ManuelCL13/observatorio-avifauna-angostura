@@ -22,9 +22,10 @@ from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
 from observatorio.ui.console.console_panel import ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
-from observatorio.ui.main_window import MainWindow
+from observatorio.ui.screen_manager import ScreenManager
 from observatorio.ui.theme.fonts import load_brand_fonts
 from observatorio.ui.theme.stylesheet import build_stylesheet
+from observatorio.ui.video_panel import VideoPanel
 from observatorio.video.pipeline import VideoPipeline
 from observatorio.vision.pipeline import VisionPipeline
 
@@ -95,16 +96,19 @@ def main(argv: list[str] | None = None) -> int:
     inactivity.timed_out.connect(console.reset)
     inactivity.start()
 
-    window = MainWindow(
+    video_panel = VideoPanel(
         state,
         video,
         vision,
         species,
-        console,
         debug=settings.debug,
         box_max_age_s=settings.vision.box_max_age_s,
     )
-    window.showMaximized()  # fit any screen (notebooks too); kiosk fullscreen: Phase 8
+    video_panel.species_tapped.connect(console.open_species)  # tap a bird on the video
+    screens = ScreenManager(
+        video_panel, console, state.i18n.t("app.title"), settings.ui.touch_screen_name
+    )
+    screens.apply_current()  # and again by itself whenever a monitor is (un)plugged
 
     exit_code = app.exec()
     log.info("Exiting with code %d", exit_code)

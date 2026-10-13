@@ -6,8 +6,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from PySide6.QtCore import QRect, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QFont, QPainter, QPaintEvent, QPen
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QFont, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
 
 from observatorio.core.metrics import RateMeter
@@ -29,6 +29,7 @@ class OverlayBox:
     x2: float
     y2: float
     label: str
+    class_name: str = ""  # model class, to open the species card when tapped
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +63,8 @@ def fit_rect(source: QSize, target: QRect) -> QRect:
 
 
 class VideoView(QWidget):
+    box_tapped = Signal(str)  # class name of the detection under the finger
+
     def __init__(
         self,
         frame_provider: Callable[[], Frame | None],
@@ -108,6 +111,29 @@ class VideoView(QWidget):
     def set_hud_lines(self, lines: list[str]) -> None:
         self._hud_lines = lines
         self.update()
+
+    def box_at(self, point: QPointF) -> OverlayBox | None:
+        """Visible box under ``point`` (widget coordinates). Each box's hit area is grown
+        to the 44 px touch minimum, since distant birds get tiny boxes; with overlaps,
+        the smallest box wins (the bird actually pointed at)."""
+        if self._frame is None:
+            return None
+        image_size = self._frame.qimage.size()
+        target = fit_rect(image_size, self.rect())
+        hits: list[tuple[float, OverlayBox]] = []
+        for box in self.visible_boxes():
+            rect = map_box(box, image_size, target)
+            grow_x = max(0.0, (tokens.TOUCH_MIN_PX - rect.width()) / 2)
+            grow_y = max(0.0, (tokens.TOUCH_MIN_PX - rect.height()) / 2)
+            if rect.adjusted(-grow_x, -grow_y, grow_x, grow_y).contains(point):
+                hits.append((rect.width() * rect.height(), box))
+        return min(hits, key=lambda hit: hit[0])[1] if hits else None
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 (Qt override)
+        box = self.box_at(event.position())
+        if box is not None and box.class_name:
+            self.box_tapped.emit(box.class_name)
+        super().mousePressEvent(event)
 
     def poll(self) -> None:
         frame = self._frame_provider()

@@ -278,7 +278,7 @@ def test_ui_fits_and_never_clips_text_on_small_screens(
     host = QWidget()
     layout = QHBoxLayout(host)
     layout.setContentsMargins(0, 0, 0, 0)
-    layout.addWidget(QWidget(), 7)  # video placeholder, same 70/30 split as MainWindow
+    layout.addWidget(QWidget(), 7)  # video placeholder, same 70/30 split as the ScreenManager
     layout.addWidget(panel, 3)
     host.resize(width, height)
     host.show()

@@ -111,6 +111,13 @@ Decisión del usuario: la Pokédex es **solo el estilo visual**. Todas las aves 
 ## Fase 6 — Gestión de pantallas
 **Tareas:** `ScreenManager`, `WallWindow`, `ConsoleWindow`, `SplitWindow` 70/30, conmutación en caliente, hit-test sobre las cajas en modo dividido.
 **Criterios de aceptación:** funciona con 1 y 2 monitores; al desconectar uno, pasa a modo dividido sin reiniciar.
+- ✅ Completada.
+  - Probada en el PC de desarrollo con 2 monitores reales: consola maximizada en el ASUS 2560×1440 (principal, columna centrada de 960 px) y video a pantalla completa en el monitor 1920×1080.
+  - El planificador está probado con 1, 2 y 3 pantallas, nombre táctil configurado o ausente y monitores con el mismo nombre.
+  - Los cambios dividido ↔ dual conservan los mismos paneles.
+  - Tocar un recuadro abre la ficha.
+  - 222 tests.
+  - ⏳ Probar a mano desconectar y reconectar un monitor con la app abierta.
 
 ## Fase 7 — Administración (RF-12, RF-13, RF-14)
 **Tareas**

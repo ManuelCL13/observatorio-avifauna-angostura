@@ -1,0 +1,217 @@
+"""Display topology (spec §2): dual-display or single-monitor split, chosen at runtime.
+
+- Two or more screens -> DUAL: the touch console on the configured touch screen (or the
+  primary one), the clean video full-screen on the largest of the others (wall/projector).
+- One screen -> SPLIT: one window with video (70 %) and console (30 %).
+
+Plugging or unplugging a monitor re-plans and moves the same two panels (video, console)
+between windows: nothing is recreated, so video, inference and a quiz in progress keep
+running. ``plan_screens`` is pure logic, testable without real monitors.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+
+from PySide6.QtCore import QObject, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QGuiApplication, QResizeEvent, QScreen
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QWidget
+
+from observatorio.ui.theme import tokens
+
+log = logging.getLogger(__name__)
+
+VIDEO_STRETCH, CONSOLE_STRETCH = 7, 3  # 70 % / 30 % split (single-monitor mode)
+REPLAN_DELAY_MS = 500  # Windows reports a monitor change as several quick events
+
+
+class DisplayMode(StrEnum):
+    SPLIT = "split"
+    DUAL = "dual"
+
+
+@dataclass(frozen=True, slots=True)
+class ScreenInfo:
+    name: str
+    width: int
+    height: int
+    primary: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ScreenPlan:
+    mode: DisplayMode
+    console: int  # index into the screens list
+    wall: int | None = None
+
+
+def plan_screens(screens: Sequence[ScreenInfo], touch_screen_name: str = "") -> ScreenPlan:
+    """Pick the display mode and which screen gets which panel."""
+    if not screens:
+        return ScreenPlan(DisplayMode.SPLIT, 0)
+    by_name = [
+        i for i, s in enumerate(screens) if touch_screen_name and s.name == touch_screen_name
+    ]
+    primary = next((i for i, s in enumerate(screens) if s.primary), 0)
+    console = by_name[0] if by_name else primary
+    if len(screens) < 2:
+        return ScreenPlan(DisplayMode.SPLIT, console)
+    others = [i for i in range(len(screens)) if i != console]
+    wall = max(others, key=lambda i: screens[i].width * screens[i].height)
+    return ScreenPlan(DisplayMode.DUAL, console, wall)
+
+
+def describe(screen: QScreen) -> ScreenInfo:
+    size = screen.geometry().size()
+    return ScreenInfo(
+        screen.name(), size.width(), size.height(), screen is QGuiApplication.primaryScreen()
+    )
+
+
+class _CentredColumn(QWidget):
+    """Shows ``content`` as a centred column at most ``max_width`` wide, on the console
+    background, for wide touch screens. Side margins are computed from the actual width
+    (stretch spacers would instead squeeze the content to its minimum)."""
+
+    def __init__(self, content: QWidget, max_width: int) -> None:
+        super().__init__()
+        self.setObjectName("consoleBackdrop")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self._max_width = max_width
+        self._layout = QHBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.addWidget(content)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt override)
+        side = max(0, (event.size().width() - self._max_width) // 2)
+        self._layout.setContentsMargins(side, 0, side, 0)
+        super().resizeEvent(event)
+
+
+class _AppWindow(QMainWindow):
+    """Closing any of the kiosk windows closes the whole application."""
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 (Qt override)
+        super().closeEvent(event)
+        QApplication.quit()
+
+
+class ScreenManager(QObject):
+    def __init__(
+        self,
+        video_panel: QWidget,
+        console_panel: QWidget,
+        title: str,
+        touch_screen_name: str = "",
+        screens: Callable[[], list[QScreen]] = QGuiApplication.screens,
+        parent: QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._video = video_panel
+        self._console = console_panel
+        self._touch_screen_name = touch_screen_name
+        self._screens = screens
+        self.plan: ScreenPlan | None = None
+
+        self.console_window = _AppWindow()
+        self.console_window.setWindowTitle(title)
+        self.wall_window = _AppWindow()
+        self.wall_window.setWindowTitle(title)
+
+        self._replan_timer = QTimer(self)
+        self._replan_timer.setSingleShot(True)
+        self._replan_timer.setInterval(REPLAN_DELAY_MS)
+        self._replan_timer.timeout.connect(self.apply_current)
+        app = QGuiApplication.instance()
+        if isinstance(app, QGuiApplication):
+            app.screenAdded.connect(self._schedule_replan)
+            app.screenRemoved.connect(self._schedule_replan)
+            app.primaryScreenChanged.connect(self._schedule_replan)
+
+    @property
+    def mode(self) -> DisplayMode | None:
+        return self.plan.mode if self.plan else None
+
+    def _schedule_replan(self, _screen: QScreen | None = None) -> None:
+        self._replan_timer.start()
+
+    def apply_current(self) -> None:
+        screens = self._screens()
+        infos = [describe(s) for s in screens]
+        for index, info in enumerate(infos):
+            log.info(
+                "Screen %d: %r %dx%d%s",
+                index,
+                info.name,
+                info.width,
+                info.height,
+                " (primary)" if info.primary else "",
+            )
+        if self._touch_screen_name and all(i.name != self._touch_screen_name for i in infos):
+            log.warning(
+                "ui.touch_screen_name %r not connected; console goes to the primary screen",
+                self._touch_screen_name,
+            )
+        plan = plan_screens(infos, self._touch_screen_name)
+        if plan == self.plan:
+            return
+        self.apply(plan, screens)
+
+    def apply(self, plan: ScreenPlan, screens: Sequence[QScreen]) -> None:
+        console_screen = screens[plan.console] if screens else None
+        log.info(
+            "Display mode: %s (console on %r%s)",
+            plan.mode,
+            console_screen.name() if console_screen else "?",
+            f", video on {screens[plan.wall].name()!r}" if plan.wall is not None else "",
+        )
+        # Detach BOTH panels first: setCentralWidget deletes the previous central widget,
+        # and the old split container still holds them.
+        video, console = self._take(self._video), self._take(self._console)
+        if plan.mode is DisplayMode.DUAL and plan.wall is not None:
+            self.console_window.setCentralWidget(self._centred(console))
+            self.wall_window.setCentralWidget(video)
+            self._show_on(self.wall_window, screens[plan.wall], full_screen=True)
+        else:
+            split = QWidget()
+            layout = QHBoxLayout(split)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(0)
+            layout.addWidget(video, VIDEO_STRETCH)
+            layout.addWidget(console, CONSOLE_STRETCH)
+            self.console_window.setCentralWidget(split)
+            self.wall_window.hide()
+        video.show()  # re-parented widgets are hidden by Qt until shown again
+        console.show()
+        if console_screen is not None:
+            self._show_on(self.console_window, console_screen, full_screen=False)
+        self.plan = plan
+
+    @staticmethod
+    def _centred(console: QWidget) -> QWidget:
+        return _CentredColumn(console, tokens.CONSOLE_MAX_WIDTH_PX)
+
+    def _take(self, panel: QWidget) -> QWidget:
+        """Detach a panel from its window or split container without deleting it."""
+        for window in (self.console_window, self.wall_window):
+            if window.centralWidget() is panel:
+                window.takeCentralWidget()
+        panel.setParent(None)
+        return panel
+
+    @staticmethod
+    def _show_on(window: QMainWindow, screen: QScreen, full_screen: bool) -> None:
+        """Move ``window`` to ``screen`` and fill it (maximized, or full screen for the
+        wall display: a clean projection without window borders)."""
+        window.showNormal()
+        window.setGeometry(screen.availableGeometry())
+        handle = window.windowHandle()
+        if handle is not None:
+            handle.setScreen(screen)
+        if full_screen:
+            window.showFullScreen()
+        else:
+            window.showMaximized()

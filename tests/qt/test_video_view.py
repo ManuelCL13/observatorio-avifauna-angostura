@@ -1,5 +1,5 @@
 import pytest
-from PySide6.QtCore import QRect, QRectF, QSize
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize
 from pytestqt.qtbot import QtBot
 
 from fakes import make_frame
@@ -73,3 +73,26 @@ def test_stale_boxes_are_hidden(qtbot: QtBot) -> None:
     view.set_overlay(Overlay(frame_timestamp=100.0, boxes=[OverlayBox(1, 1, 20, 20, "Ave")]))
 
     assert view.visible_boxes() == []
+
+
+def test_tiny_boxes_get_a_finger_sized_hit_area(qtbot: QtBot) -> None:
+    view = make_view(qtbot, make_frame(1, timestamp=1.0))  # 64x48 frame shown in 320x240
+    tiny = OverlayBox(30, 20, 31, 21, "Ave", "bird")  # 1x1 px in the frame (5x5 on screen)
+    view.set_overlay(Overlay(1.0, [tiny]))
+    centre = map_box(tiny, QSize(64, 48), fit_rect(QSize(64, 48), view.rect())).center()
+
+    assert view.box_at(centre) is tiny
+    assert view.box_at(centre + QPointF(15, 0)) is tiny  # within the 44 px target
+    assert view.box_at(centre + QPointF(40, 0)) is None
+
+
+def test_overlapping_boxes_pick_the_smallest(qtbot: QtBot) -> None:
+    view = make_view(qtbot, make_frame(1, timestamp=1.0))
+    big = OverlayBox(0, 0, 64, 48, "Ave", "big")
+    small = OverlayBox(20, 15, 40, 35, "Ave", "small")
+    view.set_overlay(Overlay(1.0, [big, small]))
+    centre = map_box(small, QSize(64, 48), fit_rect(QSize(64, 48), view.rect())).center()
+
+    hit = view.box_at(centre)
+    assert hit is not None
+    assert hit.class_name == "small"

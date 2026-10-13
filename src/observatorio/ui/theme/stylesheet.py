@@ -89,6 +89,9 @@ def build_stylesheet() -> str:
     background: {t.SURFACE};
     border-radius: {t.RADIUS_PX}px;
 }}
+#consoleBackdrop {{
+    background: {t.BACKGROUND};  /* side margins around the console on wide screens */
+}}
 {s} #navBar {{
     background: {t.SURFACE_ALT};
 }}

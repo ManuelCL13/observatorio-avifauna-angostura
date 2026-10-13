@@ -35,7 +35,7 @@ cooldown_min = 10.0                    # ausencia mínima para contar un nuevo a
 language = "es"                        # es | en
 inactivity_s = 60
 now_on_screen_hold_s = 4.0                # segundos que un ave sigue en "En pantalla ahora" tras salir del cuadro
-touch_screen_name = ""                 # vacío = pantalla primaria
+touch_screen_name = ""                 # pantalla de la consola táctil (nombre tal como aparece en el log: "Screen N: ..."); vacío = la principal. Con 2+ pantallas el video va a la más grande de las otras
 
 [quiz]
 questions_per_game = 5                 # preguntas por partida del Quiz de Quíbar

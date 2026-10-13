@@ -1,14 +1,14 @@
-"""Single-monitor window: live video (70 %) beside the touch console (30 %).
+"""Live video with detection boxes, species names and the debug HUD.
 
-Phase 6 adds the dual-display mode (video on the wall, console on the touch screen) and
-switches between both at runtime.
+A plain widget so the ScreenManager can place it on the wall display (dual mode) or
+beside the console in one window (single-monitor 70/30 mode).
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from observatorio.core.state import AppState
 from observatorio.data.repositories import SpeciesRepository
@@ -19,19 +19,19 @@ from observatorio.vision.detector import Detection, DetectionResult
 from observatorio.vision.inference_worker import InferenceStatus
 from observatorio.vision.pipeline import VisionPipeline
 
-VIDEO_STRETCH, CONSOLE_STRETCH = 7, 3  # 70 % / 30 % split (single-monitor mode)
 HUD_REFRESH_MS = 500
 SIMULATE_OUTAGE_KEY = "F9"
 
 
-class MainWindow(QMainWindow):
+class VideoPanel(QWidget):
+    species_tapped = Signal(str)  # species key of a tapped detection box
+
     def __init__(
         self,
         state: AppState,
         video: VideoPipeline,
         vision: VisionPipeline,
         species: SpeciesRepository,
-        console: QWidget,
         debug: bool,
         box_max_age_s: float,
     ) -> None:
@@ -42,24 +42,21 @@ class MainWindow(QMainWindow):
         self._species = species
         self._debug = debug
         self._names: dict[str, str] = {}  # model class -> display name (current language)
-        self.setWindowTitle(self._i18n.t("app.title"))
 
         self.video_view = VideoView(video.active_frame, box_max_age_s)
-        self.console = console
-        central = QWidget()
-        layout = QHBoxLayout(central)
+        layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(self.video_view, VIDEO_STRETCH)
-        layout.addWidget(console, CONSOLE_STRETCH)
-        self.setCentralWidget(central)
+        layout.addWidget(self.video_view)
 
         vision.detections_changed.connect(self.show_detections)
         species.content_changed.connect(self._on_names_changed)
         state.language_changed.connect(self._on_names_changed)
+        self.video_view.box_tapped.connect(self._on_box_tapped)
 
         if debug:
+            # Application-wide: works whichever window (wall or console) has focus.
             shortcut = QShortcut(QKeySequence(SIMULATE_OUTAGE_KEY), self)
+            shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
             shortcut.activated.connect(self.toggle_simulated_outage)
             self._hud_timer = QTimer(self)
             self._hud_timer.setInterval(HUD_REFRESH_MS)
@@ -91,8 +88,16 @@ class MainWindow(QMainWindow):
         return f"{name} {detection.conf:.0%}{track}"
 
     def show_detections(self, result: DetectionResult) -> None:
-        boxes = [OverlayBox(d.x1, d.y1, d.x2, d.y2, self.label_for(d)) for d in result.detections]
+        boxes = [
+            OverlayBox(d.x1, d.y1, d.x2, d.y2, self.label_for(d), d.class_name)
+            for d in result.detections
+        ]
         self.video_view.set_overlay(Overlay(result.frame_timestamp, boxes))
+
+    def _on_box_tapped(self, class_name: str) -> None:
+        card = self._species.card_for_class(class_name, self._i18n.language)
+        if card is not None:
+            self.species_tapped.emit(card.key)
 
     def toggle_simulated_outage(self) -> None:
         self._video.simulate_outage(not self._video.outage_simulated)
