@@ -108,3 +108,22 @@ def test_wide_screens_show_the_console_as_a_centred_column(
 
     assert content.width() == expected
     assert abs(content.x() - (width - expected) // 2) <= 1
+
+
+def test_f10_toggles_between_single_and_dual_screen_layouts(
+    qtbot: QtBot, panels: tuple[QLabel, QLabel], screen: QScreen
+) -> None:
+    video, console = panels
+    screens = ScreenManager(video, console, "Observatorio", screens=lambda: [screen, screen])
+    qtbot.addWidget(screens.console_window)
+    qtbot.addWidget(screens.wall_window)
+    screens.apply_current()
+    assert screens.mode is DisplayMode.DUAL
+
+    screens.toggle_single_screen()
+    assert screens.mode is DisplayMode.SPLIT
+    assert contains(screens.console_window, video)
+
+    screens.toggle_single_screen()
+    assert screens.mode is DisplayMode.DUAL
+    assert screens.wall_window.centralWidget() is video

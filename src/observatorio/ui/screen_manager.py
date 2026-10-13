@@ -17,7 +17,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from PySide6.QtCore import QObject, Qt, QTimer
-from PySide6.QtGui import QCloseEvent, QGuiApplication, QResizeEvent, QScreen
+from PySide6.QtGui import (
+    QCloseEvent,
+    QGuiApplication,
+    QKeySequence,
+    QResizeEvent,
+    QScreen,
+    QShortcut,
+)
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QWidget
 
 from observatorio.ui.theme import tokens
@@ -26,6 +33,7 @@ log = logging.getLogger(__name__)
 
 VIDEO_STRETCH, CONSOLE_STRETCH = 7, 3  # 70 % / 30 % split (single-monitor mode)
 REPLAN_DELAY_MS = 500  # Windows reports a monitor change as several quick events
+SIMULATE_SINGLE_SCREEN_KEY = "F10"  # debug only, like F9 for the camera outage
 
 
 class DisplayMode(StrEnum):
@@ -107,6 +115,7 @@ class ScreenManager(QObject):
         title: str,
         touch_screen_name: str = "",
         screens: Callable[[], list[QScreen]] = QGuiApplication.screens,
+        debug: bool = False,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -115,11 +124,16 @@ class ScreenManager(QObject):
         self._touch_screen_name = touch_screen_name
         self._screens = screens
         self.plan: ScreenPlan | None = None
+        self.force_single_screen = False  # debug aid: behave as if only one monitor existed
 
         self.console_window = _AppWindow()
         self.console_window.setWindowTitle(title)
         self.wall_window = _AppWindow()
         self.wall_window.setWindowTitle(title)
+        if debug:
+            shortcut = QShortcut(QKeySequence(SIMULATE_SINGLE_SCREEN_KEY), self.console_window)
+            shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)  # from either window
+            shortcut.activated.connect(self.toggle_single_screen)
 
         self._replan_timer = QTimer(self)
         self._replan_timer.setSingleShot(True)
@@ -137,6 +151,13 @@ class ScreenManager(QObject):
 
     def _schedule_replan(self, _screen: QScreen | None = None) -> None:
         self._replan_timer.start()
+
+    def toggle_single_screen(self) -> None:
+        """Debug aid (F10): switch between the real layout and the single-monitor split,
+        to test both without unplugging cables."""
+        self.force_single_screen = not self.force_single_screen
+        log.warning("Simulated single screen: %s", self.force_single_screen)
+        self.apply_current()
 
     def apply_current(self) -> None:
         screens = self._screens()
@@ -156,6 +177,8 @@ class ScreenManager(QObject):
                 self._touch_screen_name,
             )
         plan = plan_screens(infos, self._touch_screen_name)
+        if self.force_single_screen:
+            plan = ScreenPlan(DisplayMode.SPLIT, plan.console)
         if plan == self.plan:
             return
         self.apply(plan, screens)

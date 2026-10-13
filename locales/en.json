@@ -64,5 +64,7 @@
   "quiz.again": "Play again",
   "quiz.to_guide": "See the bird guide",
   "quiz.empty": "Quiz questions are coming soon.",
-  "home.go.quiz": "Play Quíbar's Quiz"
+  "home.go.quiz": "Play Quíbar's Quiz",
+  "hud.screens.hint": "{key}: simulate a single screen",
+  "hud.screens.forced": "{key}: single-screen mode ACTIVE (press to restore)"
 }

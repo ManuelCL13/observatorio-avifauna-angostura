@@ -6,6 +6,8 @@ beside the console in one window (single-monitor 70/30 mode).
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QVBoxLayout, QWidget
@@ -42,6 +44,7 @@ class VideoPanel(QWidget):
         self._species = species
         self._debug = debug
         self._names: dict[str, str] = {}  # model class -> display name (current language)
+        self._extra_hud: list[Callable[[], str]] = []
 
         self.video_view = VideoView(video.active_frame, box_max_age_s)
         layout = QVBoxLayout(self)
@@ -118,8 +121,13 @@ class VideoPanel(QWidget):
                     today=len(self._vision.registry.today()),
                 ),
                 t(outage_key, key=SIMULATE_OUTAGE_KEY),
+                *(line() for line in self._extra_hud),
             ]
         )
+
+    def add_hud_line(self, line: Callable[[], str]) -> None:
+        """Extra debug HUD line, re-evaluated on every HUD refresh."""
+        self._extra_hud.append(line)
 
     def _ai_status_line(self) -> str:
         t = self._i18n.t

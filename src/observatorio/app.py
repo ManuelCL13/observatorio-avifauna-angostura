@@ -22,7 +22,7 @@ from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
 from observatorio.ui.console.console_panel import ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
-from observatorio.ui.screen_manager import ScreenManager
+from observatorio.ui.screen_manager import SIMULATE_SINGLE_SCREEN_KEY, ScreenManager
 from observatorio.ui.theme.fonts import load_brand_fonts
 from observatorio.ui.theme.stylesheet import build_stylesheet
 from observatorio.ui.video_panel import VideoPanel
@@ -106,8 +106,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     video_panel.species_tapped.connect(console.open_species)  # tap a bird on the video
     screens = ScreenManager(
-        video_panel, console, state.i18n.t("app.title"), settings.ui.touch_screen_name
+        video_panel,
+        console,
+        state.i18n.t("app.title"),
+        settings.ui.touch_screen_name,
+        debug=settings.debug,
     )
+    if settings.debug:
+        video_panel.add_hud_line(
+            lambda: state.i18n.t(
+                "hud.screens.forced" if screens.force_single_screen else "hud.screens.hint",
+                key=SIMULATE_SINGLE_SCREEN_KEY,
+            )
+        )
     screens.apply_current()  # and again by itself whenever a monitor is (un)plugged
 
     exit_code = app.exec()

@@ -64,5 +64,7 @@
   "quiz.again": "Jugar de nuevo",
   "quiz.to_guide": "Ver la guía de aves",
   "quiz.empty": "Pronto habrá preguntas para jugar.",
-  "home.go.quiz": "Jugar el Quiz de Quíbar"
+  "home.go.quiz": "Jugar el Quiz de Quíbar",
+  "hud.screens.hint": "{key}: simular 1 pantalla",
+  "hud.screens.forced": "{key}: modo 1 pantalla ACTIVO (pulsar para volver a 2)"
 }
