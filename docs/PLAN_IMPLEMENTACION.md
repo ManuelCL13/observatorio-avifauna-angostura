@@ -135,6 +135,12 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 
 **Criterios de aceptación:** editar una ficha o pregunta se ve al instante en la consola; cambiar el video de contingencia aplica sin reiniciar.
 
+**Decisiones del usuario (2026-10-13), antes de implementar:**
+- **Varias cuentas** de administrador, cada una con su usuario y contraseña (argon2); se registra quién hizo cada cambio.
+- **Primer admin por pantalla de primer uso:** si no existe ninguno, el candado ofrece crearlo con el teclado en pantalla (`scripts/create_admin.py` queda como alternativa para TI).
+- **Bloqueo:** 5 intentos fallidos → 5 minutos sin poder ingresar.
+- **Solo contenido:** fichas, fotos, cantos, quiz y video de contingencia. La configuración técnica (cámara, pantallas) sigue en `config.toml`.
+
 ## Fase 8 — Kiosco y operación (RF-01, RNF-03)
 **Tareas:** flags de ventana en pantalla completa, `keyboard_hook.py` (`WH_KEYBOARD_LL`), `autostart.py` (HKCU Run), `launcher/supervisor.py` y `scripts/soak_test.py` (registro de RSS, FPS y número de hilos).
 **Criterios de aceptación**
