@@ -128,19 +128,19 @@ proyecto_obserbatorio/
 ├─ docs/           ARQUITECTURA.md · PLAN_IMPLEMENTACION.md
 ├─ src/observatorio/
 │  ├─ __main__.py  app.py  config.py  logging_setup.py
-│  ├─ core/        state.py (AppState) · inactivity.py · now_on_screen.py · metrics.py
+│  ├─ core/        state.py (AppState) · inactivity.py · now_on_screen.py · quiz_game.py · metrics.py
 │  ├─ video/       frame_slot.py · video_worker.py · failover.py · sources.py · pipeline.py
 │  ├─ vision/      detector.py (Protocol) · device.py · ultralytics_detector.py · fake_detector.py · inference_worker.py · sightings.py · pipeline.py
 │  ├─ data/        db.py · models.py · repositories.py · schemas.py (Pydantic) · seed.py
 │  ├─ services/    audio.py · i18n.py · media_store.py · auth.py (Fase 7)
 │  ├─ ui/          main_window.py (70/30) · screen_manager.py · wall_window.py (Fase 6)
-│  │  ├─ console/  console_panel.py · views.py (inicio, catálogo, ficha, avistamientos) · common.py · quiz/admin (Fases 5 y 7)
-│  │  ├─ widgets/  video_view.py · touch_button.py · virtual_keyboard.py · lock_icon.py (Fase 7)
+│  │  ├─ console/  console_panel.py · views.py (inicio, guía, ficha, avistamientos) · quiz_view.py · common.py · admin (Fase 7)
+│  │  ├─ widgets/  video_view.py · touch_button.py · content_button.py · virtual_keyboard.py · lock_icon.py (Fase 7)
 │  │  └─ theme/    tokens.py (marca Colbún, tamaños, contraste) · stylesheet.py (QSS generado) · fonts.py (Montserrat)
 │  └─ kiosk/       keyboard_hook.py · window_flags.py · autostart.py
 ├─ launcher/       supervisor.py
 ├─ locales/        es.json · en.json
-├─ assets/         contingency.mp4 · test_video.mp4 · brand/ (logo Colbún) · fonts/ (Montserrat + OFL) · quibar/ · ui_sounds/
+├─ assets/         contingency.mp4 · test_video.mp4 · brand/ (logo Colbún) · fonts/ (Montserrat + OFL) · quibar/ (mascota recortada + original) · ui/ (silueta SVG)
 ├─ data/           observatorio.db · media/{photos,audio,video}/   (git-ignored)
 ├─ seed/           species.json · quiz.json
 ├─ models/         weights/*.pt   (git-ignored)

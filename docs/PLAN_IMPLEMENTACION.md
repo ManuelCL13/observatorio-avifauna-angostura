@@ -91,17 +91,22 @@ Retroalimentación del docente: usar colores y tipografía de Colbún (manual de
 **Criterios de aceptación:** partida completa en ES/EN; el quiz respeta preguntas activas/inactivas.
 
 ### Guía tipo Pokédex (sugerencia del docente)
-La pestaña "Aves" de la consola pasa a ser una **Pokédex del humedal**:
-- Entradas numeradas (#001…), usando `species.sort_order` como número.
-- Especies **no avistadas como silueta** y **avistadas a todo color**, con el contador **"X de N aves descubiertas"**.
-- Ficha con estilo de entrada: número, foto, etiquetas de tipo (acuática, zancuda…), tamaño, estado de conservación y canto.
-- Reutiliza `SightingRegistry.today()` y `SpeciesRepository.list_cards()`.
+Decisión del usuario: la Pokédex es **solo el estilo visual**. Todas las aves se ven siempre completas, sin bloqueos ni siluetas por "descubrir", y sin etiquetas de "tipo".
+- La pestaña "Aves" es una **guía en cuadrícula** de 2 columnas, con entradas numeradas (N.º 001…) según el orden del catálogo, foto (o silueta genérica si aún no hay) y nombre común y científico.
+- La ficha de cada especie muestra su número de entrada.
+- En la interfaz no se usa la palabra "Pokédex" (marca registrada de Nintendo): se llama "Guía de aves".
 
-**Preguntas a resolver al diseñarla:**
-- ¿"Descubierta" significa hoy (se reinicia cada día) o alguna vez?
-- ¿Cuentan las aves detectadas en contingencia? La decisión vigente es que no suman avistamientos.
-- ¿Se agregan etiquetas de "tipo" de ave? Requiere un campo nuevo y una migración.
-- ¿Cómo se ve la silueta si aún no hay foto? (podría usarse una ilustración genérica).
+✅ **Completada (Fase 5).**
+- **Quiz de Quíbar** (4.ª pestaña):
+  - Inicio con la mascota oficial; el render 3D se recortó del fondo conservando el blanco de los ojos.
+  - Preguntas al azar (`quiz.questions_per_game`, 5 por defecto) con alternativas mezcladas.
+  - Retroalimentación inmediata: verde/rojo con íconos ✔/✘ dibujados (no solo color), la respuesta correcta y la explicación.
+  - Puntaje final con mensaje según el resultado.
+- **Comportamiento de la partida:**
+  - Cambiar de idioma a mitad de partida conserva la pregunta, el orden de las alternativas y las respuestas.
+  - La partida en curso se mantiene al cambiar de pestaña; la inactividad la reinicia.
+- `ContentButton`: botones con texto que salta de línea, para alternativas largas en pantallas angostas.
+- 205 tests.
 
 ## Fase 6 — Gestión de pantallas
 **Tareas:** `ScreenManager`, `WallWindow`, `ConsoleWindow`, `SplitWindow` 70/30, conmutación en caliente, hit-test sobre las cajas en modo dividido.

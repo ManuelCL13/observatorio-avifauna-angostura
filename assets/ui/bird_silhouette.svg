@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Generic perched waterbird. Single colour: the app tints it from the design tokens. -->
+  <g fill="#000">
+    <!-- tail -->
+    <path d="M18 58 L4 66 L8 70 L24 64 Z"/>
+    <!-- body -->
+    <ellipse cx="44" cy="58" rx="28" ry="17"/>
+    <!-- neck -->
+    <path d="M58 50 C62 40 63 34 66 28 L74 30 C71 38 70 46 68 56 Z"/>
+    <!-- head -->
+    <circle cx="71" cy="26" r="9"/>
+    <!-- beak -->
+    <path d="M78 23 L95 27 L78 30 Z"/>
+    <!-- legs -->
+    <rect x="38" y="72" width="3" height="18" rx="1.5"/>
+    <rect x="48" y="72" width="3" height="18" rx="1.5"/>
+    <!-- feet -->
+    <rect x="33" y="88" width="12" height="3" rx="1.5"/>
+    <rect x="43" y="88" width="12" height="3" rx="1.5"/>
+  </g>
+</svg>

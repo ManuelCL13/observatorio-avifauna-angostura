@@ -1,4 +1,3 @@
-import random
 from datetime import date, datetime
 
 import pytest
@@ -86,19 +85,18 @@ def test_deactivating_unknown_species_raises(db: Database) -> None:
 # --- Quiz -------------------------------------------------------------------------------
 
 
-def test_random_questions_are_localized_and_shuffled(db: Database) -> None:
+def test_items_are_localized_in_key_order_with_stored_choice_order(db: Database) -> None:
     repo = QuizRepository(db)
-    for i in range(6):
-        repo.upsert(make_question(f"q{i}", correct_index=0, options=4))
+    for i in range(3):
+        repo.upsert(make_question(f"q{i}", correct_index=1, options=3))
 
-    items = repo.random_questions(4, "en", random.Random(42))
+    items = repo.items(["q2", "q0"], "en")
 
-    assert len({item.key for item in items}) == 4
+    assert [item.key for item in items] == ["q2", "q0"]
     for item in items:
         assert item.text.endswith("?") and not item.text.startswith("¿")
-        assert sum(choice.correct for choice in item.choices) == 1
-    # With 4 options and a seeded shuffle, the correct one is not always first.
-    assert any(not item.choices[0].correct for item in items)
+        assert [choice.text for choice in item.choices] == ["opt0", "opt1", "opt2"]
+        assert [choice.correct for choice in item.choices] == [False, True, False]
 
 
 def test_inactive_questions_are_never_asked(db: Database) -> None:
@@ -107,7 +105,8 @@ def test_inactive_questions_are_never_asked(db: Database) -> None:
     repo.upsert(make_question("drop"))
     repo.deactivate("drop")
 
-    assert [item.key for item in repo.random_questions(10, "es")] == ["keep"]
+    assert repo.active_keys() == ["keep"]
+    assert [item.key for item in repo.items(["drop", "keep"], "es")] == ["keep"]
     assert repo.count() == 2
 
 
@@ -116,8 +115,8 @@ def test_question_upsert_replaces_options(db: Database) -> None:
     repo.upsert(make_question("q", options=4))
     repo.upsert(make_question("q", correct_index=1, options=2))
 
-    (item,) = repo.random_questions(1, "es")
-    assert sorted(choice.text for choice in item.choices) == ["op0", "op1"]
+    (item,) = repo.items(["q"], "es")
+    assert [choice.text for choice in item.choices] == ["op0", "op1"]
 
 
 # --- Sightings --------------------------------------------------------------------------

@@ -7,7 +7,6 @@ Queries are tiny local SQLite operations (sub-millisecond), safe on the GUI thre
 
 from __future__ import annotations
 
-import random
 from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta
 from typing import Protocol
@@ -141,18 +140,25 @@ class QuizRepository(QObject):
         with self._db.new_session() as session:
             return session.scalar(select(func.count()).select_from(QuizQuestion)) or 0
 
-    def random_questions(
-        self, count: int, lang: str, rng: random.Random | None = None
-    ) -> list[QuizItem]:
-        """``count`` random active questions with shuffled choices."""
-        rng = rng or random.Random()
+    def active_keys(self) -> list[str]:
+        query = (
+            select(QuizQuestion.key).where(QuizQuestion.active).order_by(QuizQuestion.sort_order)
+        )
         with self._db.new_session() as session:
-            questions = list(session.scalars(select(QuizQuestion).where(QuizQuestion.active)))
-            picked = rng.sample(questions, min(count, len(questions)))
-            items = [_to_quiz_item(question, lang) for question in picked]
-        for item in items:
-            rng.shuffle(item.choices)
-        return items
+            return list(session.scalars(query))
+
+    def items(self, keys: Sequence[str], lang: str) -> list[QuizItem]:
+        """Questions in the order of ``keys`` (missing/inactive ones skipped), choices in
+        their stored order. Shuffling is the game's job, so a game can re-fetch the same
+        questions in another language without changing what the visitor sees."""
+        with self._db.new_session() as session:
+            found = {
+                question.key: question
+                for question in session.scalars(
+                    select(QuizQuestion).where(QuizQuestion.key.in_(keys), QuizQuestion.active)
+                )
+            }
+            return [_to_quiz_item(found[key], lang) for key in keys if key in found]
 
     def upsert(self, data: QuizQuestionIn) -> None:
         with self._db.new_session() as session, session.begin():

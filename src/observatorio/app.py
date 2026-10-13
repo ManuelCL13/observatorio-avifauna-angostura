@@ -86,6 +86,8 @@ def main(argv: list[str] | None = None) -> int:
             audio=audio,
             now_on_screen=now_on_screen,
             sightings_today=vision.registry.today,
+            quiz=quiz,
+            questions_per_game=settings.quiz.questions_per_game,
         )
     )
     vision.sightings_changed.connect(console.on_sightings_changed)

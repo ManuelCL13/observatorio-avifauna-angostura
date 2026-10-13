@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtCore import QPointF, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QLabel, QLayout, QScrollArea, QScroller, QWidget
 
 from observatorio.data.schemas import SpeciesCard
@@ -44,6 +45,64 @@ def clear_layout(layout: QLayout) -> None:
         elif (child := item.layout()) is not None:
             clear_layout(child)
             child.deleteLater()
+
+
+def silhouette_pixmap(height: int) -> QPixmap:
+    """Generic bird drawing tinted with the palette, for species without a photo."""
+    renderer = QSvgRenderer(str(tokens.BIRD_SILHOUETTE))
+    pixmap = QPixmap(height, height)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    renderer.render(painter)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(pixmap.rect(), QColor(tokens.SILHOUETTE))
+    painter.end()
+    return pixmap
+
+
+def answer_mark(correct: bool, size: int) -> QPixmap:
+    """White ✔ / ✘ drawn as vector strokes: font glyphs are unreliable (Windows swaps
+    the check mark for a coloured emoji). Gives quiz answers a cue beyond colour."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(QColor(tokens.ON_PRIMARY), size / 6)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    s = float(size)
+    if correct:
+        painter.drawPolyline(
+            [QPointF(s * 0.18, s * 0.52), QPointF(s * 0.42, s * 0.76), QPointF(s * 0.84, s * 0.26)]
+        )
+    else:
+        painter.drawLine(QPointF(s * 0.24, s * 0.24), QPointF(s * 0.76, s * 0.76))
+        painter.drawLine(QPointF(s * 0.76, s * 0.24), QPointF(s * 0.24, s * 0.76))
+    painter.end()
+    return pixmap
+
+
+def bird_picture(media: MediaStore, relative: str | None, height: int, alt_text: str) -> QLabel:
+    """Species photo scaled to ``height``, or the bird silhouette when there is none."""
+    label = QLabel()
+    label.setProperty("role", "photo")
+    label.setFixedHeight(height)
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    path = media.resolve(relative)
+    if path is None:
+        label.setPixmap(silhouette_pixmap(round(height * 0.8)))
+        label.setAccessibleName(alt_text)
+    else:
+        label.setPixmap(
+            QPixmap(str(path)).scaledToHeight(height, Qt.TransformationMode.SmoothTransformation)
+        )
+    return label
+
+
+def catalog_numbers(cards: list[SpeciesCard]) -> dict[str, int]:
+    """Guide entry numbers (N.º 001...) follow the catalog order."""
+    return {card.key: number for number, card in enumerate(cards, start=1)}
 
 
 def format_size(card: SpeciesCard) -> tuple[str, str] | None:

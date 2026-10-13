@@ -22,10 +22,12 @@ from PySide6.QtWidgets import (
 )
 
 from observatorio.config import SUPPORTED_LANGUAGES
+from observatorio.ui.console.quiz_view import QuizView
 from observatorio.ui.console.views import (
     CatalogView,
     ConsoleContext,
     HomeView,
+    ScrollView,
     SightingsView,
     SpeciesView,
 )
@@ -34,8 +36,8 @@ from observatorio.ui.widgets.touch_button import TouchButton
 
 log = logging.getLogger(__name__)
 
-HOME, CATALOG, SPECIES, SIGHTINGS = "home", "catalog", "species", "sightings"
-NAV_TABS = (HOME, CATALOG, SIGHTINGS)
+HOME, CATALOG, SPECIES, SIGHTINGS, QUIZ = "home", "catalog", "species", "sightings", "quiz"
+NAV_TABS = (HOME, CATALOG, SIGHTINGS, QUIZ)
 
 
 class ConsolePanel(QWidget):
@@ -51,11 +53,13 @@ class ConsolePanel(QWidget):
         self.catalog = CatalogView(ctx)
         self.species = SpeciesView(ctx)
         self.sightings = SightingsView(ctx)
-        self._views: dict[str, HomeView | CatalogView | SpeciesView | SightingsView] = {
+        self.quiz = QuizView(ctx)
+        self._views: dict[str, ScrollView] = {
             HOME: self.home,
             CATALOG: self.catalog,
             SPECIES: self.species,
             SIGHTINGS: self.sightings,
+            QUIZ: self.quiz,
         }
         self._stack = QStackedWidget()
         for view in self._views.values():
@@ -77,8 +81,10 @@ class ConsolePanel(QWidget):
         self.catalog.species_requested.connect(self.open_species)
         self.sightings.species_requested.connect(self.open_species)
         self.species.back_requested.connect(self.back)
+        self.quiz.navigate.connect(self.navigate)
         ctx.state.language_changed.connect(self._retranslate)
         ctx.species.content_changed.connect(self._refresh_current)
+        ctx.quiz.content_changed.connect(self._refresh_current)
 
         self._retranslate()
         self._nav_buttons[HOME].setChecked(True)
@@ -154,6 +160,8 @@ class ConsolePanel(QWidget):
         self.ctx.audio.stop()
         if name != SPECIES:
             self._back_target = name
+        if name == QUIZ and self.quiz.game is not None and self.quiz.game.finished:
+            self.quiz.reset()  # a finished game shows the intro again; one in progress is kept
         self.current = name
         view = self._views[name]
         view.refresh()
@@ -171,6 +179,7 @@ class ConsolePanel(QWidget):
         """Inactivity timeout: ready for the next visitor."""
         log.info("Console reset after inactivity")
         self.ctx.audio.stop()
+        self.quiz.reset()
         self.ctx.state.reset()
         self.navigate(HOME)
 

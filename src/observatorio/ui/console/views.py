@@ -1,4 +1,4 @@
-"""Console views: Home, Catalog, Species card and Today's sightings.
+"""Console views: Home, Bird guide, Species card and Today's sightings.
 
 Each view rebuilds its content in ``refresh()`` (called when shown, on language change
 and on content changes). Rebuilding a handful of widgets takes a few milliseconds,
@@ -11,16 +11,17 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
-from observatorio.data.repositories import SpeciesRepository
+from observatorio.data.repositories import QuizRepository, SpeciesRepository
 from observatorio.services.audio import AudioService
 from observatorio.services.media_store import MediaStore
 from observatorio.ui.console.common import (
+    bird_picture,
+    catalog_numbers,
     clear_layout,
     format_size,
     make_label,
@@ -28,6 +29,7 @@ from observatorio.ui.console.common import (
     species_button,
 )
 from observatorio.ui.theme import tokens
+from observatorio.ui.widgets.content_button import ContentButton
 from observatorio.ui.widgets.touch_button import TouchButton
 from observatorio.vision.sightings import Sighting
 
@@ -40,6 +42,8 @@ class ConsoleContext:
     audio: AudioService
     now_on_screen: NowOnScreen
     sightings_today: Callable[[], list[Sighting]]
+    quiz: QuizRepository
+    questions_per_game: int
 
     def t(self, key: str, /, **params: object) -> str:
         return self.state.i18n.t(key, **params)
@@ -53,7 +57,7 @@ def _page() -> tuple[QWidget, QVBoxLayout]:
     return page, layout
 
 
-class _ScrollView(QWidget):
+class ScrollView(QWidget):
     """A view whose content scrolls; subclasses fill ``self.body`` in ``refresh()``."""
 
     def __init__(self, ctx: ConsoleContext) -> None:
@@ -62,13 +66,17 @@ class _ScrollView(QWidget):
         content, self.body = _page()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(make_scroll(content))
+        self.scroll_area = make_scroll(content)
+        outer.addWidget(self.scroll_area)
 
     def refresh(self) -> None:
         raise NotImplementedError
 
+    def scroll_to_top(self) -> None:
+        self.scroll_area.verticalScrollBar().setValue(0)
 
-class HomeView(_ScrollView):
+
+class HomeView(ScrollView):
     species_requested = Signal(str)
     navigate = Signal(str)
 
@@ -111,21 +119,40 @@ class HomeView(_ScrollView):
         body.addStretch()
 
 
-class CatalogView(_ScrollView):
+class CatalogView(ScrollView):
+    """Bird guide in the style of a field encyclopedia ("Pokédex" look suggested by the
+    teacher): numbered entry cards in a grid. Every species is always fully visible."""
+
     species_requested = Signal(str)
 
     def refresh(self) -> None:
         ctx, body = self.ctx, self.body
         clear_layout(body)
-        body.addWidget(make_label(ctx.t("catalog.title"), "title"))
-        for card in ctx.species.list_cards(ctx.state.language):
-            button = species_button(card, ctx.media)
-            button.clicked.connect(lambda _=False, key=card.key: self.species_requested.emit(key))
-            body.addWidget(button)
+        cards = ctx.species.list_cards(ctx.state.language)
+        body.addWidget(make_label(ctx.t("guide.title"), "title"))
+        body.addWidget(make_label(ctx.t("guide.count", n=len(cards)), "muted"))
+
+        grid = QGridLayout()
+        grid.setSpacing(tokens.SPACING_PX)
+        for number, card in enumerate(cards, start=1):
+            entry = ContentButton("entry")
+            entry.setObjectName(f"species:{card.key}")
+            entry.add_label(ctx.t("guide.number", n=number), "entryNumber")
+            entry.add_widget(
+                bird_picture(ctx.media, card.photo_path, tokens.ENTRY_PHOTO_PX, card.common_name)
+            )
+            entry.add_label(card.common_name, "entryName")
+            entry.add_label(card.scientific_name, "entryScientific")
+            entry.clicked.connect(lambda _=False, key=card.key: self.species_requested.emit(key))
+            row, column = divmod(number - 1, tokens.GUIDE_COLUMNS)
+            grid.addWidget(entry, row, column)
+        for column in range(tokens.GUIDE_COLUMNS):
+            grid.setColumnStretch(column, 1)  # equal columns even with an odd last row
+        body.addLayout(grid)
         body.addStretch()
 
 
-class SpeciesView(_ScrollView):
+class SpeciesView(ScrollView):
     back_requested = Signal()
 
     def __init__(self, ctx: ConsoleContext) -> None:
@@ -152,7 +179,14 @@ class SpeciesView(_ScrollView):
             body.addStretch()
             return
 
-        body.addWidget(self._photo(card.photo_path))
+        body.addWidget(
+            bird_picture(
+                ctx.media, card.photo_path, tokens.PHOTO_HEIGHT_PX, ctx.t("species.no_photo")
+            )
+        )
+        number = catalog_numbers(ctx.species.list_cards(ctx.state.language)).get(card.key)
+        if number is not None:  # the generic "wetland bird" card has no guide number
+            body.addWidget(make_label(ctx.t("guide.number", n=number), "entryNumber"))
         body.addWidget(make_label(card.common_name, "title"))
         body.addWidget(make_label(card.scientific_name, "scientific"))
 
@@ -183,23 +217,6 @@ class SpeciesView(_ScrollView):
             body.addWidget(make_label(text, "body"))
         body.addStretch()
 
-    def _photo(self, relative: str | None) -> QLabel:
-        path = self.ctx.media.resolve(relative)
-        label = QLabel()
-        label.setFixedHeight(tokens.PHOTO_HEIGHT_PX)
-        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        if path is None:
-            label.setText(self.ctx.t("species.no_photo"))
-            label.setProperty("role", "placeholder")
-            return label
-        pixmap = QPixmap(str(path))
-        label.setPixmap(
-            pixmap.scaledToHeight(
-                tokens.PHOTO_HEIGHT_PX, Qt.TransformationMode.SmoothTransformation
-            )
-        )
-        return label
-
     def _toggle_song(self, path: Path) -> None:
         audio = self.ctx.audio
         if audio.is_playing:
@@ -218,7 +235,7 @@ class SpeciesView(_ScrollView):
             self._play.setText(self.ctx.t("species.play"))
 
 
-class SightingsView(_ScrollView):
+class SightingsView(ScrollView):
     species_requested = Signal(str)
 
     def refresh(self) -> None:

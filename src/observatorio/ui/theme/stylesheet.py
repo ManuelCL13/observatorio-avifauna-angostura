@@ -144,4 +144,44 @@ def build_stylesheet() -> str:
     color: {t.DISABLED_TEXT};
     border: none;
 }}
+
+{s} QPushButton[variant="choice"], {s} QPushButton[variant="entry"] {{
+    background: {t.SURFACE};
+    border: {t.OUTLINE_PX}px solid {t.OUTLINE};
+    text-align: left;
+}}
+{s} QPushButton[variant="choice"]:pressed, {s} QPushButton[variant="entry"]:pressed {{
+    background: {t.SURFACE_ALT};
+}}
+{s} QPushButton[variant="choice"][state="correct"] {{
+    background: {t.SUCCESS};
+    border-color: {t.SUCCESS};
+}}
+{s} QPushButton[variant="choice"][state="wrong"] {{
+    background: {t.ERROR};
+    border-color: {t.ERROR};
+}}
+{s} QPushButton[state="correct"] QLabel, {s} QPushButton[state="wrong"] QLabel {{
+    color: {t.ON_PRIMARY};
+}}
+{s} QLabel[role="choice"] {{ font-weight: {t.WEIGHT_BUTTON}; }}
+{s} QLabel[role="entryNumber"] {{
+    font-size: {t.FONT_SMALL_PX}px;
+    font-weight: {t.WEIGHT_HEADING};
+    color: {t.PRIMARY};
+}}
+{s} QLabel[role="entryName"] {{ font-weight: {t.WEIGHT_HEADING}; }}
+{s} QLabel[role="entryScientific"] {{
+    font-size: {t.FONT_SMALL_PX}px;
+    font-style: italic;
+    color: {t.TEXT_MUTED};
+}}
+{s} QLabel[role="photo"] {{
+    background: {t.SURFACE_ALT};
+    border-radius: {t.RADIUS_PX // 2}px;
+}}
+{s} QLabel[role="correct"] {{ font-size: {t.FONT_HEADING_PX}px; font-weight: {t.WEIGHT_TITLE};
+    color: {t.SUCCESS}; }}
+{s} QLabel[role="wrong"] {{ font-size: {t.FONT_HEADING_PX}px; font-weight: {t.WEIGHT_TITLE};
+    color: {t.ERROR}; }}
 """

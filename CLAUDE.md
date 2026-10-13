@@ -48,6 +48,10 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - QSS generado en `ui/theme/stylesheet.py`: **toda regla debe ir con prefijo `#console`** (en Qt un selector de ID le gana a cualquier selector de atributo; sin prefijo, el texto de los botones sale oscuro sobre fondo oscuro). Estilos por propiedades dinámicas: `role` en QLabel, `variant` en botones.
 - Consola (`ui/console/`): `ConsolePanel` (encabezado con idioma + vistas + barra inferior) y vistas que se reconstruyen en `refresh()`. Al limpiar, usar `common.clear_layout` (oculta al instante y limpia diseños anidados; `deleteLater` solo deja contenido viejo superpuesto). Servicios entran por `ConsoleContext`.
 - Idioma: `core/state.AppState.set_language` → `language_changed` (vistas y etiquetas del video se re-traducen). La inactividad restaura el idioma por defecto.
+- Textos largos dentro de botones: usar `widgets/content_button.ContentButton` (etiquetas que saltan de línea + altura según ancho); `TouchButton` nunca salta de línea y ensancharía la consola.
+- Íconos simples (✔/✘, silueta de ave): dibujarlos (`common.answer_mark`, SVG teñido), no usar glifos Unicode: Windows cambia ✔ por un emoji de color.
+- Guía de aves = estilo "Pokédex" (decisión del usuario): cuadrícula numerada, **todas las aves siempre visibles**, sin "tipos". No usar la palabra "Pokédex" en la UI (marca registrada).
+- Quiz (`ui/console/quiz_view.py` + `core/quiz_game.py`): la partida guarda claves y el orden de las alternativas; los textos se piden en el idioma actual en cada render (cambiar de idioma no reinicia). `QuizRepository.items(keys, lang)` no mezcla; mezcla la partida.
 - "En pantalla ahora": `core/now_on_screen.NowOnScreen` (mantiene la especie `ui.now_on_screen_hold_s` tras salir del cuadro; solo avisa si cambia el conjunto).
 - Respuesta táctil ≤ 300 ms: nada pesado en handlers de clic.
 - Al cambiar de vista: `AudioService.stop()`.
@@ -73,7 +77,6 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Cada fase cierra con sus criterios de aceptación de `docs/PLAN_IMPLEMENTACION.md`.
 
 ## Pendientes conocidos
-- **Guía de aves tipo Pokédex** (sugerencia del docente, a implementar junto al quiz): ver `docs/PLAN_IMPLEMENTACION.md` §"Guía tipo Pokédex" (entradas numeradas, siluetas de aves no avistadas, contador de descubiertas, preguntas abiertas).
 - Licencia Ultralytics AGPL-3.0: revisar con Colbún antes del despliegue.
 - Modelo actual = COCO genérico ("bird"); el fine-tuning de especies locales es la Fase 9. Medido en `test_video.mp4`: garzas y taguas en la orilla ≥ 80 %, pero taguas lejanas nadando solo ~22 % (no se muestran). `yolo11s` detecta algo más que `yolov8n` a ~2× costo.
 - Tests Qt con texto en modo `offscreen`: sin `QT_QPA_FONTDIR=C:\Windows\Fonts` el texto sale como cuadritos en capturas (solo afecta capturas de prueba).

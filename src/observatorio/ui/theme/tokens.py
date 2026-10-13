@@ -37,6 +37,12 @@ LOGO_MIN_WIDTH_PX = 56
 LOGO_CLEAR_SPACE_RATIO = 0.64
 FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
 
+# Quiz mascot (official 3D render, background removed) and photo placeholder.
+QUIBAR_IMAGE = PROJECT_ROOT / "assets" / "quibar" / "quibar.png"
+QUIBAR_HEIGHT_PX = 220
+QUIBAR_SMALL_HEIGHT_PX = 120
+BIRD_SILHOUETTE = PROJECT_ROOT / "assets" / "ui" / "bird_silhouette.svg"
+
 # --- Video surface (wall display) --------------------------------------------------------
 
 VIDEO_BACKGROUND = QColor(0, 0, 0)
@@ -82,6 +88,11 @@ STATUS_COLORS: dict[str, str] = {
 }
 ON_STATUS = "#FFFFFF"
 
+# Quiz feedback (white text; never colour alone: answers also get ✓ / ✗ marks).
+SUCCESS = "#1E6B34"
+ERROR = "#B3261E"
+SILHOUETTE = "#9AA4AB"  # placeholder bird drawing on SURFACE_ALT (decorative)
+
 TEXT_PAIRS: list[tuple[str, str]] = [
     (TEXT, BACKGROUND),
     (TEXT, SURFACE),
@@ -94,6 +105,11 @@ TEXT_PAIRS: list[tuple[str, str]] = [
     (PRIMARY, SURFACE),  # selected nav tab / secondary button text
     (PRIMARY, SURFACE_ALT),
     (DISABLED_TEXT, DISABLED_BACKGROUND),
+    (ON_PRIMARY, SUCCESS),
+    (ON_PRIMARY, ERROR),
+    (PRIMARY, BACKGROUND),  # catalog entry numbers
+    (SUCCESS, BACKGROUND),  # "¡Correcto!" feedback heading
+    (ERROR, BACKGROUND),  # "¡Casi!" feedback heading
     *((ON_STATUS, color) for color in STATUS_COLORS.values()),
 ]
 NON_TEXT_PAIRS: list[tuple[str, str]] = [
@@ -124,6 +140,8 @@ BUTTON_HEIGHT_PX = 64  # comfortable for children and wheelchair users
 NAV_HEIGHT_PX = 80
 CARD_HEIGHT_PX = 96
 PHOTO_HEIGHT_PX = 240
+ENTRY_PHOTO_PX = 120  # bird-guide grid cards
+GUIDE_COLUMNS = 2
 OUTLINE_PX = 2  # border width of secondary/card buttons
 RADIUS_PX = 12
 SPACING_PX = 16

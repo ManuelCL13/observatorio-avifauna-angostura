@@ -33,6 +33,9 @@ inactivity_s = 60
 now_on_screen_hold_s = 4.0                # segundos que un ave sigue en "En pantalla ahora" tras salir del cuadro
 touch_screen_name = ""                 # nombre de la pantalla táctil (ver log de arranque)
 
+[quiz]
+questions_per_game = 5                 # preguntas por partida del Quiz de Quíbar
+
 [kiosk]
 enabled = true
 

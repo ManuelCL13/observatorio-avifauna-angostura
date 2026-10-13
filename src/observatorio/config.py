@@ -79,6 +79,10 @@ class UiSettings(_Section):
     now_on_screen_hold_s: float = Field(default=4.0, ge=0)
 
 
+class QuizSettings(_Section):
+    questions_per_game: int = Field(default=5, ge=1)
+
+
 class KioskSettings(_Section):
     enabled: bool = False
 
@@ -105,6 +109,7 @@ class Settings(BaseSettings):
     vision: VisionSettings = VisionSettings()
     sightings: SightingsSettings = SightingsSettings()
     ui: UiSettings = UiSettings()
+    quiz: QuizSettings = QuizSettings()
     kiosk: KioskSettings = KioskSettings()
     data: DataSettings = DataSettings()
     logging: LoggingSettings = LoggingSettings()

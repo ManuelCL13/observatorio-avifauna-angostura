@@ -17,7 +17,14 @@ from observatorio.data.repositories import QuizRepository, SpeciesRepository
 from observatorio.data.seed import load_seed, seed_if_empty
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
-from observatorio.ui.console.console_panel import CATALOG, HOME, SIGHTINGS, SPECIES, ConsolePanel
+from observatorio.ui.console.console_panel import (
+    CATALOG,
+    HOME,
+    QUIZ,
+    SIGHTINGS,
+    SPECIES,
+    ConsolePanel,
+)
 from observatorio.ui.console.views import ConsoleContext
 from observatorio.ui.theme import tokens
 from observatorio.ui.theme.fonts import load_brand_fonts
@@ -27,6 +34,7 @@ from observatorio.vision.detector import Detection, DetectionResult
 from observatorio.vision.sightings import Sighting
 
 TOUCH_BUDGET_S = 0.3  # RNF-02
+QUESTIONS_PER_GAME = 3
 
 
 class FakeAudio(QObject):
@@ -63,7 +71,11 @@ def sightings() -> list[Sighting]:
 
 @pytest.fixture
 def panel(
-    qtbot: QtBot, species: SpeciesRepository, tmp_path: Path, sightings: list[Sighting]
+    qtbot: QtBot,
+    species: SpeciesRepository,
+    db: Database,
+    tmp_path: Path,
+    sightings: list[Sighting],
 ) -> Iterator[ConsolePanel]:
     app = QApplication.instance()
     assert isinstance(app, QApplication)
@@ -76,6 +88,8 @@ def panel(
         audio=FakeAudio(),  # type: ignore[arg-type]
         now_on_screen=NowOnScreen(hold_s=60),
         sightings_today=lambda: sightings,
+        quiz=QuizRepository(db),
+        questions_per_game=QUESTIONS_PER_GAME,
     )
     console = ConsolePanel(ctx)
     qtbot.addWidget(console)
@@ -102,10 +116,17 @@ def texts(panel: ConsolePanel) -> list[str]:
     return [w.text() for w in widgets if w.isVisible()]
 
 
+def visible_button(panel: ConsolePanel, object_name: str) -> QPushButton:
+    """The visible button with that name (replaced widgets may linger, hidden, until
+    their deferred deletion)."""
+    QApplication.processEvents()
+    matches = [b for b in panel.findChildren(QPushButton, object_name) if b.isVisible()]
+    assert len(matches) == 1, (object_name, len(matches))
+    return matches[0]
+
+
 def click(qtbot: QtBot, panel: ConsolePanel, object_name: str) -> None:
-    button = panel.findChild(QPushButton, object_name)
-    assert button is not None, object_name
-    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    qtbot.mouseClick(visible_button(panel, object_name), Qt.MouseButton.LeftButton)
 
 
 def test_starts_on_home_in_spanish(panel: ConsolePanel) -> None:
@@ -133,6 +154,7 @@ def test_tapping_a_species_opens_its_card_and_back_returns(
     assert "Egretta thula" in shown
     assert "Preocupación menor" in shown
     assert "Tamaño: 55–66 cm" in shown  # noqa: RUF001 (en dash, as displayed)
+    assert "N.º 005" in shown  # guide entry number
 
     click(qtbot, panel, "back")
     assert panel.current == CATALOG
@@ -279,3 +301,125 @@ def test_header_shows_the_colbun_logo_at_a_legible_size(panel: ConsolePanel) -> 
     assert not pixmap.isNull()
     logical_width = pixmap.width() / pixmap.devicePixelRatio()
     assert logical_width >= tokens.LOGO_MIN_WIDTH_PX
+
+
+# --- Bird guide ------------------------------------------------------------------------
+
+
+def test_guide_shows_numbered_entries_for_every_species(qtbot: QtBot, panel: ConsolePanel) -> None:
+    click(qtbot, panel, "nav:catalog")
+
+    shown = texts(panel)
+    assert "Guía de aves" in shown
+    assert "5 especies del humedal" in shown
+    assert {"N.º 001", "N.º 005"} <= set(shown)
+    assert "Tagua común" in shown  # every species fully visible (no locked entries)
+
+
+# --- Quiz de Quíbar --------------------------------------------------------------------
+
+
+def choice_buttons(panel: ConsolePanel) -> list[QPushButton]:
+    QApplication.processEvents()
+    return sorted(
+        (
+            b
+            for b in panel.findChildren(QPushButton)
+            if b.objectName().startswith("choice:") and b.isVisible()
+        ),
+        key=lambda b: b.objectName(),
+    )
+
+
+def test_quiz_intro_shows_quibar_and_starts(qtbot: QtBot, panel: ConsolePanel) -> None:
+    click(qtbot, panel, "nav:quiz")
+
+    assert "Quiz de Quíbar" in texts(panel)
+    click(qtbot, panel, "quizStart")
+    assert f"Pregunta 1 de {QUESTIONS_PER_GAME}" in texts(panel)
+    assert len(choice_buttons(panel)) >= 2
+
+
+def test_answering_shows_feedback_and_marks_the_right_answer(
+    qtbot: QtBot, panel: ConsolePanel
+) -> None:
+    click(qtbot, panel, "nav:quiz")
+    click(qtbot, panel, "quizStart")
+
+    click(qtbot, panel, "choice:0")
+
+    buttons = choice_buttons(panel)
+    assert all(not b.isEnabled() for b in buttons)  # one answer per question
+    correct = [b for b in buttons if b.property("state") == "correct"]
+    assert len(correct) == 1
+    shown = texts(panel)
+    assert ("¡Correcto!" in shown) != ("¡Casi!" in shown)
+    marks = [m for m in panel.findChildren(QLabel, "markCorrect") if m.isVisible()]
+    assert len(marks) == 1  # drawn ✔ icon on the right answer: not colour alone (WCAG 1.4.1)
+
+
+def test_full_game_ends_with_score_and_replay(qtbot: QtBot, panel: ConsolePanel) -> None:
+    click(qtbot, panel, "nav:quiz")
+    click(qtbot, panel, "quizStart")
+    for _ in range(QUESTIONS_PER_GAME):
+        click(qtbot, panel, "choice:0")
+        click(qtbot, panel, "quizNext")
+
+    shown = texts(panel)
+    assert "¡Terminaste!" in shown
+    game = panel.quiz.game
+    assert game is not None
+    assert f"Acertaste {game.score} de {QUESTIONS_PER_GAME}" in shown
+
+    click(qtbot, panel, "quizAgain")
+    assert f"Pregunta 1 de {QUESTIONS_PER_GAME}" in texts(panel)
+
+
+def test_language_switch_mid_game_keeps_progress(qtbot: QtBot, panel: ConsolePanel) -> None:
+    click(qtbot, panel, "nav:quiz")
+    click(qtbot, panel, "quizStart")
+    click(qtbot, panel, "choice:0")
+    click(qtbot, panel, "quizNext")
+    before = [b.property("state") for b in choice_buttons(panel)]
+
+    click(qtbot, panel, "lang:en")
+
+    assert f"Question 2 of {QUESTIONS_PER_GAME}" in texts(panel)
+    assert [b.property("state") for b in choice_buttons(panel)] == before
+
+
+def test_game_in_progress_survives_tab_changes_but_not_inactivity(
+    qtbot: QtBot, panel: ConsolePanel
+) -> None:
+    click(qtbot, panel, "nav:quiz")
+    click(qtbot, panel, "quizStart")
+    click(qtbot, panel, "choice:0")
+    click(qtbot, panel, "quizNext")
+
+    click(qtbot, panel, "nav:catalog")
+    click(qtbot, panel, "nav:quiz")
+    assert f"Pregunta 2 de {QUESTIONS_PER_GAME}" in texts(panel)
+
+    panel.reset()
+    click(qtbot, panel, "nav:quiz")
+    assert "Quiz de Quíbar" in texts(panel)
+
+
+def test_quiz_fits_small_screens(panel: ConsolePanel) -> None:
+    host = QWidget()
+    layout = QHBoxLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(QWidget(), 7)
+    layout.addWidget(panel, 3)
+    host.resize(1280, 720)
+    host.show()
+    panel.navigate(QUIZ)
+    panel.quiz.start()
+    QApplication.processEvents()
+
+    # Long answers wrap instead of widening the console beyond the 70/30 split.
+    assert panel.minimumSizeHint().width() <= 1280 * 0.4
+    for button in choice_buttons(panel):
+        assert button.width() <= panel.width()
+        assert button.height() >= tokens.TOUCH_MIN_PX
+    panel.setParent(None)
