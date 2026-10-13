@@ -1,5 +1,5 @@
 {
-  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = las 5 más comunes según el guía del parque (entrevista); pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos y cantos en seed/media/ con licencias libres (créditos en seed/media/CREDITS.md). model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
+  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = las aves más comunes según el guía del parque (entrevista), con el queltehue en lugar del pato rana; pato rana de pico delgado (sin canto libre), pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos y cantos en seed/media/ con licencias libres (créditos en seed/media/CREDITS.md). model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
   "species": [
     {
       "key": "ave",
@@ -50,26 +50,28 @@
       "audio_credit": "Franco Arenas (iNaturalist) · CC BY 4.0"
     },
     {
-      "key": "pato_rana_pico_delgado",
-      "scientific_name": "Oxyura vittata",
-      "size_cm_min": 36,
-      "size_cm_max": 46,
+      "key": "queltehue",
+      "scientific_name": "Vanellus chilensis",
+      "size_cm_min": 32,
+      "size_cm_max": 38,
       "conservation_status": "LC",
       "sort_order": 20,
-      "photo_path": "photos/pato_rana_pico_delgado.jpg",
-      "photo_credit": "Mariano Cosentino (Wikimedia Commons) · CC BY 4.0",
+      "photo_path": "photos/queltehue.jpg",
+      "audio_path": "audio/queltehue.mp3",
+      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Nicolas Olejnik (iNaturalist) · CC BY 4.0",
       "texts": {
         "es": {
-          "common_name": "Pato rana de pico delgado",
-          "habitat": "Lagunas y embalses de agua dulce con totorales y vegetación densa en las orillas.",
-          "diet": "Larvas de insectos, pequeños crustáceos, semillas y plantas acuáticas, que busca buceando.",
-          "description": "Pato buceador de cola rígida, que a menudo lleva levantada. En época de reproducción el macho tiene el cuerpo castaño rojizo, la cabeza negra y el pico celeste; la hembra es café, con una franja clara en la mejilla. Sus patas están muy atrás del cuerpo: es un gran buceador, pero camina con torpeza en tierra."
+          "common_name": "Queltehue",
+          "habitat": "Praderas, orillas de lagos, embalses y ríos, campos de cultivo y hasta parques y canchas de las ciudades.",
+          "diet": "Insectos, lombrices, larvas y otros pequeños invertebrados que busca caminando por el pasto o la orilla.",
+          "description": "Ave de patas largas y rojizas, con un fino copete en la nuca, pecho negro y alas con brillos verdes y morados. En cada ala tiene un espolón rojo. Es famosa por su grito fuerte, «teru-teru», con el que avisa a todo el humedal cuando alguien se acerca: por eso se le llama el guardián del campo. Defiende su nido con vuelos rasantes."
         },
         "en": {
-          "common_name": "Lake Duck",
-          "habitat": "Freshwater lagoons and reservoirs with reed beds and dense vegetation along the shore.",
-          "diet": "Insect larvae, small crustaceans, seeds and aquatic plants, found by diving.",
-          "description": "A diving duck with a stiff tail, often held upright. In the breeding season the male has a reddish-chestnut body, a black head and a sky-blue bill; the female is brown with a pale stripe on the cheek. Its legs are set far back on the body: a superb diver, but clumsy on land."
+          "common_name": "Southern Lapwing",
+          "habitat": "Grasslands, shores of lakes, reservoirs and rivers, farmland and even city parks and playing fields.",
+          "diet": "Insects, earthworms, larvae and other small invertebrates that it finds walking through grass or along the shore.",
+          "description": "A bird with long reddish legs, a thin crest on the back of the head, a black breast and wings with green and purple sheen. Each wing has a red spur. It is famous for its loud «teru-teru» call, which warns the whole wetland when someone approaches: that is why it is called the guardian of the fields. It defends its nest with low swooping flights."
         }
       }
     },
@@ -150,6 +152,31 @@
           "description": "A large gull with a white head and body, black back and wings, greenish-yellow legs and a yellow bill with a red spot. Chicks peck at that spot to ask their parents for food. Young birds are mottled brown and take about three to four years to reach adult plumage."
         }
       }
+    },
+    {
+      "key": "pato_rana_pico_delgado",
+      "scientific_name": "Oxyura vittata",
+      "size_cm_min": 36,
+      "size_cm_max": 46,
+      "conservation_status": "LC",
+      "sort_order": 55,
+      "photo_path": "photos/pato_rana_pico_delgado.jpg",
+      "photo_credit": "Mariano Cosentino (Wikimedia Commons) · CC BY 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Pato rana de pico delgado",
+          "habitat": "Lagunas y embalses de agua dulce con totorales y vegetación densa en las orillas.",
+          "diet": "Larvas de insectos, pequeños crustáceos, semillas y plantas acuáticas, que busca buceando.",
+          "description": "Pato buceador de cola rígida, que a menudo lleva levantada. En época de reproducción el macho tiene el cuerpo castaño rojizo, la cabeza negra y el pico celeste; la hembra es café, con una franja clara en la mejilla. Sus patas están muy atrás del cuerpo: es un gran buceador, pero camina con torpeza en tierra."
+        },
+        "en": {
+          "common_name": "Lake Duck",
+          "habitat": "Freshwater lagoons and reservoirs with reed beds and dense vegetation along the shore.",
+          "diet": "Insect larvae, small crustaceans, seeds and aquatic plants, found by diving.",
+          "description": "A diving duck with a stiff tail, often held upright. In the breeding season the male has a reddish-chestnut body, a black head and a sky-blue bill; the female is brown with a pale stripe on the cheek. Its legs are set far back on the body: a superb diver, but clumsy on land."
+        }
+      },
+      "active": false
     },
     {
       "key": "pato_maicero",

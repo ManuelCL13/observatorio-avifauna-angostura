@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QResizeEvent
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QLabel, QLayout, QScrollArea, QScroller, QWidget
+from PySide6.QtWidgets import QLabel, QLayout, QScrollArea, QScroller, QSizePolicy, QWidget
 
 from observatorio.data.schemas import SpeciesCard
 from observatorio.services.media_store import MediaStore
@@ -134,6 +134,68 @@ def bird_picture(media: MediaStore, relative: str | None, height: int, alt_text:
             QPixmap(str(path)).scaledToHeight(height, Qt.TransformationMode.SmoothTransformation)
         )
     return label
+
+
+class BirdPhoto(QLabel):
+    """Species photo as wide as its column, in a ``tokens.PHOTO_ASPECT`` frame (cropped
+    to the centre) of at most ``max_height``; the bird silhouette when there is none."""
+
+    def __init__(
+        self, media: MediaStore, relative: str | None, alt_text: str, max_height: int
+    ) -> None:
+        super().__init__()
+        self.setProperty("role", "photo")
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setAccessibleName(alt_text)
+        path = media.resolve(relative)
+        source = QPixmap(str(path)) if path is not None else None
+        self.has_photo = source is not None and not source.isNull()
+        self._source = source if self.has_photo else None
+        self._max_height = max_height
+        self._rendered_for = QSize()
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 (Qt override)
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802 (Qt override)
+        return min(round(width / tokens.PHOTO_ASPECT), self._max_height)
+
+    # The column decides the width; the pixmap must never widen the console.
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return QSize(round(self._max_height * tokens.PHOTO_ASPECT), self._max_height)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return QSize(tokens.TOUCH_MIN_PX, tokens.TOUCH_MIN_PX)
+
+    def frame_size(self) -> QSize:
+        """The photo itself: full width, or centred when the height limit is reached."""
+        height = min(self.height(), self._max_height)
+        return QSize(min(self.width(), round(height * tokens.PHOTO_ASPECT)), height)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        frame = self.frame_size()
+        if frame == self._rendered_for or frame.isEmpty():
+            return
+        self._rendered_for = frame
+        if self._source is None:
+            self.setPixmap(silhouette_pixmap(round(frame.height() * 0.8)))
+            return
+        ratio = self.devicePixelRatioF()
+        target = frame * ratio
+        scaled = self._source.scaled(
+            target,
+            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        left = (scaled.width() - target.width()) // 2
+        top = (scaled.height() - target.height()) // 2
+        cropped = scaled.copy(QRect(left, top, target.width(), target.height()))
+        cropped.setDevicePixelRatio(ratio)
+        self.setPixmap(cropped)
 
 
 def catalog_numbers(cards: list[SpeciesCard]) -> dict[str, int]:

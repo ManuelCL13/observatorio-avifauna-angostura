@@ -21,7 +21,7 @@ from observatorio.data.repositories import QuizRepository, SpeciesRepository
 from observatorio.services.audio import AudioService
 from observatorio.services.media_store import MediaStore
 from observatorio.ui.console.common import (
-    bird_picture,
+    BirdPhoto,
     catalog_numbers,
     clear_layout,
     format_size,
@@ -221,7 +221,9 @@ class CatalogView(ScrollView):
             entry.setObjectName(f"species:{card.key}")
             entry.add_label(ctx.t("guide.number", n=number), "entryNumber")
             entry.add_widget(
-                bird_picture(ctx.media, card.photo_path, tokens.ENTRY_PHOTO_PX, card.common_name)
+                BirdPhoto(
+                    ctx.media, card.photo_path, card.common_name, tokens.ENTRY_PHOTO_MAX_HEIGHT_PX
+                )
             )
             entry.add_label(card.common_name, "entryName")
             entry.add_label(card.scientific_name, "entryScientific")
@@ -261,11 +263,9 @@ class SpeciesView(ScrollView):
             body.addStretch()
             return
 
-        body.addWidget(
-            bird_picture(
-                ctx.media, card.photo_path, tokens.PHOTO_HEIGHT_PX, ctx.t("species.no_photo")
-            )
-        )
+        photo = BirdPhoto(ctx.media, card.photo_path, card.common_name, tokens.PHOTO_MAX_HEIGHT_PX)
+        photo.setObjectName("speciesPhoto")
+        body.addWidget(photo)
         if card.photo_credit and card.photo_path:
             body.addWidget(
                 make_label(ctx.t("species.photo_credit", credit=card.photo_credit), "muted")

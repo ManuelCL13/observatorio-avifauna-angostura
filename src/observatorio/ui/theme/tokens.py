@@ -142,8 +142,11 @@ TOUCH_MIN_PX = 44
 BUTTON_HEIGHT_PX = 64  # comfortable for children and wheelchair users
 NAV_HEIGHT_PX = 80
 CARD_HEIGHT_PX = 96
-PHOTO_HEIGHT_PX = 240
-ENTRY_PHOTO_PX = 120  # bird-guide grid cards
+# Bird photos fill the available width at this aspect ratio (cropped to the centre), up to
+# a maximum height: big on the card, smaller in the bird-guide grid.
+PHOTO_ASPECT = 3 / 2
+PHOTO_MAX_HEIGHT_PX = 420
+ENTRY_PHOTO_MAX_HEIGHT_PX = 220
 # On a wide touch screen the console is a centred column (content + side panel): full-
 # width buttons on a 2560 px monitor would be hard to scan and to reach.
 CONSOLE_MAX_WIDTH_PX = 1440

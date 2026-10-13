@@ -107,38 +107,38 @@
       ]
     },
     {
-      "key": "pato_rana_cola",
+      "key": "queltehue_guardian",
       "sort_order": 35,
       "texts": {
         "es": {
-          "text": "¿Cómo reconoces al macho del pato rana de pico delgado?",
-          "explanation": "En época de reproducción el macho tiene el pico celeste y la cola rígida, que a menudo lleva levantada."
+          "text": "¿Qué hace el queltehue cuando alguien se acerca a su nido?",
+          "explanation": "El queltehue grita «teru-teru» y vuela en picada sobre el intruso para alejarlo. Por eso se le llama el guardián del campo."
         },
         "en": {
-          "text": "How do you recognize a male Lake Duck?",
-          "explanation": "In the breeding season the male has a sky-blue bill and a stiff tail, often held upright."
+          "text": "What does the Southern Lapwing do when someone gets close to its nest?",
+          "explanation": "It shouts «teru-teru» and swoops at the intruder to drive it away. That is why it is called the guardian of the fields."
         }
       },
       "options": [
         {
           "correct": true,
           "texts": {
-            "es": "Por su pico celeste y su cola tiesa levantada",
-            "en": "By its sky-blue bill and its stiff, raised tail"
+            "es": "Grita fuerte y vuela en picada para espantarlo",
+            "en": "It calls loudly and swoops to scare it away"
           }
         },
         {
           "correct": false,
           "texts": {
-            "es": "Por sus plumas completamente blancas",
-            "en": "By its all-white feathers"
+            "es": "Se esconde bajo el agua",
+            "en": "It hides under the water"
           }
         },
         {
           "correct": false,
           "texts": {
-            "es": "Por su cresta roja en la cabeza",
-            "en": "By the red crest on its head"
+            "es": "Se queda dormido",
+            "en": "It falls asleep"
           }
         }
       ]
@@ -323,6 +323,44 @@
           }
         }
       ]
+    },
+    {
+      "key": "pato_rana_cola",
+      "sort_order": 35,
+      "texts": {
+        "es": {
+          "text": "¿Cómo reconoces al macho del pato rana de pico delgado?",
+          "explanation": "En época de reproducción el macho tiene el pico celeste y la cola rígida, que a menudo lleva levantada."
+        },
+        "en": {
+          "text": "How do you recognize a male Lake Duck?",
+          "explanation": "In the breeding season the male has a sky-blue bill and a stiff tail, often held upright."
+        }
+      },
+      "options": [
+        {
+          "correct": true,
+          "texts": {
+            "es": "Por su pico celeste y su cola tiesa levantada",
+            "en": "By its sky-blue bill and its stiff, raised tail"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Por sus plumas completamente blancas",
+            "en": "By its all-white feathers"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Por su cresta roja en la cabeza",
+            "en": "By the red crest on its head"
+          }
+        }
+      ],
+      "active": false
     },
     {
       "key": "maicero_nombre",

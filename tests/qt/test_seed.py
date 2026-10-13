@@ -55,7 +55,7 @@ def test_guide_species_come_with_photo_song_and_credits(db: Database, tmp_path: 
     cards = species.list_cards("es")
     assert [c.key for c in cards] == [
         "tagua",
-        "pato_rana_pico_delgado",
+        "queltehue",
         "pato_jergon_chico",
         "gaviota_franklin",
         "gaviota_dominicana",
@@ -63,10 +63,10 @@ def test_guide_species_come_with_photo_song_and_credits(db: Database, tmp_path: 
     for card in cards:
         assert media.resolve(card.photo_path) is not None, card.key
         assert card.photo_credit, card.key
-        if card.audio_path is not None:
-            assert media.resolve(card.audio_path) is not None, card.key
-            assert card.audio_credit, card.key
-    assert species.get_card("garza_grande", "es") is None  # off the guide, can be reactivated
+        assert media.resolve(card.audio_path) is not None, card.key  # every one has a song
+        assert card.audio_credit, card.key
+    for key in ("pato_rana_pico_delgado", "garza_grande"):  # off the guide, can be reactivated
+        assert species.get_card(key, "es") is None
 
 
 def test_every_seed_media_file_is_bundled_and_credited() -> None:

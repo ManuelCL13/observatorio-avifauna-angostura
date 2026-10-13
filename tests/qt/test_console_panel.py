@@ -17,6 +17,7 @@ from observatorio.data.repositories import QuizRepository, SpeciesRepository
 from observatorio.data.seed import install_media, load_seed, seed_if_empty
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
+from observatorio.ui.console.common import BirdPhoto
 from observatorio.ui.console.console_panel import (
     CATALOG,
     HOME,
@@ -105,6 +106,13 @@ def visible_button(panel: ConsolePanel, object_name: str) -> QPushButton:
     return matches[0]
 
 
+def visible_widget(panel: ConsolePanel, kind: Any, object_name: str) -> Any:
+    QApplication.processEvents()
+    matches = [w for w in panel.findChildren(kind, object_name) if w.isVisible()]
+    assert len(matches) == 1, (object_name, len(matches))
+    return matches[0]
+
+
 def visible_buttons(panel: ConsolePanel, object_name: str) -> list[QPushButton]:
     QApplication.processEvents()
     return [b for b in panel.findChildren(QPushButton, object_name) if b.isVisible()]
@@ -155,6 +163,24 @@ def test_card_credits_the_photo_and_song_authors(
     assert "Foto: Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0" in shown
     assert "Canto: Franco Arenas (iNaturalist) · CC BY 4.0" in shown
     assert visible_button(panel, "playSong").isEnabled()
+
+
+def test_bird_photos_fill_the_column_width(
+    qtbot: QtBot, panel: ConsolePanel, species: SpeciesRepository
+) -> None:
+    install_media(load_seed().species, panel.ctx.media)
+    panel.open_species("gaviota_dominicana")
+    QApplication.processEvents()
+
+    photo = visible_widget(panel, BirdPhoto, "speciesPhoto")
+    back = visible_button(panel, "back")
+    frame = photo.frame_size()
+    assert photo.has_photo
+    assert abs(photo.width() - back.width()) <= 2  # as wide as the rest of the card
+    expected_height = min(round(photo.width() / tokens.PHOTO_ASPECT), tokens.PHOTO_MAX_HEIGHT_PX)
+    assert abs(frame.height() - expected_height) <= 1
+    pixmap = photo.pixmap()
+    assert abs(pixmap.width() / pixmap.devicePixelRatio() - frame.width()) <= 1
 
 
 def test_language_switch_retranslates_everything(qtbot: QtBot, panel: ConsolePanel) -> None:
