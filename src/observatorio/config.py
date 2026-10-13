@@ -90,7 +90,14 @@ class AdminSettings(_Section):
 
 
 class KioskSettings(_Section):
+    # Full screen, windows that cannot be closed and a keyboard hook that swallows
+    # Win, Alt+Tab, Alt+F4, Ctrl+Esc... Exit = admin panel. Off on development PCs.
     enabled: bool = False
+    # Supervisor (python -m observatorio.launcher): relaunch delay after an unexpected
+    # exit, doubled on each quick crash up to the max; a run this long resets it.
+    restart_delay_s: float = Field(default=2.0, gt=0)
+    restart_max_delay_s: float = Field(default=60.0, gt=0)
+    stable_run_s: float = Field(default=60.0, gt=0)
 
 
 class DataSettings(_Section):

@@ -11,6 +11,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Migraciones: `uv run alembic revision --autogenerate -m "msg"` (la app aplica `upgrade head` sola al iniciar; el test `test_migrations_match_the_models` falla si un modelo cambió sin migración)
 - Semillas (`seed/*.json`): se cargan solas solo en tablas vacías; reimportar a propósito: `uv run python -m observatorio.data.seed --force`
 - Crear admin: `uv run python scripts/create_admin.py`
+- Arranque automático (usuario actual, HKCU Run → supervisor): `uv run python scripts/autostart.py install | uninstall | status | start`. Supervisor a mano: `uv run python -m observatorio.launcher` (reabre la app si termina con código ≠ 0; con 0 se detiene)
 - Shell: PowerShell (Windows). No usar `&&`; encadenar con `;`.
 - Repositorio: GitHub **privado** `ManuelCL13/observatorio-avifauna-angostura` (remote `origin`, rama `main`). Hacer `git push` al cerrar cada fase. Nunca versionar `config.toml`, `data/`, modelos ni videos (ya están en `.gitignore`).
 

@@ -42,7 +42,10 @@ lockout_min = 5.0                      # minutos de bloqueo
 min_password_length = 8
 
 [kiosk]
-enabled = true
+enabled = true                         # pantalla completa sin salida y teclas bloqueadas (salir: panel admin)
+restart_delay_s = 2.0                 # supervisor: espera antes de reabrir la app si se cerró sola
+restart_max_delay_s = 60.0            # se duplica en cada cierre seguido, hasta este tope
+stable_run_s = 60.0                   # una ejecución así de larga vuelve la espera al mínimo
 
 [data]
 db_path = "data/observatorio.db"

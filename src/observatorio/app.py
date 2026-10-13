@@ -6,6 +6,7 @@ import logging
 import platform
 import sys
 
+from PySide6.QtCore import QLockFile
 from PySide6.QtWidgets import QApplication
 
 from observatorio import __version__
@@ -42,6 +43,8 @@ from observatorio.vision.pipeline import VisionPipeline
 
 log = logging.getLogger(__name__)
 
+INSTANCE_LOCK_NAME = "observatorio.lock"
+
 
 def main(argv: list[str] | None = None) -> int:
     settings = load_settings()
@@ -62,6 +65,12 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     app = QApplication(argv if argv is not None else sys.argv)
+    # One kiosk at a time (autostart + a manual launch would fight over camera and screens).
+    # Qt detects the lock of a killed process as stale, so a relaunch is never blocked.
+    instance_lock = QLockFile(str(settings.logging.dir / INSTANCE_LOCK_NAME))
+    if not instance_lock.tryLock(0):
+        log.warning("The app is already running; exiting")
+        return 0  # on purpose: the supervisor must not relaunch it
     state = AppState(I18n(settings.ui.language), settings.ui.language)
     app.setApplicationName(state.i18n.t("app.title"))
     load_brand_fonts()  # before the stylesheet, which names the brand font

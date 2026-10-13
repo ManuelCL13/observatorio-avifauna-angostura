@@ -51,14 +51,15 @@ def setup_logging(settings: LoggingSettings) -> None:
         encoding="utf-8",
     )
     file_handler.setFormatter(formatter)
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
 
     root = logging.getLogger()
     root.handlers.clear()
     root.setLevel(settings.level)
     root.addHandler(file_handler)
-    root.addHandler(console_handler)
+    if sys.stderr is not None:  # None under pythonw (autostart): file only
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(formatter)
+        root.addHandler(console_handler)
 
     sys.excepthook = _log_uncaught
     qInstallMessageHandler(_qt_message_handler)
