@@ -108,6 +108,8 @@ class DataSettings(_Section):
 class LoggingSettings(_Section):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     dir: ProjectPath = Path("logs")
+    # Memory, threads and FPS logged this often (leak detection, scripts/soak_test.py).
+    health_interval_s: float = Field(default=60.0, ge=1)
 
 
 class Settings(BaseSettings):

@@ -146,12 +146,19 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - Teclado en pantalla propio (ñ, tildes, ¿¡, página de símbolos), teclas de 56 px. En modo de una pantalla el panel usa toda la ventana.
 - Los cambios se ven al instante en la consola (verificado por test). La inactividad cierra la sesión. 278 tests. ⏳ Pendiente: probar con la pantalla táctil física y con un pendrive real.
 
-## Fase 8 — Kiosco y operación (RF-01, RNF-03)
+## Fase 8 — Kiosco y operación (RF-01, RNF-03) ✅
 **Tareas:** flags de ventana en pantalla completa, `keyboard_hook.py` (`WH_KEYBOARD_LL`), `autostart.py` (HKCU Run), `launcher/supervisor.py` y `scripts/soak_test.py` (registro de RSS, FPS y número de hilos).
 **Criterios de aceptación**
 - Con `kiosk.enabled=true` no se puede salir con Alt+Tab, Alt+F4, Win ni Ctrl+Esc.
 - La app arranca sola al iniciar sesión y se relanza si se mata el proceso.
 - 8 h continuas con RSS estable (crecimiento < 5 %).
+
+**Resultado**
+- ✅ Supervisor (`python -m observatorio.launcher`): reabre la app en 2 s si se cierra sola o se mata desde el Administrador de tareas (espera que se duplica en cierres seguidos, tope 60 s); una salida con código 0 lo detiene. Probado matando cada uno de los dos procesos `python.exe` de la app. Una sola copia del supervisor y de la app a la vez.
+- ✅ Arranque automático: `scripts/autostart.py install | uninstall | status | start` (HKCU Run + `pythonw`, sin consola ni permisos de admin). ⏳ Pendiente: que el usuario lo pruebe cerrando y abriendo sesión.
+- ✅ Con `kiosk.enabled = true`: ventanas a pantalla completa, siempre encima, que ignoran Alt+F4 y la X; hook de teclado en su propio hilo (Win, Alt+Tab/Esc/F4/Espacio, Ctrl+Esc y Ctrl+Mayús+Esc). Probado: la tecla Windows simulada queda bloqueada y la app sigue abierta tras Alt+F4.
+- ✅ Única salida: "Cerrar el programa" en el inicio del panel admin (doble toque, queda en la bitácora). Al cerrar sesión o apagar Windows, las ventanas sí se dejan cerrar.
+- ✅ Línea `Health:` en el log cada minuto (memoria, hilos, FPS de video e IA, fuente) y `scripts/soak_test.py` (lanza la app, la cierra al terminar, deja un CSV y juzga: memoria +5 % como máximo, comparando medianas tras 10 min de calentamiento). ⏳ Pendiente: la corrida de 8 h (idealmente con el modelo real y luego en el equipo NVIDIA, Fase 10).
 
 ## Fase 9 — Modelo de especies locales
 **Tareas**

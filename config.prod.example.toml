@@ -54,3 +54,4 @@ media_dir = "data/media"
 [logging]
 level = "INFO"
 dir = "logs"
+health_interval_s = 60.0              # cada cuánto se anota memoria, hilos y FPS (scripts/soak_test.py)

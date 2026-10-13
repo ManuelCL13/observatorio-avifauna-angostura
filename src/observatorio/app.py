@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication
 from observatorio import __version__
 from observatorio.config import config_file_path, load_settings
 from observatorio.core.admin_session import AdminSession
+from observatorio.core.health import HealthLog
 from observatorio.core.inactivity import InactivityWatcher
 from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
@@ -151,6 +152,13 @@ def main(argv: list[str] | None = None) -> int:
         box_max_age_s=settings.vision.box_max_age_s,
     )
     video_panel.species_tapped.connect(console.open_species)  # tap a bird on the video
+    health = HealthLog(
+        settings.logging.health_interval_s,
+        display_fps=video_panel.video_view.display_fps,
+        inference_fps=vision.inference_fps,
+        source=lambda: str(video.active_source),
+    )
+    health.start()
     screens = ScreenManager(
         video_panel,
         console,

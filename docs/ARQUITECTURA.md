@@ -29,7 +29,9 @@ Un `AppState(QObject)` central con `Signal`s tipadas: idioma, vista activa, espe
 - Hook de teclado de bajo nivel `WH_KEYBOARD_LL` vía `ctypes` (funciona como usuario normal), que bloquea Win, Alt+Tab, Alt+F4 y Ctrl+Esc.
 - Autoarranque con la clave `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no requiere admin).
 - `launcher/supervisor.py`: un proceso padre ligero que relanza la app si termina de forma inesperada (reintentos con backoff y logs).
-- Todo se controla con `kiosk.enabled`. En desarrollo está apagado y existe un atajo de escape solo para dev.
+- Todo se controla con `kiosk.enabled`. En desarrollo está apagado. La única salida en kiosco es "Cerrar el programa" en el panel admin (con contraseña), que termina con código 0 para que el supervisor no la reabra.
+- El hook corre en su propio hilo con bucle de mensajes Win32: Windows quita en silencio un hook cuyo hilo tarda más de ~1 s, y el hilo GUI puede estar ocupado.
+- Las ventanas del kiosco ignoran el cierre, salvo cuando Windows cierra sesión o se apaga (`commitDataRequest`), para no aparecer como "esta app impide apagar".
 - Limitación conocida: Ctrl+Alt+Supr (Secure Attention Sequence) no se puede bloquear desde una app. Se resolverá en la Fase 10 con Assigned Access o Shell Launcher, si TI lo permite.
 
 ### 2.4 Persistencia
@@ -121,7 +123,7 @@ Un avistamiento es un **episodio de presencia de una especie** (`SightingRegistr
 - Windows no informa qué pantalla es táctil, por eso se configura por nombre. Al iniciar, el log lista las pantallas (`Screen N: 'nombre' WxH`).
 - **Conmuta en caliente** con `screenAdded`, `screenRemoved` y `primaryScreenChanged`, con un retraso de 500 ms porque Windows emite varios eventos por cambio.
 - En pantallas táctiles anchas, la consola es una **columna centrada de 960 px** (`tokens.CONSOLE_MAX_WIDTH_PX`).
-- Cerrar cualquiera de las dos ventanas cierra la app. En la Fase 8 (kiosco) no habrá forma de cerrarlas.
+- Cerrar cualquiera de las dos ventanas cierra la app. En modo kiosco (Fase 8) no se pueden cerrar.
 - **Tocar un ave detectada:**
   - En modo dividido, tocar un recuadro del video abre su ficha. El área táctil de cada recuadro se agranda hasta 44 px y, si hay recuadros superpuestos, gana el más pequeño.
   - En modo dual el muro no es táctil; la consola ofrece "En pantalla ahora".
@@ -137,7 +139,7 @@ proyecto_obserbatorio/
 ├─ docs/           ARQUITECTURA.md · PLAN_IMPLEMENTACION.md
 ├─ src/observatorio/
 │  ├─ __main__.py  app.py  config.py  logging_setup.py
-│  ├─ core/        state.py (AppState) · inactivity.py · now_on_screen.py · quiz_game.py · metrics.py · admin_session.py
+│  ├─ core/        state.py (AppState) · inactivity.py · now_on_screen.py · quiz_game.py · metrics.py · admin_session.py · health.py (línea Health: del log)
 │  ├─ video/       frame_slot.py · video_worker.py · failover.py · sources.py · pipeline.py
 │  ├─ vision/      detector.py (Protocol) · device.py · ultralytics_detector.py · fake_detector.py · inference_worker.py · sightings.py · pipeline.py
 │  ├─ data/        db.py · models.py · repositories.py · schemas.py (Pydantic) · seed.py
@@ -147,8 +149,8 @@ proyecto_obserbatorio/
 │  │  ├─ admin/    admin_area.py (páginas + teclado) · page.py (AdminPage, Form) · context.py · account_pages.py (primer uso, login, inicio, cuentas) · species_pages.py · quiz_pages.py · contingency_page.py
 │  │  ├─ widgets/  video_view.py · touch_button.py · content_button.py · virtual_keyboard.py
 │  │  └─ theme/    tokens.py (marca Colbún, tamaños, contraste) · stylesheet.py (QSS generado) · fonts.py (Montserrat)
-│  └─ kiosk/       keyboard_hook.py · window_flags.py · autostart.py
-├─ launcher/       supervisor.py
+│  ├─ kiosk/       keyboard_hook.py (WH_KEYBOARD_LL) · autostart.py (HKCU Run)
+│  └─ launcher/    supervisor.py (`python -m observatorio.launcher`)
 ├─ locales/        es.json · en.json
 ├─ assets/         contingency.mp4 · test_video.mp4 · brand/ (logo Colbún) · fonts/ (Montserrat + OFL) · quibar/ (mascota recortada + original) · ui/ (silueta SVG)
 ├─ data/           observatorio.db · media/{photos,audio,video}/   (git-ignored)
@@ -156,7 +158,7 @@ proyecto_obserbatorio/
 ├─ models/         weights/*.pt   (git-ignored)
 ├─ training/       dataset.yaml · train.py · evaluate.py · README.md
 ├─ migrations/     (Alembic)
-├─ scripts/        create_admin.py · export_model.py · soak_test.py
+├─ scripts/        create_admin.py · export_model.py · autostart.py · soak_test.py
 └─ tests/          unit/ · qt/ · fixtures/
 ```
 

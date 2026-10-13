@@ -12,6 +12,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Semillas (`seed/*.json`): se cargan solas solo en tablas vacías; reimportar a propósito: `uv run python -m observatorio.data.seed --force`
 - Crear admin: `uv run python scripts/create_admin.py`
 - Arranque automático (usuario actual, HKCU Run → supervisor): `uv run python scripts/autostart.py install | uninstall | status | start`. Supervisor a mano: `uv run python -m observatorio.launcher` (reabre la app si termina con código ≠ 0; con 0 se detiene)
+- Prueba larga: `uv run python scripts/soak_test.py --hours 8` (`--hours 0.2 --fake --interval 5 --warmup 1` = corta; `--analyze` juzga el log existente). Lee las líneas `Health:` que la app escribe cada `logging.health_interval_s`
 - Shell: PowerShell (Windows). No usar `&&`; encadenar con `;`.
 - Repositorio: GitHub **privado** `ManuelCL13/observatorio-avifauna-angostura` (remote `origin`, rama `main`). Hacer `git push` al cerrar cada fase. Nunca versionar `config.toml`, `data/`, modelos ni videos (ya están en `.gitignore`).
 
@@ -73,7 +74,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Avistamientos = episodios de presencia por especie (`vision/sightings.py`): nuevo solo tras `cooldown_min` de ausencia; un ave quieta o re-identificada por el tracker no duplica
 - Contingencia (decisión del usuario): la IA **sigue detectando** sobre el video de contingencia para mantener la interacción, pero **no suma avistamientos**. Cada `Frame`/`DetectionResult` lleva `source` (`SourceKind.LIVE`/`CONTINGENCY`); filtrar por eso, nunca por el estado actual del supervisor
 - `config.toml` es por equipo (git-ignored); partir de `config.example.toml` (dev) o `config.prod.example.toml` (parque)
-- `sightings.cooldown_min` · `kiosk.enabled` (false en dev) · `ui.inactivity_s = 60` · `ui.touch_screen_name`
+- `sightings.cooldown_min` · `kiosk.enabled` (false en dev) · `kiosk.restart_delay_s` / `restart_max_delay_s` / `stable_run_s` (supervisor) · `logging.health_interval_s = 60` · `ui.inactivity_s = 60` · `ui.touch_screen_name`
 - `admin.max_login_attempts = 5` · `admin.lockout_min = 5` · `admin.min_password_length = 8`
 
 ## Testing
