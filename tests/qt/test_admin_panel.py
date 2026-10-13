@@ -373,6 +373,29 @@ def test_photo_credit_is_edited_and_cleared_with_a_new_photo(
     assert visible(panel, QLineEdit, "field:photo_credit").text() == ""
 
 
+def test_deactivated_cards_are_folded_away_in_the_list(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    log_in(qtbot, panel, admin_ctx)
+    click(qtbot, panel, f"go:{SPECIES_LIST}")
+    settle()
+
+    def listed() -> set[str]:
+        settle()
+        return {
+            w.objectName().removeprefix("edit:")
+            for w in panel.findChildren(QPushButton)
+            if w.objectName().startswith("edit:") and w.isVisible()
+        }
+
+    assert "garza_grande" not in listed() and "queltehue" in listed()
+    assert "Ver dadas de baja (4)" in texts(panel)
+
+    click(qtbot, panel, "toggleInactive")
+    assert {"garza_grande", "pato_maicero", "pato_rana_pico_delgado"} <= listed()
+    assert "Ocultar dadas de baja" in texts(panel)
+
+
 def test_deactivating_a_card_needs_two_taps(
     qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
 ) -> None:
@@ -386,6 +409,7 @@ def test_deactivating_a_card_needs_two_taps(
     click(qtbot, panel, "deactivate")
 
     assert admin_ctx.species.get_card("tagua", "es") is None
+    click(qtbot, panel, "toggleInactive")  # deactivated cards are folded away
     click(qtbot, panel, "edit:tagua")
     click(qtbot, panel, "reactivate")
     assert admin_ctx.species.get_card("tagua", "es") is not None

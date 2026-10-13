@@ -79,6 +79,8 @@
   "admin.confirm": "Sure? Tap again",
   "admin.save": "Save",
   "admin.inactive": "Deactivated (hidden from visitors)",
+  "admin.inactive.show": "Show deactivated ({n})",
+  "admin.inactive.hide": "Hide deactivated",
   "admin.logout": "Log out",
   "admin.field.username": "Username",
   "admin.field.username_hint": "3 to 32 letters or digits, no spaces (e.g. ana.perez).",

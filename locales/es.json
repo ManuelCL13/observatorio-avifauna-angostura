@@ -79,6 +79,8 @@
   "admin.confirm": "¿Seguro? Toca otra vez",
   "admin.save": "Guardar",
   "admin.inactive": "Dada de baja (no se muestra a los visitantes)",
+  "admin.inactive.show": "Ver dadas de baja ({n})",
+  "admin.inactive.hide": "Ocultar dadas de baja",
   "admin.logout": "Cerrar sesión",
   "admin.field.username": "Usuario",
   "admin.field.username_hint": "De 3 a 32 letras o números, sin espacios (p. ej. ana.perez).",

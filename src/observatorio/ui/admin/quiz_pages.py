@@ -7,7 +7,7 @@ import logging
 from pydantic import ValidationError
 
 from observatorio.config import SUPPORTED_LANGUAGES
-from observatorio.data.schemas import MAX_OPTIONS, MIN_OPTIONS, QuizQuestionIn
+from observatorio.data.schemas import MAX_OPTIONS, MIN_OPTIONS, ContentSummary, QuizQuestionIn
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.admin.page import HOME, QUIZ_EDIT, QUIZ_LIST, AdminPage, new_key
 from observatorio.ui.console.common import make_label
@@ -23,25 +23,26 @@ KEY_LENGTH = 40
 
 class QuizListPage(AdminPage):
     def refresh(self) -> None:
-        ctx, t = self.ctx, self.ctx.t
+        ctx = self.ctx
         self.clear()
         self.add_back(HOME)
         self.add_title("admin.quiz.title")
         self.add_button(
             "admin.quiz.new", "primary", lambda: self.navigate.emit(QUIZ_EDIT, ""), "new"
         )
-        for summary in ctx.quiz.summaries(ctx.state.language):
-            entry = ContentButton("entry")
-            entry.setObjectName(f"edit:{summary.key}")
-            entry.add_label(summary.title, "entryName")
-            entry.add_label(t("admin.quiz.answer", answer=summary.subtitle), "muted")
-            if not summary.active:
-                entry.add_label(t("admin.inactive"), "muted")
-            entry.clicked.connect(
-                lambda _=False, key=summary.key: self.navigate.emit(QUIZ_EDIT, key)
-            )
-            self.body.addWidget(entry)
+        self.add_entries(ctx.quiz.summaries(ctx.state.language), self._add_entry)
         self.finish()
+
+    def _add_entry(self, summary: ContentSummary) -> None:
+        t = self.ctx.t
+        entry = ContentButton("entry")
+        entry.setObjectName(f"edit:{summary.key}")
+        entry.add_label(summary.title, "entryName")
+        entry.add_label(t("admin.quiz.answer", answer=summary.subtitle), "muted")
+        if not summary.active:
+            entry.add_label(t("admin.inactive"), "muted")
+        entry.clicked.connect(lambda _=False, key=summary.key: self.navigate.emit(QUIZ_EDIT, key))
+        self.body.addWidget(entry)
 
 
 class QuizEditPage(AdminPage):

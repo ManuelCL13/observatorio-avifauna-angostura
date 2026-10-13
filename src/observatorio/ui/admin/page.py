@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from observatorio.data.schemas import slugify
+from observatorio.data.schemas import ContentSummary, slugify
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.console.common import clear_layout, make_label, make_scroll
 from observatorio.ui.theme import tokens
@@ -129,6 +129,7 @@ class AdminPage(QWidget):
         super().__init__()
         self.ctx = ctx
         self.argument = ""
+        self.show_inactive = False  # lists: deactivated entries stay folded away
         self.form = Form(on_submit=self.submit)
         content = QWidget()
         self.body = QVBoxLayout(content)
@@ -142,6 +143,7 @@ class AdminPage(QWidget):
 
     def open(self, argument: str = "") -> None:
         self.argument = argument
+        self.show_inactive = False
         self.refresh()
         self.scroll_area.verticalScrollBar().setValue(0)
 
@@ -194,6 +196,31 @@ class AdminPage(QWidget):
         button.clicked.connect(lambda _=False: on_click())
         self.body.addWidget(button)
         return button
+
+    def add_entries(
+        self, summaries: list[ContentSummary], add_entry: Callable[[ContentSummary], None]
+    ) -> None:
+        """Active entries first; deactivated ones (kept so they can be reactivated) behind
+        a "show deactivated (n)" toggle, so they never mix with what visitors see."""
+        inactive = [s for s in summaries if not s.active]
+        for summary in summaries:
+            if summary.active:
+                add_entry(summary)
+        if not inactive:
+            return
+        self.body.addSpacing(self.body.spacing())
+        key = "admin.inactive.hide" if self.show_inactive else "admin.inactive.show"
+        toggle = TouchButton(self.ctx.t(key, n=len(inactive)), "secondary")
+        toggle.setObjectName("toggleInactive")
+        toggle.clicked.connect(lambda _=False: self._toggle_inactive())
+        self.body.addWidget(toggle)
+        if self.show_inactive:
+            for summary in inactive:
+                add_entry(summary)
+
+    def _toggle_inactive(self) -> None:
+        self.show_inactive = not self.show_inactive
+        self.rebuild()
 
     def add_confirm_button(
         self, key: str, confirm_key: str, on_confirm: Callable[[], None], name: str

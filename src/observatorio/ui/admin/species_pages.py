@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox
 from observatorio.config import SUPPORTED_LANGUAGES
 from observatorio.data.models import CREDIT_LENGTH
 from observatorio.data.repositories import DuplicateModelClassError
-from observatorio.data.schemas import ConservationStatus, SpeciesIn
+from observatorio.data.schemas import ConservationStatus, ContentSummary, SpeciesIn
 from observatorio.services.media_store import ALLOWED_EXTENSIONS, MediaError, MediaKind
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.admin.page import HOME, SPECIES_EDIT, SPECIES_LIST, AdminPage, new_key
@@ -37,25 +37,27 @@ def file_filter(ctx: AdminContext, kind: MediaKind) -> str:
 
 class SpeciesListPage(AdminPage):
     def refresh(self) -> None:
-        ctx, t = self.ctx, self.ctx.t
+        ctx = self.ctx
         self.clear()
         self.add_back(HOME)
         self.add_title("admin.species.title")
         self.add_button(
             "admin.species.new", "primary", lambda: self.navigate.emit(SPECIES_EDIT, ""), "new"
         )
-        for summary in ctx.species.summaries(ctx.state.language):
-            entry = ContentButton("entry")
-            entry.setObjectName(f"edit:{summary.key}")
-            entry.add_label(summary.title, "entryName")
-            entry.add_label(summary.subtitle, "entryScientific")
-            if not summary.active:
-                entry.add_label(t("admin.inactive"), "muted")
-            entry.clicked.connect(
-                lambda _=False, key=summary.key: self.navigate.emit(SPECIES_EDIT, key)
-            )
-            self.body.addWidget(entry)
+        self.add_entries(ctx.species.summaries(ctx.state.language), self._add_entry)
         self.finish()
+
+    def _add_entry(self, summary: ContentSummary) -> None:
+        entry = ContentButton("entry")
+        entry.setObjectName(f"edit:{summary.key}")
+        entry.add_label(summary.title, "entryName")
+        entry.add_label(summary.subtitle, "entryScientific")
+        if not summary.active:
+            entry.add_label(self.ctx.t("admin.inactive"), "muted")
+        entry.clicked.connect(
+            lambda _=False, key=summary.key: self.navigate.emit(SPECIES_EDIT, key)
+        )
+        self.body.addWidget(entry)
 
 
 class SpeciesEditPage(AdminPage):
