@@ -92,6 +92,10 @@ def build_stylesheet() -> str:
 #consoleBackdrop {{
     background: {t.BACKGROUND};  /* side margins around the console on wide screens */
 }}
+{s} #sidePanel {{
+    background: {t.SURFACE_ALT};
+    border-left: {t.OUTLINE_PX}px solid {t.DISABLED_BACKGROUND};
+}}
 {s} #navBar {{
     background: {t.SURFACE_ALT};
 }}

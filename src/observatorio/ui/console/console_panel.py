@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -28,6 +28,7 @@ from observatorio.ui.console.views import (
     ConsoleContext,
     HomeView,
     ScrollView,
+    SidePanel,
     SightingsView,
     SpeciesView,
 )
@@ -64,6 +65,8 @@ class ConsolePanel(QWidget):
         self._stack = QStackedWidget()
         for view in self._views.values():
             self._stack.addWidget(view)
+        self.side = SidePanel(ctx)
+        self.side.hide()  # shown by _update_layout() on wide screens
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -73,9 +76,20 @@ class ConsolePanel(QWidget):
         stripe.setObjectName("brandStripe")  # Colbún "franja decorativa"
         stripe.setFixedHeight(tokens.BRAND_STRIPE_PX)
         layout.addWidget(stripe)
-        layout.addWidget(self._stack, 1)
-        layout.addWidget(self._build_nav())
+        # Main column (views + bottom navigation) beside the optional side panel.
+        main = QWidget()
+        main_layout = QVBoxLayout(main)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+        main_layout.addWidget(self._stack, 1)
+        main_layout.addWidget(self._build_nav())
+        row = QHBoxLayout()
+        row.setSpacing(0)
+        row.addWidget(main, 1)
+        row.addWidget(self.side)
+        layout.addLayout(row, 1)
 
+        self.side.species_requested.connect(self.open_species)
         self.home.species_requested.connect(self.open_species)
         self.home.navigate.connect(self.navigate)
         self.catalog.species_requested.connect(self.open_species)
@@ -164,8 +178,8 @@ class ConsolePanel(QWidget):
             self.quiz.reset()  # a finished game shows the intro again; one in progress is kept
         self.current = name
         view = self._views[name]
+        self._stack.setCurrentWidget(view)  # first, so the view knows its real width
         view.refresh()
-        self._stack.setCurrentWidget(view)
         self._nav_buttons[self._back_target].setChecked(True)
 
     def open_species(self, key: str) -> None:
@@ -186,6 +200,33 @@ class ConsolePanel(QWidget):
     def on_sightings_changed(self) -> None:
         if self.current == SIGHTINGS:
             self.sightings.refresh()
+        self.side.refresh_if_visible()
+
+    # --- Wide screens: side panel ------------------------------------------------------
+
+    @property
+    def side_panel_visible(self) -> bool:
+        return not self.side.isHidden()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        self._update_layout(event.size().width())
+
+    def _update_layout(self, width: int) -> None:
+        """On wide consoles the side panel shows "On screen now" + today's sightings, so
+        the "Today" tab and the matching parts of Home become redundant and are hidden."""
+        wide = width >= tokens.SIDEBAR_BREAKPOINT_PX
+        if wide == self.side_panel_visible:
+            return
+        self.side.setVisible(wide)
+        self._nav_buttons[SIGHTINGS].setVisible(not wide)
+        self.home.sidebar_visible = wide
+        if wide:
+            self.side.refresh()
+            if self._back_target == SIGHTINGS:
+                self.navigate(HOME)
+                return
+        self._refresh_current()
 
     # --- Refresh ---------------------------------------------------------------------
 

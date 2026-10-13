@@ -119,6 +119,13 @@ Decisión del usuario: la Pokédex es **solo el estilo visual**. Todas las aves 
   - 222 tests.
   - ⏳ Probar a mano desconectar y reconectar un monitor con la app abierta.
 
+### Fase 6b — Panel lateral en pantallas anchas ✅
+Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
+- Panel lateral permanente a la derecha, con "En pantalla ahora" (tocable) y "Avistamientos de hoy" (se actualiza solo). Sigue visible mientras se usa la guía o el quiz.
+- Solo cuando la consola tiene al menos 1000 px de ancho; en consolas angostas sigue la pestaña "Hoy".
+- La guía pasa a 3 columnas cuando hay espacio. Inicio agrega el acceso "Jugar el Quiz de Quíbar".
+- Probado en los 2 monitores reales: consola de 1440 px con el panel lateral. 229 tests.
+
 ## Fase 7 — Administración (RF-12, RF-13, RF-14)
 **Tareas**
 - Icono de candado → login; `AuthService` (argon2, bloqueo tras 5 intentos durante 5 min); `scripts/create_admin.py`.

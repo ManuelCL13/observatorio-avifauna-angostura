@@ -53,6 +53,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Íconos simples (✔/✘, silueta de ave): dibujarlos (`common.answer_mark`, SVG teñido), no usar glifos Unicode: Windows cambia ✔ por un emoji de color.
 - Guía de aves = estilo "Pokédex" (decisión del usuario): cuadrícula numerada, **todas las aves siempre visibles**, sin "tipos". No usar la palabra "Pokédex" en la UI (marca registrada).
 - Quiz (`ui/console/quiz_view.py` + `core/quiz_game.py`): la partida guarda claves y el orden de las alternativas; los textos se piden en el idioma actual en cada render (cambiar de idioma no reinicia). `QuizRepository.items(keys, lang)` no mezcla; mezcla la partida.
+- **Panel lateral** (decisión del usuario, `views.SidePanel`, a la derecha): en consolas de ancho ≥ `tokens.SIDEBAR_BREAKPOINT_PX` (pantalla táctil ancha en modo dual) muestra siempre "En pantalla ahora" + "Avistamientos de hoy". Con el panel visible, la pestaña "Hoy" y esas secciones de Inicio se ocultan. En consolas angostas (modo dividido, notebook) se usa la pestaña "Hoy". La guía usa 3 columnas desde `GUIDE_WIDE_MIN_PX` y se reacomoda sola al cambiar de ancho. Al navegar: `setCurrentWidget` antes de `refresh()` (para que la vista conozca su ancho real).
 - "En pantalla ahora": `core/now_on_screen.NowOnScreen` (mantiene la especie `ui.now_on_screen_hold_s` tras salir del cuadro; solo avisa si cambia el conjunto).
 - Respuesta táctil ≤ 300 ms: nada pesado en handlers de clic.
 - Al cambiar de vista: `AudioService.stop()`.

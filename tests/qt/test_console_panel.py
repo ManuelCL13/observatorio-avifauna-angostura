@@ -125,6 +125,11 @@ def visible_button(panel: ConsolePanel, object_name: str) -> QPushButton:
     return matches[0]
 
 
+def visible_buttons(panel: ConsolePanel, object_name: str) -> list[QPushButton]:
+    QApplication.processEvents()
+    return [b for b in panel.findChildren(QPushButton, object_name) if b.isVisible()]
+
+
 def click(qtbot: QtBot, panel: ConsolePanel, object_name: str) -> None:
     qtbot.mouseClick(visible_button(panel, object_name), Qt.MouseButton.LeftButton)
 
@@ -423,3 +428,89 @@ def test_quiz_fits_small_screens(panel: ConsolePanel) -> None:
         assert button.width() <= panel.width()
         assert button.height() >= tokens.TOUCH_MIN_PX
     panel.setParent(None)
+
+
+# --- Side panel on wide screens ----------------------------------------------------------
+
+
+def test_wide_console_shows_the_side_panel_and_hides_the_today_tab(
+    panel: ConsolePanel, sightings: list[Sighting]
+) -> None:
+    seen = datetime(2026, 10, 8, 10, 42)
+    sightings.append(Sighting("bird", seen, seen, 3, 0.9))
+    panel.ctx.now_on_screen.update(DetectionResult(1, 0.0, [Detection(0, 0, 1, 1, 0.9, "bird", 1)]))
+
+    panel.resize(1400, 900)
+    shown = texts(panel)
+
+    assert panel.side_panel_visible
+    assert "En pantalla ahora" in shown
+    assert "Avistamientos de hoy" in shown
+    assert "Ave del humedal\n10:42 · 3 a la vez" in shown
+    assert not visible_buttons(panel, "nav:sightings")
+    assert not visible_buttons(panel, "go:sightings")  # Home drops what the panel shows
+    assert visible_buttons(panel, "go:quiz")
+
+
+def test_narrow_console_keeps_the_today_tab(panel: ConsolePanel) -> None:
+    panel.resize(576, 1080)
+
+    assert not panel.side_panel_visible
+    assert visible_buttons(panel, "nav:sightings")
+
+
+def test_side_panel_follows_resizes_and_leaves_the_today_view(
+    qtbot: QtBot, panel: ConsolePanel
+) -> None:
+    click(qtbot, panel, "nav:sightings")
+
+    panel.resize(1400, 900)
+    assert panel.side_panel_visible
+    assert panel.current == HOME  # the Today tab no longer exists
+
+    panel.resize(576, 1080)
+    assert not panel.side_panel_visible
+    assert visible_buttons(panel, "nav:sightings")
+
+
+def test_side_panel_cards_open_the_species(qtbot: QtBot, panel: ConsolePanel) -> None:
+    panel.ctx.now_on_screen.update(DetectionResult(1, 0.0, [Detection(0, 0, 1, 1, 0.9, "bird", 1)]))
+    panel.resize(1400, 900)
+    click(qtbot, panel, "nav:quiz")  # visitor is playing...
+
+    card = [b for b in panel.side.findChildren(QPushButton, "species:ave") if b.isVisible()]
+    assert len(card) == 1
+    qtbot.mouseClick(card[0], Qt.MouseButton.LeftButton)  # ...and taps a bird on the side
+
+    assert panel.current == SPECIES
+    assert "Ave del humedal" in texts(panel)
+
+
+def test_side_panel_updates_when_a_sighting_is_recorded(
+    panel: ConsolePanel, sightings: list[Sighting]
+) -> None:
+    panel.resize(1400, 900)
+    assert "Aún no hay avistamientos hoy. ¡Atento a la pantalla!" in texts(panel)
+
+    seen = datetime(2026, 10, 8, 11, 5)
+    sightings.append(Sighting("bird", seen, seen, 1, 0.9))
+    panel.on_sightings_changed()
+
+    assert "Ave del humedal\n11:05 · 1 a la vez" in texts(panel)
+
+
+@pytest.mark.parametrize(("width", "columns"), [(576, 2), (1440, 3)])
+def test_guide_uses_more_columns_when_there_is_room(
+    qtbot: QtBot, panel: ConsolePanel, width: int, columns: int
+) -> None:
+    panel.resize(width, 1000)
+    click(qtbot, panel, "nav:catalog")
+    QApplication.processEvents()
+
+    entries = [
+        b
+        for b in panel.catalog.findChildren(QPushButton)
+        if b.isVisible() and b.objectName().startswith("species:")
+    ]
+    assert len(entries) == 5
+    assert len({entry.x() for entry in entries}) == columns

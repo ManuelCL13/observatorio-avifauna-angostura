@@ -63,5 +63,6 @@
   "quiz.result.try": "Nice try! Explore the bird guide and play again.",
   "quiz.again": "Play again",
   "quiz.to_guide": "See the bird guide",
-  "quiz.empty": "Quiz questions are coming soon."
+  "quiz.empty": "Quiz questions are coming soon.",
+  "home.go.quiz": "Play Quíbar's Quiz"
 }

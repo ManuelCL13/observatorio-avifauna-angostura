@@ -141,10 +141,16 @@ NAV_HEIGHT_PX = 80
 CARD_HEIGHT_PX = 96
 PHOTO_HEIGHT_PX = 240
 ENTRY_PHOTO_PX = 120  # bird-guide grid cards
-# On a wide touch screen the console is a centred column: full-width buttons on a
-# 2560 px monitor would be hard to scan and to reach.
-CONSOLE_MAX_WIDTH_PX = 960
+# On a wide touch screen the console is a centred column (content + side panel): full-
+# width buttons on a 2560 px monitor would be hard to scan and to reach.
+CONSOLE_MAX_WIDTH_PX = 1440
+# Side panel ("On screen now" + today's sightings), shown when the console is at least
+# SIDEBAR_BREAKPOINT_PX wide; narrower consoles (split mode, notebooks) use the "Today" tab.
+SIDEBAR_WIDTH_PX = 380
+SIDEBAR_BREAKPOINT_PX = 1000
 GUIDE_COLUMNS = 2
+GUIDE_COLUMNS_WIDE = 3  # when the guide is at least GUIDE_WIDE_MIN_PX wide
+GUIDE_WIDE_MIN_PX = 900
 OUTLINE_PX = 2  # border width of secondary/card buttons
 RADIUS_PX = 12
 SPACING_PX = 16

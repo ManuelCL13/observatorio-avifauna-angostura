@@ -11,7 +11,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 from observatorio.core.now_on_screen import NowOnScreen
@@ -30,7 +31,7 @@ from observatorio.ui.console.common import (
 )
 from observatorio.ui.theme import tokens
 from observatorio.ui.widgets.content_button import ContentButton
-from observatorio.ui.widgets.touch_button import TouchButton
+from observatorio.ui.widgets.touch_button import TouchButton, Variant
 from observatorio.vision.sightings import Sighting
 
 
@@ -88,6 +89,8 @@ class HomeView(ScrollView):
         if self.isVisible():
             self.refresh()
 
+    sidebar_visible = False  # set by ConsolePanel: the side panel already shows the birds
+
     def refresh(self) -> None:
         ctx, body = self.ctx, self.body
         clear_layout(body)
@@ -96,26 +99,88 @@ class HomeView(ScrollView):
         body.addWidget(make_label(ctx.t("home.subtitle"), "muted"))
         body.addSpacing(tokens.SPACING_PX // 2)
 
-        body.addWidget(make_label(ctx.t("home.now.title"), "heading"))
-        cards = [
-            card
-            for name in ctx.now_on_screen.classes()
-            if (card := ctx.species.card_for_class(name, ctx.state.language)) is not None
-        ]
-        if not cards:
-            body.addWidget(make_label(ctx.t("home.now.empty"), "body"))
-        for card in cards:
-            button = species_button(card, ctx.media)
-            button.clicked.connect(lambda _=False, key=card.key: self.species_requested.emit(key))
-            body.addWidget(button)
+        if not self.sidebar_visible:
+            add_now_on_screen(ctx, body, self.species_requested.emit)
+            body.addSpacing(tokens.SPACING_PX)
 
+        actions: list[tuple[str, str, Variant]] = [
+            ("home.go.catalog", "catalog", "primary"),
+            ("home.go.quiz", "quiz", "secondary"),
+        ]
+        if not self.sidebar_visible:
+            actions.append(("home.go.sightings", "sightings", "secondary"))
+        for text_key, target, variant in actions:
+            button = TouchButton(ctx.t(text_key), variant)
+            button.setObjectName(f"go:{target}")
+            button.clicked.connect(lambda _=False, view=target: self.navigate.emit(view))
+            body.addWidget(button)
+        body.addStretch()
+
+
+def add_now_on_screen(
+    ctx: ConsoleContext, body: QVBoxLayout, open_species: Callable[[str], None]
+) -> None:
+    """ "On screen now": tappable cards of the species the camera sees right now."""
+    body.addWidget(make_label(ctx.t("home.now.title"), "heading"))
+    cards = [
+        card
+        for name in ctx.now_on_screen.classes()
+        if (card := ctx.species.card_for_class(name, ctx.state.language)) is not None
+    ]
+    if not cards:
+        body.addWidget(make_label(ctx.t("home.now.empty"), "body"))
+    for card in cards:
+        button = species_button(card, ctx.media)
+        button.clicked.connect(lambda _=False, key=card.key: open_species(key))
+        body.addWidget(button)
+
+
+def add_todays_sightings(
+    ctx: ConsoleContext, body: QVBoxLayout, open_species: Callable[[str], None]
+) -> None:
+    """Today's sightings, newest first, each opening its species card."""
+    sightings = ctx.sightings_today()
+    if not sightings:
+        body.addWidget(make_label(ctx.t("sightings.empty"), "body"))
+    for sighting in sightings:
+        card = ctx.species.card_for_class(sighting.class_name, ctx.state.language)
+        if card is None:
+            continue
+        subtitle = ctx.t(
+            "sightings.item", time=sighting.first_seen.strftime("%H:%M"), count=sighting.max_count
+        )
+        button = species_button(card, ctx.media, subtitle)
+        button.clicked.connect(lambda _=False, key=card.key: open_species(key))
+        body.addWidget(button)
+
+
+class SidePanel(ScrollView):
+    """Always-visible column on wide touch screens: what the camera sees now and today's
+    sightings, so visitors stay connected to the live wetland while using the guide or
+    the quiz."""
+
+    species_requested = Signal(str)
+
+    def __init__(self, ctx: ConsoleContext) -> None:
+        super().__init__(ctx)
+        self.setObjectName("sidePanel")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.setFixedWidth(tokens.SIDEBAR_WIDTH_PX)
+        ctx.now_on_screen.changed.connect(self.refresh_if_visible)
+        ctx.state.language_changed.connect(self.refresh_if_visible)
+        ctx.species.content_changed.connect(self.refresh_if_visible)
+
+    def refresh_if_visible(self, *_args: object) -> None:
+        if self.isVisible():
+            self.refresh()
+
+    def refresh(self) -> None:
+        ctx, body = self.ctx, self.body
+        clear_layout(body)
+        add_now_on_screen(ctx, body, self.species_requested.emit)
         body.addSpacing(tokens.SPACING_PX)
-        catalog = TouchButton(ctx.t("home.go.catalog"), "primary")
-        catalog.clicked.connect(lambda: self.navigate.emit("catalog"))
-        sightings = TouchButton(ctx.t("home.go.sightings"), "secondary")
-        sightings.clicked.connect(lambda: self.navigate.emit("sightings"))
-        body.addWidget(catalog)
-        body.addWidget(sightings)
+        body.addWidget(make_label(ctx.t("sightings.title"), "heading"))
+        add_todays_sightings(ctx, body, self.species_requested.emit)
         body.addStretch()
 
 
@@ -124,6 +189,18 @@ class CatalogView(ScrollView):
     teacher): numbered entry cards in a grid. Every species is always fully visible."""
 
     species_requested = Signal(str)
+    _columns = 0
+
+    @staticmethod
+    def _columns_for(width: int) -> int:
+        return (
+            tokens.GUIDE_COLUMNS_WIDE if width >= tokens.GUIDE_WIDE_MIN_PX else tokens.GUIDE_COLUMNS
+        )
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        if self.isVisible() and self._columns_for(event.size().width()) != self._columns:
+            self.refresh()  # e.g. the side panel appeared: re-flow the grid
 
     def refresh(self) -> None:
         ctx, body = self.ctx, self.body
@@ -132,6 +209,7 @@ class CatalogView(ScrollView):
         body.addWidget(make_label(ctx.t("guide.title"), "title"))
         body.addWidget(make_label(ctx.t("guide.count", n=len(cards)), "muted"))
 
+        columns = self._columns = self._columns_for(self.width())
         grid = QGridLayout()
         grid.setSpacing(tokens.SPACING_PX)
         for number, card in enumerate(cards, start=1):
@@ -144,9 +222,9 @@ class CatalogView(ScrollView):
             entry.add_label(card.common_name, "entryName")
             entry.add_label(card.scientific_name, "entryScientific")
             entry.clicked.connect(lambda _=False, key=card.key: self.species_requested.emit(key))
-            row, column = divmod(number - 1, tokens.GUIDE_COLUMNS)
+            row, column = divmod(number - 1, columns)
             grid.addWidget(entry, row, column)
-        for column in range(tokens.GUIDE_COLUMNS):
+        for column in range(columns):
             grid.setColumnStretch(column, 1)  # equal columns even with an odd last row
         body.addLayout(grid)
         body.addStretch()
@@ -242,19 +320,5 @@ class SightingsView(ScrollView):
         ctx, body = self.ctx, self.body
         clear_layout(body)
         body.addWidget(make_label(ctx.t("sightings.title"), "title"))
-        sightings = ctx.sightings_today()
-        if not sightings:
-            body.addWidget(make_label(ctx.t("sightings.empty"), "body"))
-        for sighting in sightings:
-            card = ctx.species.card_for_class(sighting.class_name, ctx.state.language)
-            if card is None:
-                continue
-            subtitle = ctx.t(
-                "sightings.item",
-                time=sighting.first_seen.strftime("%H:%M"),
-                count=sighting.max_count,
-            )
-            button = species_button(card, ctx.media, subtitle)
-            button.clicked.connect(lambda _=False, key=card.key: self.species_requested.emit(key))
-            body.addWidget(button)
+        add_todays_sightings(ctx, body, self.species_requested.emit)
         body.addStretch()
