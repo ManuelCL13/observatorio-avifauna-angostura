@@ -24,14 +24,14 @@
         },
         {
           "texts": {
-            "es": "La gaviota dominicana",
-            "en": "The Kelp Gull"
+            "es": "El cisne de cuello negro",
+            "en": "The Black-necked Swan"
           }
         },
         {
           "texts": {
-            "es": "El pato jergón chico",
-            "en": "The Yellow-billed Teal"
+            "es": "El yeco",
+            "en": "The Neotropic Cormorant"
           }
         }
       ]
@@ -107,41 +107,190 @@
       ]
     },
     {
-      "key": "queltehue_guardian",
-      "sort_order": 35,
+      "key": "cisne_crias",
+      "sort_order": 31,
       "texts": {
         "es": {
-          "text": "¿Qué hace el queltehue cuando alguien se acerca a su nido?",
-          "explanation": "El queltehue grita «teru-teru» y vuela en picada sobre el intruso para alejarlo. Por eso se le llama el guardián del campo."
+          "text": "¿Cómo viajan las crías del cisne de cuello negro?",
+          "explanation": "Durante sus primeras semanas, las crías suben al lomo de sus padres para descansar, abrigarse y protegerse."
         },
         "en": {
-          "text": "What does the Southern Lapwing do when someone gets close to its nest?",
-          "explanation": "It shouts «teru-teru» and swoops at the intruder to drive it away. That is why it is called the guardian of the fields."
+          "text": "How do Black-necked Swan cygnets travel?",
+          "explanation": "During their first weeks, the cygnets climb onto their parents' backs to rest, keep warm and stay safe."
         }
       },
       "options": [
         {
           "correct": true,
           "texts": {
-            "es": "Grita fuerte y vuela en picada para espantarlo",
-            "en": "It calls loudly and swoops to scare it away"
+            "es": "Sobre el lomo de sus padres",
+            "en": "On their parents' backs"
           }
         },
         {
           "correct": false,
           "texts": {
-            "es": "Se esconde bajo el agua",
-            "en": "It hides under the water"
+            "es": "Colgadas del pico de su mamá",
+            "en": "Hanging from their mother's bill"
           }
         },
         {
           "correct": false,
           "texts": {
-            "es": "Se queda dormido",
-            "en": "It falls asleep"
+            "es": "Siempre solas desde que nacen",
+            "en": "Always alone from birth"
           }
         }
       ]
+    },
+    {
+      "key": "huala_patas",
+      "sort_order": 32,
+      "texts": {
+        "es": {
+          "text": "¿Por qué la huala casi nunca sale del agua?",
+          "explanation": "Sus patas están muy atrás del cuerpo: son perfectas para nadar y bucear, pero la hacen caminar con mucha dificultad."
+        },
+        "en": {
+          "text": "Why does the Great Grebe hardly ever leave the water?",
+          "explanation": "Its legs are set far back on its body: perfect for swimming and diving, but they make walking very hard."
+        }
+      },
+      "options": [
+        {
+          "correct": true,
+          "texts": {
+            "es": "Sus patas están muy atrás del cuerpo y camina mal",
+            "en": "Its legs are set far back and it walks badly"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Porque le teme al sol",
+            "en": "Because it is afraid of the sun"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Porque no tiene alas",
+            "en": "Because it has no wings"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cuchara_pico",
+      "sort_order": 33,
+      "texts": {
+        "es": {
+          "text": "¿Para qué sirve el pico ancho del pato cuchara?",
+          "explanation": "Los bordes de su pico funcionan como un colador: filtra el agua y se queda con pequeños animales, semillas y plancton."
+        },
+        "en": {
+          "text": "What is the Red Shoveler's wide bill for?",
+          "explanation": "The edges of its bill work like a sieve: it filters the water and keeps small animals, seeds and plankton."
+        }
+      },
+      "options": [
+        {
+          "correct": true,
+          "texts": {
+            "es": "Para filtrar el agua y atrapar su alimento",
+            "en": "To filter the water and catch its food"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Para cavar hoyos en la tierra",
+            "en": "To dig holes in the ground"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Para romper conchas de caracoles",
+            "en": "To crack snail shells"
+          }
+        }
+      ]
+    },
+    {
+      "key": "yeco_alas",
+      "sort_order": 34,
+      "texts": {
+        "es": {
+          "text": "¿Por qué el yeco se queda quieto con las alas abiertas?",
+          "explanation": "Sus plumas se mojan al bucear porque no son del todo impermeables, así que las abre al sol y al viento para secarlas."
+        },
+        "en": {
+          "text": "Why does the Neotropic Cormorant stand still with its wings open?",
+          "explanation": "Its feathers get wet when it dives because they are not fully waterproof, so it spreads them in the sun and wind to dry."
+        }
+      },
+      "options": [
+        {
+          "correct": true,
+          "texts": {
+            "es": "Para secar sus plumas después de bucear",
+            "en": "To dry its feathers after diving"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Para asustar a otras aves",
+            "en": "To scare other birds"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Porque está cansado de volar",
+            "en": "Because it is tired of flying"
+          }
+        }
+      ]
+    },
+    {
+      "key": "pato_rana_cola",
+      "sort_order": 35,
+      "texts": {
+        "es": {
+          "text": "¿Cómo reconoces al macho del pato rana de pico delgado?",
+          "explanation": "En época de reproducción el macho tiene el pico celeste y la cola rígida, que a menudo lleva levantada."
+        },
+        "en": {
+          "text": "How do you recognize a male Lake Duck?",
+          "explanation": "In the breeding season the male has a sky-blue bill and a stiff tail, often held upright."
+        }
+      },
+      "options": [
+        {
+          "correct": true,
+          "texts": {
+            "es": "Por su pico celeste y su cola tiesa levantada",
+            "en": "By its sky-blue bill and its stiff, raised tail"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Por sus plumas completamente blancas",
+            "en": "By its all-white feathers"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Por su cresta roja en la cabeza",
+            "en": "By the red crest on its head"
+          }
+        }
+      ],
+      "active": true
     },
     {
       "key": "jergon_pico",
@@ -218,43 +367,6 @@
       ]
     },
     {
-      "key": "dominicana_mancha",
-      "sort_order": 38,
-      "texts": {
-        "es": {
-          "text": "¿Para qué sirve la mancha roja del pico de la gaviota dominicana?",
-          "explanation": "Los pollos picotean la mancha roja del pico de sus padres para pedirles alimento."
-        },
-        "en": {
-          "text": "What is the red spot on the Kelp Gull's bill for?",
-          "explanation": "Chicks peck at the red spot on their parents' bill to ask for food."
-        }
-      },
-      "options": [
-        {
-          "correct": true,
-          "texts": {
-            "es": "Los pollos la picotean para pedir comida",
-            "en": "Chicks peck at it to ask for food"
-          }
-        },
-        {
-          "correct": false,
-          "texts": {
-            "es": "Le sirve para ver de noche",
-            "en": "It helps it see at night"
-          }
-        },
-        {
-          "correct": false,
-          "texts": {
-            "es": "Es una herida de pelea",
-            "en": "It is a fighting wound"
-          }
-        }
-      ]
-    },
-    {
       "key": "humedal_que_es",
       "sort_order": 70,
       "texts": {
@@ -325,38 +437,76 @@
       ]
     },
     {
-      "key": "pato_rana_cola",
+      "key": "queltehue_guardian",
       "sort_order": 35,
       "texts": {
         "es": {
-          "text": "¿Cómo reconoces al macho del pato rana de pico delgado?",
-          "explanation": "En época de reproducción el macho tiene el pico celeste y la cola rígida, que a menudo lleva levantada."
+          "text": "¿Qué hace el queltehue cuando alguien se acerca a su nido?",
+          "explanation": "El queltehue grita «teru-teru» y vuela en picada sobre el intruso para alejarlo. Por eso se le llama el guardián del campo."
         },
         "en": {
-          "text": "How do you recognize a male Lake Duck?",
-          "explanation": "In the breeding season the male has a sky-blue bill and a stiff tail, often held upright."
+          "text": "What does the Southern Lapwing do when someone gets close to its nest?",
+          "explanation": "It shouts «teru-teru» and swoops at the intruder to drive it away. That is why it is called the guardian of the fields."
         }
       },
       "options": [
         {
           "correct": true,
           "texts": {
-            "es": "Por su pico celeste y su cola tiesa levantada",
-            "en": "By its sky-blue bill and its stiff, raised tail"
+            "es": "Grita fuerte y vuela en picada para espantarlo",
+            "en": "It calls loudly and swoops to scare it away"
           }
         },
         {
           "correct": false,
           "texts": {
-            "es": "Por sus plumas completamente blancas",
-            "en": "By its all-white feathers"
+            "es": "Se esconde bajo el agua",
+            "en": "It hides under the water"
           }
         },
         {
           "correct": false,
           "texts": {
-            "es": "Por su cresta roja en la cabeza",
-            "en": "By the red crest on its head"
+            "es": "Se queda dormido",
+            "en": "It falls asleep"
+          }
+        }
+      ],
+      "active": false
+    },
+    {
+      "key": "dominicana_mancha",
+      "sort_order": 38,
+      "texts": {
+        "es": {
+          "text": "¿Para qué sirve la mancha roja del pico de la gaviota dominicana?",
+          "explanation": "Los pollos picotean la mancha roja del pico de sus padres para pedirles alimento."
+        },
+        "en": {
+          "text": "What is the red spot on the Kelp Gull's bill for?",
+          "explanation": "Chicks peck at the red spot on their parents' bill to ask for food."
+        }
+      },
+      "options": [
+        {
+          "correct": true,
+          "texts": {
+            "es": "Los pollos la picotean para pedir comida",
+            "en": "Chicks peck at it to ask for food"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Le sirve para ver de noche",
+            "en": "It helps it see at night"
+          }
+        },
+        {
+          "correct": false,
+          "texts": {
+            "es": "Es una herida de pelea",
+            "en": "It is a fighting wound"
           }
         }
       ],

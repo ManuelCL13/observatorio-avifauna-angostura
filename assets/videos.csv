@@ -1,15 +1,20 @@
 id,use,species,segments,channel,title
-r42YEZh1GxA,demo,tagua,56-71;76-84;91-103;120-128,Colbun S.A.,La Tagua Común (Parque Angostura)
+r42YEZh1GxA,demo,tagua,56-71;76-84;91-103;120-124.5,Colbun S.A.,La Tagua Común (Parque Angostura)
 353re5QPol4,demo,pato_jergon_chico,73-100;120-134,Colbun S.A.,Yellow-billed Teal (Parque Angostura)
-pHs77sG9whk,demo,queltehue,44-47.5,Angostura del Biobío,La Fauna de Angostura del Biobío
-rUkkXsspoxs,demo,queltehue,0-24;88-100,ToToWildlife,"Southern Lapwing, Queltehue, Vanellus Chilensis. Santiago, Chile"
+aaGouM5HrfA,demo,cisne_cuello_negro,20.5-26;40-51;76-84;96-127,Multicosmos Audiovisual,CISNE DE CUELLO NEGRO - Serie Nuestras Aves
+CaP1C2hueK0,demo,huala|tagua,8-19;52-64;76-100;128-140,Observador Salvaje (Juan Lacasia),Great Grebe 4K (Podiceps major)
+2-OkXh4cv8o,demo,pato_cuchara,20-31;44-55;56-63,Fauna de Chile YT,Pato cuchara (Spatula platalea)
+mWZUC7jPfBA,demo,yeco,0-36,Rory,Yeco (Phalacrocorax brasilianus)
+bd77C6IWPZE,demo,pato_rana_pico_delgado,2-26;28-50,Joaquin Cordua,"Pato rana de pico delgado (Oxyura vittata), Humedal de Batuco, Región Metropolitana, Chile"
 AR021xjYsEQ,demo,gaviota_franklin,8-27;48-62;84-104,Juan Tassara,GAVIOTA DE FRANKLIN (Leucophaeus pipixcan)
-JNi18D58eN8,demo,gaviota_dominicana,0-25,Guillaume Thomas Doerig,Kelp Gull (Larus dominicanus) | Gaviota dominicana | Punta de Tralca (CHILE)
 4L6TeQ2B2tE,contingency,tagua,12-46;56-74;128-150,Fauna de Chile YT,Tagua común o Focha de ligas (Fulica armillata) Red-gartered Coot
 kXGnychU2sY,contingency,tagua,0-24,Guillaume Thomas Doerig,Red-gartered Coot (Fulica armillata) | Tagua común | Humedal El Membrillo (CHILE)
 X-D3qTKXrVY,contingency,pato_jergon_chico,0-30,Juan Tassara,PATO JERGON CHICO (Anas flavirostris)
 23zgToWxRj8,contingency,pato_jergon_chico,4-20,Katrucheo,Pato jergón chico (Anas flavirostris) en Humedal Angachilla (Valdivia)
-cB_WVgz0fRg,contingency,queltehue,2-20,PABLOVALLEJOSFRIAS,QUELTEHUE (Vanellus chilensis chilensis) aves zona central
+WY2L5haHJdE,contingency,cisne_cuello_negro|tagua,12.5-24;26-34;46-56;112-135,Fauna de Chile YT,Cisne de Cuello Negro (Cygnus melancoryphus)
+XCT26IWKgVE,contingency,huala,2-20;24-42,Observador Salvaje (Juan Lacasia),Great Grebe (Podiceps major)
+xU9iM8eVjbQ,contingency,pato_cuchara,0-25;28-50,Rory,Pato cuchara (Spatula platalea)
+xSsZTtCJ0r4,contingency,yeco,16-34;48-60,Fauna de Chile YT,Yeco (Phalacrocorax brasilianus)
+1oZClAF_SdI,contingency,pato_rana_pico_delgado,12-36;76-94,Fauna de Chile YT,Pato rana pico delgado (Oxyura vittata)
 RvdSFyb1HRA,contingency,gaviota_franklin,22-40,El Bazar de Angelo,Gaviota de Franklin 3 (Leucophaeus pipixcan) Aves de Chile
 amrthIKHntQ,contingency,gaviota_franklin,0-14,Jean Iron,Franklin's Gulls in Peru
-R6AcazEQJgQ,contingency,gaviota_dominicana,24-50,Fauna de Chile YT,Gaviota Dominicana (Larus dominicanus)

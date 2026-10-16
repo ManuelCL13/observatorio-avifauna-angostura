@@ -54,18 +54,22 @@ def test_guide_species_come_with_photo_song_and_credits(db: Database, tmp_path: 
 
     cards = species.list_cards("es")
     assert [c.key for c in cards] == [
-        "tagua",
-        "queltehue",
-        "pato_jergon_chico",
+        "cisne_cuello_negro",
         "gaviota_franklin",
-        "gaviota_dominicana",
+        "huala",
+        "pato_cuchara",
+        "pato_jergon_chico",
+        "pato_rana_pico_delgado",
+        "tagua",
+        "yeco",
     ]
     for card in cards:
         assert media.resolve(card.photo_path) is not None, card.key
         assert card.photo_credit, card.key
         assert media.resolve(card.audio_path) is not None, card.key  # every one has a song
         assert card.audio_credit, card.key
-    for key in ("pato_rana_pico_delgado", "garza_grande"):  # off the guide, can be reactivated
+    # off the guide, can be reactivated
+    for key in ("queltehue", "gaviota_dominicana", "garza_grande"):
         assert species.get_card(key, "es") is None
 
 

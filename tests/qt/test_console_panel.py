@@ -139,15 +139,15 @@ def test_tapping_a_species_opens_its_card_and_back_returns(
     qtbot: QtBot, panel: ConsolePanel
 ) -> None:
     click(qtbot, panel, "nav:catalog")
-    click(qtbot, panel, "species:gaviota_dominicana")
+    click(qtbot, panel, "species:pato_cuchara")
 
     assert panel.current == SPECIES
     shown = texts(panel)
-    assert "Gaviota dominicana" in shown
-    assert "Larus dominicanus" in shown
+    assert "Pato cuchara" in shown
+    assert "Spatula platalea" in shown
     assert "Preocupación menor" in shown
-    assert "Tamaño: 54–65 cm" in shown  # noqa: RUF001 (en dash, as displayed)
-    assert "N.º 005" in shown  # guide entry number
+    assert "Tamaño: 45–56 cm" in shown  # noqa: RUF001 (en dash, as displayed)
+    assert "N.º 004" in shown  # guide entry number
 
     click(qtbot, panel, "back")
     assert panel.current == CATALOG
@@ -169,7 +169,7 @@ def test_bird_photos_fill_the_column_width(
     qtbot: QtBot, panel: ConsolePanel, species: SpeciesRepository
 ) -> None:
     install_media(load_seed().species, panel.ctx.media)
-    panel.open_species("gaviota_dominicana")
+    panel.open_species("cisne_cuello_negro")
     QApplication.processEvents()
 
     photo = visible_widget(panel, BirdPhoto, "speciesPhoto")
@@ -334,8 +334,8 @@ def test_guide_shows_numbered_entries_for_every_species(qtbot: QtBot, panel: Con
 
     shown = texts(panel)
     assert "Guía de aves" in shown
-    assert "5 especies del humedal" in shown
-    assert {"N.º 001", "N.º 005"} <= set(shown)
+    assert "8 especies del humedal" in shown
+    assert {"N.º 001", "N.º 008"} <= set(shown)
     assert "Tagua común" in shown  # every species fully visible (no locked entries)
 
 
@@ -530,7 +530,7 @@ def test_guide_uses_more_columns_when_there_is_room(
         for b in panel.catalog.findChildren(QPushButton)
         if b.isVisible() and b.objectName().startswith("species:")
     ]
-    assert len(entries) == 5
+    assert len(entries) == 8
     assert len({entry.x() for entry in entries}) == columns
 
 

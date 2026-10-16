@@ -161,7 +161,7 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - ✅ Línea `Health:` en el log cada minuto (memoria, hilos, FPS de video e IA, fuente) y `scripts/soak_test.py` (lanza la app, la cierra al terminar, deja un CSV y juzga: memoria +5 % como máximo, comparando medianas tras 10 min de calentamiento). ⏳ Pendiente: la corrida de 8 h (idealmente con el modelo real y luego en el equipo NVIDIA, Fase 10).
 
 ## Fase 9 — Modelo de especies locales
-**Especies (decisión del usuario):** tagua común, queltehue, pato jergón chico, gaviota de Franklin y gaviota dominicana.
+**Especies (lista entregada para el aprendizaje):** cisne de cuello negro, gaviota de Franklin, huala, pato cuchara, pato jergón chico, pato rana de pico delgado, tagua común y yeco (8 clases).
 
 **Regla:** el modelo se entrena con imágenes y videos propios de la Fase 9, **nunca** con `assets/test_video.mp4` ni `assets/contingency.mp4` (armados con `scripts/build_videos.py`), que sirven para mostrar el sistema funcionando con aves que el modelo no vio.
 
@@ -170,7 +170,7 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - `dataset.yaml`, `train.py` (fine-tuning desde yolov8n/yolo11n), `evaluate.py` (mAP y matriz de confusión).
 - Cambio de pesos vía `vision.weights` y mapeo `model_class_name → species` en la DB.
 
-**Criterios de aceptación:** el modelo entrenado reconoce las 4 especies con mAP50 aceptable (umbral a definir con datos reales).
+**Criterios de aceptación:** el modelo entrenado reconoce las 8 especies con mAP50 aceptable (umbral a definir con datos reales).
 
 ## Fase 10 — Despliegue y endurecimiento *(posterior)*
 - Script o instalador para el PC del parque (`uv sync --extra cu128`, accesos directos, `config.toml` a partir de `config.prod.example.toml`).

@@ -388,11 +388,11 @@ def test_deactivated_cards_are_folded_away_in_the_list(
             if w.objectName().startswith("edit:") and w.isVisible()
         }
 
-    assert "garza_grande" not in listed() and "queltehue" in listed()
-    assert "Ver dadas de baja (4)" in texts(panel)
+    assert "garza_grande" not in listed() and "yeco" in listed()
+    assert "Ver dadas de baja (5)" in texts(panel)
 
     click(qtbot, panel, "toggleInactive")
-    assert {"garza_grande", "pato_maicero", "pato_rana_pico_delgado"} <= listed()
+    assert {"garza_grande", "pato_maicero", "queltehue", "gaviota_dominicana"} <= listed()
     assert "Ocultar dadas de baja" in texts(panel)
 
 

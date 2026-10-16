@@ -1,5 +1,5 @@
 {
-  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = las aves más comunes según el guía del parque (entrevista), con el queltehue en lugar del pato rana; pato rana de pico delgado (sin canto libre), pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos y cantos en seed/media/ con licencias libres (créditos en seed/media/CREDITS.md). model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
+  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = lista entregada para el aprendizaje (dataset de la Fase 9): cisne de cuello negro, gaviota de Franklin, huala, pato cuchara, pato jergón chico, pato rana de pico delgado, tagua común y yeco. Queltehue, gaviota dominicana, pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos (licencias libres) y cantos (algunos de xeno-canto con licencia No comercial, uso académico) en seed/media/, créditos en seed/media/CREDITS.md. model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
   "species": [
     {
       "key": "ave",
@@ -24,82 +24,30 @@
       }
     },
     {
-      "key": "tagua",
-      "scientific_name": "Fulica armillata",
-      "size_cm_min": 43,
-      "size_cm_max": 55,
+      "key": "cisne_cuello_negro",
+      "scientific_name": "Cygnus melancoryphus",
+      "size_cm_min": 102,
+      "size_cm_max": 124,
       "conservation_status": "LC",
       "sort_order": 10,
+      "photo_path": "photos/cisne_cuello_negro.jpg",
+      "audio_path": "audio/cisne_cuello_negro.mp3",
+      "photo_credit": "Charles J. Sharp (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Bernabé López-Lanus (xeno-canto XC48076) · CC BY-NC-SA 3.0",
       "texts": {
         "es": {
-          "common_name": "Tagua común",
-          "habitat": "Lagunas, embalses y ríos de aguas tranquilas con abundante vegetación acuática.",
-          "diet": "Principalmente plantas acuáticas y algas, que obtiene en la superficie o sumergiéndose. También come pequeños invertebrados.",
-          "description": "Ave acuática de plumaje negro, con pico y escudete frontal amarillos separados por una mancha roja. Sobre sus patas tiene unas «ligas» rojas. Construye nidos flotantes con vegetación."
+          "common_name": "Cisne de cuello negro",
+          "habitat": "Lagunas, humedales costeros, estuarios y ríos tranquilos con abundantes plantas acuáticas.",
+          "diet": "Plantas acuáticas sumergidas, que alcanza estirando su largo cuello bajo el agua.",
+          "description": "El cisne más grande de Sudamérica: cuerpo blanco, cuello y cabeza negros y una carnosidad roja en la base del pico. Suele formar parejas estables, y sus crías viajan sobre el lomo de sus padres durante las primeras semanas."
         },
         "en": {
-          "common_name": "Red-gartered Coot",
-          "habitat": "Lagoons, reservoirs and slow rivers with plenty of aquatic vegetation.",
-          "diet": "Mainly aquatic plants and algae, taken at the surface or by diving. It also eats small invertebrates.",
-          "description": "A black waterbird with a yellow bill and frontal shield separated by a red spot. It has red «garters» on its legs. It builds floating nests out of vegetation."
-        }
-      },
-      "photo_path": "photos/tagua.jpg",
-      "audio_path": "audio/tagua.mp3",
-      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
-      "audio_credit": "Franco Arenas (iNaturalist) · CC BY 4.0"
-    },
-    {
-      "key": "queltehue",
-      "scientific_name": "Vanellus chilensis",
-      "size_cm_min": 32,
-      "size_cm_max": 38,
-      "conservation_status": "LC",
-      "sort_order": 20,
-      "photo_path": "photos/queltehue.jpg",
-      "audio_path": "audio/queltehue.mp3",
-      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
-      "audio_credit": "Nicolas Olejnik (iNaturalist) · CC BY 4.0",
-      "texts": {
-        "es": {
-          "common_name": "Queltehue",
-          "habitat": "Praderas, orillas de lagos, embalses y ríos, campos de cultivo y hasta parques y canchas de las ciudades.",
-          "diet": "Insectos, lombrices, larvas y otros pequeños invertebrados que busca caminando por el pasto o la orilla.",
-          "description": "Ave de patas largas y rojizas, con un fino copete en la nuca, pecho negro y alas con brillos verdes y morados. En cada ala tiene un espolón rojo. Es famosa por su grito fuerte, «teru-teru», con el que avisa a todo el humedal cuando alguien se acerca: por eso se le llama el guardián del campo. Defiende su nido con vuelos rasantes."
-        },
-        "en": {
-          "common_name": "Southern Lapwing",
-          "habitat": "Grasslands, shores of lakes, reservoirs and rivers, farmland and even city parks and playing fields.",
-          "diet": "Insects, earthworms, larvae and other small invertebrates that it finds walking through grass or along the shore.",
-          "description": "A bird with long reddish legs, a thin crest on the back of the head, a black breast and wings with green and purple sheen. Each wing has a red spur. It is famous for its loud «teru-teru» call, which warns the whole wetland when someone approaches: that is why it is called the guardian of the fields. It defends its nest with low swooping flights."
+          "common_name": "Black-necked Swan",
+          "habitat": "Lagoons, coastal wetlands, estuaries and calm rivers with plenty of aquatic plants.",
+          "diet": "Submerged aquatic plants, which it reaches by stretching its long neck under the water.",
+          "description": "The largest swan in South America: white body, black neck and head, and a red fleshy knob at the base of the bill. Pairs usually stay together, and the cygnets ride on their parents' backs during their first weeks."
         }
       }
-    },
-    {
-      "key": "pato_jergon_chico",
-      "scientific_name": "Anas flavirostris",
-      "size_cm_min": 35,
-      "size_cm_max": 43,
-      "conservation_status": "LC",
-      "sort_order": 30,
-      "texts": {
-        "es": {
-          "common_name": "Pato jergón chico",
-          "habitat": "Lagunas, ríos, embalses y campos inundados.",
-          "diet": "Semillas, plantas acuáticas e invertebrados que filtra en aguas poco profundas.",
-          "description": "Pato pequeño de cabeza café moteada y pico amarillo con una línea negra al centro. Suele verse en parejas o grupos, y su llamado es un silbido corto y agudo."
-        },
-        "en": {
-          "common_name": "Yellow-billed Teal",
-          "habitat": "Lagoons, rivers, reservoirs and flooded fields.",
-          "diet": "Seeds, aquatic plants and invertebrates that it filters in shallow water.",
-          "description": "A small duck with a speckled brown head and a yellow bill with a black central stripe. Usually seen in pairs or groups; its call is a short, high whistle."
-        }
-      },
-      "photo_path": "photos/pato_jergon_chico.jpg",
-      "audio_path": "audio/pato_jergon_chico.mp3",
-      "photo_credit": "Charles J. Sharp (Wikimedia Commons) · CC BY-SA 4.0",
-      "audio_credit": "Eduardo Luis Beltrocco (iNaturalist) · CC BY 4.0"
     },
     {
       "key": "gaviota_franklin",
@@ -107,7 +55,7 @@
       "size_cm_min": 32,
       "size_cm_max": 38,
       "conservation_status": "LC",
-      "sort_order": 40,
+      "sort_order": 20,
       "photo_path": "photos/gaviota_franklin.jpg",
       "audio_path": "audio/gaviota_franklin.mp3",
       "photo_credit": "dbmcc09 (Wikimedia Commons) · CC BY 4.0",
@@ -128,12 +76,196 @@
       }
     },
     {
+      "key": "huala",
+      "scientific_name": "Podiceps major",
+      "size_cm_min": 67,
+      "size_cm_max": 78,
+      "conservation_status": "LC",
+      "sort_order": 30,
+      "photo_path": "photos/huala.jpg",
+      "audio_path": "audio/huala.mp3",
+      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Gabriel Morales (xeno-canto XC870891) · CC BY-NC-SA 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Huala",
+          "habitat": "Lagunas, embalses, ríos de corriente lenta y bahías costeras protegidas.",
+          "diet": "Principalmente peces, y también crustáceos e insectos acuáticos, que caza buceando.",
+          "description": "El zambullidor más grande de América: cuello largo y rojizo, cabeza gris con un pequeño copete y pico largo y fino. Sus patas están muy atrás del cuerpo, así que nada y bucea muy bien pero casi nunca sale del agua. Hace un nido flotante y lleva a sus crías en el lomo. Su canto parece un lamento."
+        },
+        "en": {
+          "common_name": "Great Grebe",
+          "habitat": "Lagoons, reservoirs, slow rivers and sheltered coastal bays.",
+          "diet": "Mainly fish, and also crustaceans and aquatic insects, which it catches by diving.",
+          "description": "The largest grebe in the Americas: long reddish neck, grey head with a small crest and a long, thin bill. Its legs are set far back on its body, so it swims and dives superbly but hardly ever leaves the water. It builds a floating nest and carries its chicks on its back. Its call sounds like a lament."
+        }
+      }
+    },
+    {
+      "key": "pato_cuchara",
+      "scientific_name": "Spatula platalea",
+      "size_cm_min": 45,
+      "size_cm_max": 56,
+      "conservation_status": "LC",
+      "sort_order": 40,
+      "photo_path": "photos/pato_cuchara.jpg",
+      "audio_path": "audio/pato_cuchara.mp3",
+      "photo_credit": "Hugo Hulsberg (Wikimedia Commons) · CC0",
+      "audio_credit": "Bernabé López-Lanus (xeno-canto XC44468) · CC BY-NC-SA 3.0",
+      "texts": {
+        "es": {
+          "common_name": "Pato cuchara",
+          "habitat": "Lagunas y humedales de agua dulce poco profundos, con vegetación en las orillas.",
+          "diet": "Pequeños animales acuáticos, semillas y plancton, que filtra del agua con su pico.",
+          "description": "Su pico es largo y ancho como una cuchara, con bordes que funcionan como un colador para filtrar el alimento. El macho es color canela con pintas negras, cabeza clara y ojo blanco; la hembra es café moteada."
+        },
+        "en": {
+          "common_name": "Red Shoveler",
+          "habitat": "Shallow freshwater lagoons and wetlands with vegetation along the shore.",
+          "diet": "Small aquatic animals, seeds and plankton, which it filters from the water with its bill.",
+          "description": "Its bill is long and wide like a spoon, with edges that work like a sieve to filter food. The male is cinnamon with black spots, a pale head and a white eye; the female is mottled brown."
+        }
+      }
+    },
+    {
+      "key": "pato_jergon_chico",
+      "scientific_name": "Anas flavirostris",
+      "size_cm_min": 35,
+      "size_cm_max": 43,
+      "conservation_status": "LC",
+      "sort_order": 50,
+      "texts": {
+        "es": {
+          "common_name": "Pato jergón chico",
+          "habitat": "Lagunas, ríos, embalses y campos inundados.",
+          "diet": "Semillas, plantas acuáticas e invertebrados que filtra en aguas poco profundas.",
+          "description": "Pato pequeño de cabeza café moteada y pico amarillo con una línea negra al centro. Suele verse en parejas o grupos, y su llamado es un silbido corto y agudo."
+        },
+        "en": {
+          "common_name": "Yellow-billed Teal",
+          "habitat": "Lagoons, rivers, reservoirs and flooded fields.",
+          "diet": "Seeds, aquatic plants and invertebrates that it filters in shallow water.",
+          "description": "A small duck with a speckled brown head and a yellow bill with a black central stripe. Usually seen in pairs or groups; its call is a short, high whistle."
+        }
+      },
+      "photo_path": "photos/pato_jergon_chico.jpg",
+      "audio_path": "audio/pato_jergon_chico.mp3",
+      "photo_credit": "Charles J. Sharp (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Eduardo Luis Beltrocco (iNaturalist) · CC BY 4.0"
+    },
+    {
+      "key": "pato_rana_pico_delgado",
+      "scientific_name": "Oxyura vittata",
+      "size_cm_min": 36,
+      "size_cm_max": 46,
+      "conservation_status": "LC",
+      "sort_order": 60,
+      "photo_path": "photos/pato_rana_pico_delgado.jpg",
+      "photo_credit": "Mariano Cosentino (Wikimedia Commons) · CC BY 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Pato rana de pico delgado",
+          "habitat": "Lagunas y embalses de agua dulce con totorales y vegetación densa en las orillas.",
+          "diet": "Larvas de insectos, pequeños crustáceos, semillas y plantas acuáticas, que busca buceando.",
+          "description": "Pato buceador de cola rígida, que a menudo lleva levantada. En época de reproducción el macho tiene el cuerpo castaño rojizo, la cabeza negra y el pico celeste; la hembra es café, con una franja clara en la mejilla. Sus patas están muy atrás del cuerpo: es un gran buceador, pero camina con torpeza en tierra."
+        },
+        "en": {
+          "common_name": "Lake Duck",
+          "habitat": "Freshwater lagoons and reservoirs with reed beds and dense vegetation along the shore.",
+          "diet": "Insect larvae, small crustaceans, seeds and aquatic plants, found by diving.",
+          "description": "A diving duck with a stiff tail, often held upright. In the breeding season the male has a reddish-chestnut body, a black head and a sky-blue bill; the female is brown with a pale stripe on the cheek. Its legs are set far back on the body: a superb diver, but clumsy on land."
+        }
+      },
+      "active": true,
+      "audio_path": "audio/pato_rana_pico_delgado.mp3",
+      "audio_credit": "Bernabé López-Lanus (xeno-canto XC44471) · CC BY-NC-SA 3.0"
+    },
+    {
+      "key": "tagua",
+      "scientific_name": "Fulica armillata",
+      "size_cm_min": 43,
+      "size_cm_max": 55,
+      "conservation_status": "LC",
+      "sort_order": 70,
+      "texts": {
+        "es": {
+          "common_name": "Tagua común",
+          "habitat": "Lagunas, embalses y ríos de aguas tranquilas con abundante vegetación acuática.",
+          "diet": "Principalmente plantas acuáticas y algas, que obtiene en la superficie o sumergiéndose. También come pequeños invertebrados.",
+          "description": "Ave acuática de plumaje negro, con pico y escudete frontal amarillos separados por una mancha roja. Sobre sus patas tiene unas «ligas» rojas. Construye nidos flotantes con vegetación."
+        },
+        "en": {
+          "common_name": "Red-gartered Coot",
+          "habitat": "Lagoons, reservoirs and slow rivers with plenty of aquatic vegetation.",
+          "diet": "Mainly aquatic plants and algae, taken at the surface or by diving. It also eats small invertebrates.",
+          "description": "A black waterbird with a yellow bill and frontal shield separated by a red spot. It has red «garters» on its legs. It builds floating nests out of vegetation."
+        }
+      },
+      "photo_path": "photos/tagua.jpg",
+      "audio_path": "audio/tagua.mp3",
+      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Franco Arenas (iNaturalist) · CC BY 4.0"
+    },
+    {
+      "key": "yeco",
+      "scientific_name": "Nannopterum brasilianum",
+      "size_cm_min": 58,
+      "size_cm_max": 73,
+      "conservation_status": "LC",
+      "sort_order": 80,
+      "photo_path": "photos/yeco.jpg",
+      "audio_path": "audio/yeco.mp3",
+      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Cristian Pinto Fernández (xeno-canto XC1169256) · CC BY-NC-SA 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Yeco",
+          "habitat": "Costas, ríos, lagos y embalses, desde el nivel del mar hasta la cordillera.",
+          "diet": "Peces, que persigue buceando bajo el agua impulsado por sus patas.",
+          "description": "Ave negra de cuello largo y pico terminado en gancho. Sus plumas no son del todo impermeables: después de bucear se posa con las alas abiertas para secarlas al sol. Anida en colonias, en árboles cerca del agua."
+        },
+        "en": {
+          "common_name": "Neotropic Cormorant",
+          "habitat": "Coasts, rivers, lakes and reservoirs, from sea level up to the mountains.",
+          "diet": "Fish, which it chases underwater propelled by its feet.",
+          "description": "A black bird with a long neck and a hooked bill. Its feathers are not fully waterproof: after diving it perches with its wings spread to dry them in the sun. It nests in colonies, in trees near the water."
+        }
+      }
+    },
+    {
+      "key": "queltehue",
+      "scientific_name": "Vanellus chilensis",
+      "size_cm_min": 32,
+      "size_cm_max": 38,
+      "conservation_status": "LC",
+      "sort_order": 90,
+      "photo_path": "photos/queltehue.jpg",
+      "audio_path": "audio/queltehue.mp3",
+      "photo_credit": "Dick Daniels (Wikimedia Commons) · CC BY-SA 4.0",
+      "audio_credit": "Nicolas Olejnik (iNaturalist) · CC BY 4.0",
+      "texts": {
+        "es": {
+          "common_name": "Queltehue",
+          "habitat": "Praderas, orillas de lagos, embalses y ríos, campos de cultivo y hasta parques y canchas de las ciudades.",
+          "diet": "Insectos, lombrices, larvas y otros pequeños invertebrados que busca caminando por el pasto o la orilla.",
+          "description": "Ave de patas largas y rojizas, con un fino copete en la nuca, pecho negro y alas con brillos verdes y morados. En cada ala tiene un espolón rojo. Es famosa por su grito fuerte, «teru-teru», con el que avisa a todo el humedal cuando alguien se acerca: por eso se le llama el guardián del campo. Defiende su nido con vuelos rasantes."
+        },
+        "en": {
+          "common_name": "Southern Lapwing",
+          "habitat": "Grasslands, shores of lakes, reservoirs and rivers, farmland and even city parks and playing fields.",
+          "diet": "Insects, earthworms, larvae and other small invertebrates that it finds walking through grass or along the shore.",
+          "description": "A bird with long reddish legs, a thin crest on the back of the head, a black breast and wings with green and purple sheen. Each wing has a red spur. It is famous for its loud «teru-teru» call, which warns the whole wetland when someone approaches: that is why it is called the guardian of the fields. It defends its nest with low swooping flights."
+        }
+      },
+      "active": false
+    },
+    {
       "key": "gaviota_dominicana",
       "scientific_name": "Larus dominicanus",
       "size_cm_min": 54,
       "size_cm_max": 65,
       "conservation_status": "LC",
-      "sort_order": 50,
+      "sort_order": 95,
       "photo_path": "photos/gaviota_dominicana.jpg",
       "audio_path": "audio/gaviota_dominicana.mp3",
       "photo_credit": "maxymax13 (Wikimedia Commons) · CC BY-SA 4.0",
@@ -151,30 +283,6 @@
           "diet": "Omnivorous and opportunistic: fish, molluscs, crustaceans, carrion and food scraps. It breaks shells by dropping them onto rocks from the air.",
           "description": "A large gull with a white head and body, black back and wings, greenish-yellow legs and a yellow bill with a red spot. Chicks peck at that spot to ask their parents for food. Young birds are mottled brown and take about three to four years to reach adult plumage."
         }
-      }
-    },
-    {
-      "key": "pato_rana_pico_delgado",
-      "scientific_name": "Oxyura vittata",
-      "size_cm_min": 36,
-      "size_cm_max": 46,
-      "conservation_status": "LC",
-      "sort_order": 55,
-      "photo_path": "photos/pato_rana_pico_delgado.jpg",
-      "photo_credit": "Mariano Cosentino (Wikimedia Commons) · CC BY 4.0",
-      "texts": {
-        "es": {
-          "common_name": "Pato rana de pico delgado",
-          "habitat": "Lagunas y embalses de agua dulce con totorales y vegetación densa en las orillas.",
-          "diet": "Larvas de insectos, pequeños crustáceos, semillas y plantas acuáticas, que busca buceando.",
-          "description": "Pato buceador de cola rígida, que a menudo lleva levantada. En época de reproducción el macho tiene el cuerpo castaño rojizo, la cabeza negra y el pico celeste; la hembra es café, con una franja clara en la mejilla. Sus patas están muy atrás del cuerpo: es un gran buceador, pero camina con torpeza en tierra."
-        },
-        "en": {
-          "common_name": "Lake Duck",
-          "habitat": "Freshwater lagoons and reservoirs with reed beds and dense vegetation along the shore.",
-          "diet": "Insect larvae, small crustaceans, seeds and aquatic plants, found by diving.",
-          "description": "A diving duck with a stiff tail, often held upright. In the breeding season the male has a reddish-chestnut body, a black head and a sky-blue bill; the female is brown with a pale stripe on the cheek. Its legs are set far back on the body: a superb diver, but clumsy on land."
-        }
       },
       "active": false
     },
@@ -184,7 +292,7 @@
       "size_cm_min": 45,
       "size_cm_max": 55,
       "conservation_status": "LC",
-      "sort_order": 60,
+      "sort_order": 100,
       "texts": {
         "es": {
           "common_name": "Pato maicero",
@@ -207,7 +315,7 @@
       "size_cm_min": 85,
       "size_cm_max": 102,
       "conservation_status": "LC",
-      "sort_order": 70,
+      "sort_order": 110,
       "texts": {
         "es": {
           "common_name": "Garza grande",
@@ -230,7 +338,7 @@
       "size_cm_min": 55,
       "size_cm_max": 66,
       "conservation_status": "LC",
-      "sort_order": 80,
+      "sort_order": 120,
       "texts": {
         "es": {
           "common_name": "Garza chica",
