@@ -69,29 +69,39 @@ class VideoWorker(QThread):
         backoff = INITIAL_BACKOFF_S
         while not self._stop_event.is_set():
             self._reopen.clear()
-            source = self._source_factory()
+            try:
+                if self._play_source(backoff):
+                    backoff = INITIAL_BACKOFF_S
+                    continue
+            except Exception:  # a decoder or driver error must never end the capture thread
+                log.exception("%s: source failed, retrying in %.1fs", self.objectName(), backoff)
+            self._stop_event.wait(backoff)
+            backoff = min(backoff * 2, self._reconnect_max_s)
+        log.info("%s: stopped", self.objectName())
+
+    def _play_source(self, backoff: float) -> bool:
+        """Open a fresh source and read it until it is lost, replaced or stopped.
+        False if it could not be opened."""
+        source = self._source_factory()
+        try:
             if not source.open():
-                source.release()
                 log.warning(
                     "%s: cannot open %s, retrying in %.1fs", self.objectName(), source.name, backoff
                 )
-                self._stop_event.wait(backoff)
-                backoff = min(backoff * 2, self._reconnect_max_s)
-                continue
-
+                return False
             log.info("%s: connected to %s", self.objectName(), source.name)
-            backoff = INITIAL_BACKOFF_S
             self.connection_changed.emit(True)
             try:
                 self._read_loop(source)
             finally:
-                source.release()
                 self.connection_changed.emit(False)
-            if self._reopen.is_set():
-                log.info("%s: switching source", self.objectName())
-            elif not self._stop_event.is_set():
-                log.warning("%s: lost %s, reconnecting", self.objectName(), source.name)
-        log.info("%s: stopped", self.objectName())
+        finally:
+            source.release()
+        if self._reopen.is_set():
+            log.info("%s: switching source", self.objectName())
+        elif not self._stop_event.is_set():
+            log.warning("%s: lost %s, reconnecting", self.objectName(), source.name)
+        return True
 
     def _read_loop(self, source: FrameSource) -> None:
         pace_fps = source.pace_fps

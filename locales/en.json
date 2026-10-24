@@ -10,6 +10,7 @@
   "hud.ai.ready": "AI: {device} · {fps:.1f} FPS · {ms:.0f} ms",
   "hud.birds": "Birds on screen: {now} · Sightings today: {today}",
   "hud.birds.contingency": "Birds on screen: {now} · Sightings today: {today} (contingency: not counted)",
+  "video.contingency_banner": "Backup mode – recorded demo video, not live",
   "console.title": "Bird Observatory",
   "console.lang.es": "Español",
   "console.lang.en": "English",

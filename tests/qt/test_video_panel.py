@@ -129,6 +129,29 @@ def test_outage_keeps_detecting_on_contingency_without_counting_sightings(
     qtbot.waitUntil(lambda: bool(window.video_view.visible_boxes()), timeout=WAIT_MS)
 
 
+def test_contingency_video_shows_a_banner_to_visitors(
+    qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline, species: SpeciesRepository
+) -> None:
+    state = AppState(I18n("es"), "es")
+    window = VideoPanel(state, video, vision, species, debug=False, box_max_age_s=1.0)
+    qtbot.addWidget(window)
+    window.show()
+    qtbot.waitUntil(lambda: window.video_view.current_frame is not None, timeout=WAIT_MS)
+    assert window.video_view.banner == ""
+
+    video.simulate_outage(True)
+    qtbot.waitUntil(lambda: video.active_source is SourceKind.CONTINGENCY, timeout=WAIT_MS)
+    assert window.video_view.banner.startswith("Modo contingencia")
+    window.video_view.grab()  # paints the banner without errors
+
+    state.set_language("en")
+    assert window.video_view.banner.startswith("Backup mode")
+
+    video.simulate_outage(False)
+    qtbot.waitUntil(lambda: video.active_source is SourceKind.LIVE, timeout=WAIT_MS)
+    assert window.video_view.banner == ""
+
+
 def test_editing_the_species_card_updates_labels_live(
     qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline, species: SpeciesRepository
 ) -> None:

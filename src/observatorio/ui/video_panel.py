@@ -1,4 +1,5 @@
-"""Live video with detection boxes, species names and the debug HUD.
+"""Live video with detection boxes, species names, the contingency banner and the
+debug HUD.
 
 A plain widget so the ScreenManager can place it on the wall display (dual mode) or
 beside the console in one window (single-monitor 70/30 mode).
@@ -55,6 +56,10 @@ class VideoPanel(QWidget):
         species.content_changed.connect(self._on_names_changed)
         state.language_changed.connect(self._on_names_changed)
         self.video_view.box_tapped.connect(self._on_box_tapped)
+        # Visitors must never take the recorded birds for live ones (shown in every mode).
+        video.source_changed.connect(self.refresh_banner)
+        state.language_changed.connect(self.refresh_banner)
+        self.refresh_banner()
 
         if debug:
             # Application-wide: works whichever window (wall or console) has focus.
@@ -101,6 +106,10 @@ class VideoPanel(QWidget):
         card = self._species.card_for_class(class_name, self._i18n.language)
         if card is not None:
             self.species_tapped.emit(card.key)
+
+    def refresh_banner(self, *_args: object) -> None:
+        live = self._video.active_source is SourceKind.LIVE
+        self.video_view.set_banner("" if live else self._i18n.t("video.contingency_banner"))
 
     def toggle_simulated_outage(self) -> None:
         self._video.simulate_outage(not self._video.outage_simulated)

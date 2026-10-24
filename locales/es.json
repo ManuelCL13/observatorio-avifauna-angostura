@@ -10,6 +10,7 @@
   "hud.ai.ready": "IA: {device} · {fps:.1f} FPS · {ms:.0f} ms",
   "hud.birds": "Aves en pantalla: {now} · Avistamientos hoy: {today}",
   "hud.birds.contingency": "Aves en pantalla: {now} · Avistamientos hoy: {today} (contingencia: no suman)",
+  "video.contingency_banner": "Modo contingencia – video de demostración, no es en vivo",
   "console.title": "Observatorio de Aves",
   "console.lang.es": "Español",
   "console.lang.en": "English",

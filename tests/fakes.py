@@ -29,12 +29,18 @@ class FakeSource:
     """In-memory FrameSource: yields ``frames`` frames (or forever) then reports loss."""
 
     def __init__(
-        self, frames: int | None = None, fail_open: bool = False, pace_fps: float | None = None
+        self,
+        frames: int | None = None,
+        fail_open: bool = False,
+        pace_fps: float | None = None,
+        crash_after: int | None = None,
     ) -> None:
+        """``crash_after``: ``read()`` raises after that many frames (a decoder failure)."""
         self.name = "fake"
         self._frames = frames
         self._fail_open = fail_open
         self._pace_fps = pace_fps
+        self._crash_after = crash_after
         self.reads = 0
         self.released = False
 
@@ -48,6 +54,8 @@ class FakeSource:
     def read(self) -> BgrImage | None:
         if self._frames is not None and self.reads >= self._frames:
             return None
+        if self._crash_after is not None and self.reads >= self._crash_after:
+            raise RuntimeError("simulated decoder failure")
         self.reads += 1
         return make_image(self.reads)
 

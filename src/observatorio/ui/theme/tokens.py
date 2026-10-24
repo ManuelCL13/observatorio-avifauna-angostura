@@ -61,6 +61,14 @@ BOX_LINE_PX = 3
 BOX_LABEL_MIN_PX = 16
 BOX_LABEL_HEIGHT_RATIO = 1 / 36  # label font grows with the video height (wall display)
 
+# Contingency banner, always shown to visitors while the recorded video plays (so its
+# birds are not taken for live ones): white on brand dark blue, 5.9:1 (ON_PRIMARY on
+# PRIMARY in TEXT_PAIRS).
+BANNER_BACKGROUND = QColor(BRAND_DARK_BLUE)
+BANNER_TEXT = QColor(255, 255, 255)
+BANNER_MIN_PX = 18
+BANNER_HEIGHT_RATIO = 1 / 28
+
 # --- Console palette ---------------------------------------------------------------------
 
 BACKGROUND = "#F4F7F9"  # cool near-white

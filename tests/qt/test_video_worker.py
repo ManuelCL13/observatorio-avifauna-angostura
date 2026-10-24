@@ -62,6 +62,18 @@ def test_reconnects_after_losing_the_source(
     qtbot.waitUntil(lambda: events[:3] == [True, False, True], timeout=WAIT_MS)
 
 
+def test_survives_a_source_that_raises_and_reconnects(
+    qtbot: QtBot, slot: LatestFrameSlot, workers: list[VideoWorker]
+) -> None:
+    broken, healthy = FakeSource(crash_after=3), FakeSource()
+    worker = make_worker(SourceSequence(broken, healthy), slot, workers)
+    worker.start()
+
+    qtbot.waitUntil(lambda: healthy.reads > 0, timeout=WAIT_MS)
+    assert broken.released
+    assert worker.isRunning()
+
+
 def test_retries_when_open_fails(
     qtbot: QtBot, slot: LatestFrameSlot, workers: list[VideoWorker]
 ) -> None:

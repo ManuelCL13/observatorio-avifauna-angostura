@@ -77,6 +77,7 @@ class VideoView(QWidget):
         self._frame: Frame | None = None
         self._overlay: Overlay | None = None
         self._hud_lines: list[str] = []
+        self._banner = ""
         self._fps = RateMeter()
 
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
@@ -112,6 +113,16 @@ class VideoView(QWidget):
         self._hud_lines = lines
         self.update()
 
+    @property
+    def banner(self) -> str:
+        return self._banner
+
+    def set_banner(self, text: str) -> None:
+        """Notice centred at the top of the video ("" hides it)."""
+        if text != self._banner:
+            self._banner = text
+            self.update()
+
     def box_at(self, point: QPointF) -> OverlayBox | None:
         """Visible box under ``point`` (widget coordinates). Each box's hit area is grown
         to the 44 px touch minimum, since distant birds get tiny boxes; with overlaps,
@@ -145,6 +156,7 @@ class VideoView(QWidget):
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 (Qt override)
         painter = QPainter(self)
         painter.fillRect(self.rect(), tokens.VIDEO_BACKGROUND)
+        target = self.rect()
         if self._frame is not None:
             image = self._frame.qimage
             target = fit_rect(image.size(), self.rect())
@@ -153,6 +165,8 @@ class VideoView(QWidget):
             boxes = self.visible_boxes()
             if boxes:
                 self._paint_boxes(painter, boxes, image.size(), target)
+        if self._banner:
+            self._paint_banner(painter, target)
         if self._hud_lines:
             self._paint_hud(painter)
         painter.end()
@@ -183,6 +197,27 @@ class VideoView(QWidget):
             painter.fillRect(label, tokens.BOX_COLOR)
             painter.setPen(tokens.BOX_LABEL_TEXT)
             painter.drawText(label, Qt.AlignmentFlag.AlignCenter, box.label)
+
+    def _paint_banner(self, painter: QPainter, target: QRect) -> None:
+        font = QFont()
+        font.setFamilies(tokens.FONT_FAMILIES)
+        font.setPixelSize(
+            max(tokens.BANNER_MIN_PX, round(target.height() * tokens.BANNER_HEIGHT_RATIO))
+        )
+        font.setBold(True)
+        painter.setFont(font)
+        metrics = painter.fontMetrics()
+        padding = font.pixelSize() // 2
+        text = metrics.elidedText(
+            self._banner, Qt.TextElideMode.ElideRight, target.width() - 4 * padding
+        )
+        width = metrics.horizontalAdvance(text) + 4 * padding
+        height = metrics.height() + 2 * padding
+        # At the top: the bottom corners usually hold the video's author credit.
+        box = QRect(target.center().x() - width // 2, target.top() + padding, width, height)
+        painter.fillRect(box, tokens.BANNER_BACKGROUND)
+        painter.setPen(tokens.BANNER_TEXT)
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
 
     def _paint_hud(self, painter: QPainter) -> None:
         painter.setFont(self._hud_font)
