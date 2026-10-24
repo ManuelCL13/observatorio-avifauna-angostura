@@ -13,6 +13,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Crear admin: `uv run python scripts/create_admin.py`
 - Arranque automático (usuario actual, HKCU Run → supervisor): `uv run python scripts/autostart.py install | uninstall | status | start`. Supervisor a mano: `uv run python -m observatorio.launcher` (reabre la app si termina con código ≠ 0; con 0 se detiene)
 - Prueba larga: `uv run python scripts/soak_test.py --hours 8` (`--hours 0.2 --fake --interval 5 --warmup 1` = corta; `--analyze` juzga el log existente). Lee las líneas `Health:` que la app escribe cada `logging.health_interval_s`
+- Respaldos de la base: la app copia `data/observatorio.db` una vez al día (al iniciar, antes de migrar, y revisa cada hora) a `data/backups/<nombre>-AAAA-MM-DD.db` y guarda las últimas `data.backup_keep`. A mano: `uv run python scripts/backup.py list | now | export <carpeta o pendrive> | restore <fecha o ruta>` (`restore` exige el programa cerrado y guarda antes la base actual como `antes-de-restaurar-*.db`; `export` lleva copias + `data/media`, nunca `config.toml`). Un respaldo fallido solo se registra: nunca detiene el kiosco
 - Shell: PowerShell (Windows). No usar `&&`; encadenar con `;`.
 - Repositorio: GitHub **privado** `ManuelCL13/observatorio-avifauna-angostura` (remote `origin`, rama `main`). Hacer `git push` al cerrar cada fase. Nunca versionar `config.toml`, `data/`, modelos ni videos (ya están en `.gitignore`).
 

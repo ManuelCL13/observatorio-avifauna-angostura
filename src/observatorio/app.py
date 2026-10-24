@@ -6,7 +6,7 @@ import logging
 import platform
 import sys
 
-from PySide6.QtCore import QLockFile
+from PySide6.QtCore import QLockFile, QTimer
 from PySide6.QtWidgets import QApplication
 
 from observatorio import __version__
@@ -16,6 +16,7 @@ from observatorio.core.health import HealthLog
 from observatorio.core.inactivity import InactivityWatcher
 from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
+from observatorio.data.backup import DatabaseBackup
 from observatorio.data.db import Database
 from observatorio.data.repositories import (
     AdminUserRepository,
@@ -46,6 +47,7 @@ from observatorio.vision.pipeline import VisionPipeline
 log = logging.getLogger(__name__)
 
 INSTANCE_LOCK_NAME = "observatorio.lock"
+BACKUP_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -79,7 +81,16 @@ def main(argv: list[str] | None = None) -> int:
     app.setStyleSheet(build_stylesheet())
 
     db = Database(settings.data.db_path)
+    backup = DatabaseBackup(
+        settings.data.db_path, settings.data.backup_dir, settings.data.backup_keep
+    )
+    backup.backup_if_due()  # before migrating, so a failed upgrade can be undone
     db.migrate()
+    # The park PC may stay on for days: check again every hour (one copy per day).
+    backup_timer = QTimer(app)
+    backup_timer.setInterval(BACKUP_CHECK_INTERVAL_MS)
+    backup_timer.timeout.connect(backup.backup_if_due)
+    backup_timer.start()
     species = SpeciesRepository(db)
     quiz = QuizRepository(db)
     media = MediaStore(settings.data.media_dir)

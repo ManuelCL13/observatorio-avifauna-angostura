@@ -103,6 +103,9 @@ class KioskSettings(_Section):
 class DataSettings(_Section):
     db_path: ProjectPath = Path("data/observatorio.db")
     media_dir: ProjectPath = Path("data/media")
+    # One copy of the database a day (data/backup.py), the last ``backup_keep`` kept.
+    backup_dir: ProjectPath = Path("data/backups")
+    backup_keep: int = Field(default=7, ge=1)
 
 
 class LoggingSettings(_Section):

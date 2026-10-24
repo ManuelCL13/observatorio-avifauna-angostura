@@ -54,6 +54,8 @@ stable_run_s = 60.0                   # una ejecución así de larga vuelve la e
 [data]
 db_path = "data/observatorio.db"
 media_dir = "data/media"
+backup_dir = "data/backups"           # copia diaria de la base de datos (scripts/backup.py)
+backup_keep = 7                       # cuántas copias diarias se guardan
 
 [logging]
 level = "DEBUG"

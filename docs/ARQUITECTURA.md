@@ -41,6 +41,7 @@ Un `AppState(QObject)` central con `Signal`s tipadas: idioma, vista activa, espe
 - Pydantic valida los formularios admin, la importación de semillas (`seed/*.json`) y `config.toml` (con pydantic-settings).
 - Los textos de UI van en `locales/es.json` y `locales/en.json`. El contenido (fichas y quiz) va en tablas de traducción por idioma, editables desde el CRUD.
 - Los medios (fotos, mp3, mp4) se guardan como archivos en `data/media/`, y la DB solo guarda la ruta relativa.
+- Respaldo (`data/backup.py`, Guía 2.4): una copia diaria de la DB con la API de respaldo de SQLite (segura con la app escribiendo), comprobada con `quick_check` y guardada como un solo archivo en `data/backups/`; se conservan 7. Se hace antes de migrar, para poder deshacer una migración fallida. Como máximo se pierde un día de cambios. Una copia en el mismo disco no sobrevive a un disco dañado, así que `scripts/backup.py export` lleva copias + medios a un pendrive o carpeta de red (procedimiento mensual).
 
 ### Esquema (implementado en la Fase 3; migración inicial en `migrations/versions/`)
 ```
