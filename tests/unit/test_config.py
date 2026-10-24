@@ -18,7 +18,7 @@ def test_missing_file_uses_defaults(tmp_path: Path) -> None:
     assert settings.video.source == "mock"
     assert settings.vision.backend == "fake"
     assert settings.vision.conf == pytest.approx(0.70)
-    assert settings.video.failover_timeout_s == pytest.approx(3.0)
+    assert settings.video.failover_timeout_s == pytest.approx(2.5)
     assert settings.ui.inactivity_s == 60
     assert settings.kiosk.enabled is False
 

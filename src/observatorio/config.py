@@ -45,7 +45,9 @@ class VideoSettings(_Section):
     rtsp_url: str = ""
     mock_path: ProjectPath = Path("assets/test_video.mp4")
     contingency_path: ProjectPath = Path("assets/contingency.mp4")
-    failover_timeout_s: float = Field(default=3.0, gt=0)
+    # The switch lands ~0.15 s after this (check timer + last frame): 2.5 keeps it ≤ 3 s
+    # (RNF-03: 3.0 measured 3.08-3.15 s, 2.5 measured 2.52-2.60 s).
+    failover_timeout_s: float = Field(default=2.5, gt=0)
     recovery_s: float = Field(default=2.0, ge=0)
     open_timeout_s: float = Field(default=5.0, gt=0)
     reconnect_max_s: float = Field(default=10.0, gt=0)
