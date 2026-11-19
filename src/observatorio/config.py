@@ -41,8 +41,12 @@ class _Section(BaseModel):
 
 
 class VideoSettings(_Section):
-    source: Literal["mock", "rtsp"] = "mock"
+    source: Literal["mock", "rtsp", "webcam"] = "mock"
     rtsp_url: str = ""
+    # Test/demo source only (the park uses rtsp): a local camera by its device number.
+    webcam_index: int = Field(default=0, ge=0)
+    webcam_width: int = Field(default=1280, gt=0)  # requested; the camera uses its nearest mode
+    webcam_height: int = Field(default=720, gt=0)
     mock_path: ProjectPath = Path("assets/test_video.mp4")
     contingency_path: ProjectPath = Path("assets/contingency.mp4")
     # The switch lands ~0.15 s after this (check timer + last frame): 2.5 keeps it ≤ 3 s

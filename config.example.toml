@@ -7,8 +7,11 @@
 debug = true
 
 [video]
-source = "mock"                        # mock | rtsp
+source = "mock"                        # mock | rtsp | webcam (cámara del equipo, solo pruebas/demos)
 rtsp_url = ""                          # rtsp://usuario:clave@IP:554/cam/realmonitor?channel=1&subtype=0
+webcam_index = 0                       # webcam: 0 = la primera cámara del equipo, 1 = la siguiente…
+webcam_width = 1280                    # webcam: resolución pedida (la cámara usa la más cercana)
+webcam_height = 720
 mock_path = "assets/test_video.mp4"
 contingency_path = "assets/contingency.mp4"
 failover_timeout_s = 2.5              # sin frames en vivo por más de esto → contingencia (cambia en ~2,6 s; meta ≤ 3 s)

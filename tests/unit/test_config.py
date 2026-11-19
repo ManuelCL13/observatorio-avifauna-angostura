@@ -43,6 +43,15 @@ def test_toml_overrides_defaults(tmp_path: Path) -> None:
     assert settings.vision.backend == "openvino"
 
 
+def test_webcam_source_is_accepted(tmp_path: Path) -> None:
+    config_file = write_config(tmp_path, '[video]\nsource = "webcam"\nwebcam_index = 1\n')
+
+    video = load_settings(config_file).video
+
+    assert (video.source, video.webcam_index) == ("webcam", 1)
+    assert (video.webcam_width, video.webcam_height) == (1280, 720)
+
+
 def test_env_overrides_toml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config_file = write_config(tmp_path, '[vision]\nbackend = "openvino"\n')
     monkeypatch.setenv("OBS_VISION__BACKEND", "fake")

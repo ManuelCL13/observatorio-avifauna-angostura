@@ -71,7 +71,7 @@ Kiosco educativo 100 % local (Windows + GPU NVIDIA): video RTSP de cámara Dahua
 - Video de contingencia (`services/contingency.ContingencyVideo`): el elegido en el admin (ajuste `contingency_video` en la tabla `app_setting`) o, si no hay, `video.contingency_path`. Se aplica sin reiniciar: `VideoPipeline.set_contingency_path` → `VideoWorker.reopen()`. El video nuevo se valida y copia en un `QThread` (`VideoImportWorker`).
 
 ## Flags de configuración clave
-- `video.source`: `mock` | `rtsp` · `video.rtsp_url` (contiene credenciales: nunca loguearla) · `video.failover_timeout_s = 2.5` (la contingencia aparece ~0,15 s después: medido 2,52-2,60 s, meta RNF-03 ≤ 3 s) · `video.recovery_s = 2`
+- `video.source`: `mock` | `rtsp` | `webcam` (cámara local `video.webcam_index`, solo pruebas/demos; el parque usa `rtsp`) · `video.rtsp_url` (contiene credenciales: nunca loguearla) · `video.failover_timeout_s = 2.5` (la contingencia aparece ~0,15 s después: medido 2,52-2,60 s, meta RNF-03 ≤ 3 s) · `video.recovery_s = 2`
 - `debug = true`: HUD sobre el video (fuente activa, FPS), **F9** simula un corte de cámara y **F10** simula tener 1 sola pantalla (vista dividida) aunque haya 2 conectadas
 - `vision.backend`: `torch` | `openvino` | `fake` · `vision.weights` (`.pt` o carpeta `*_openvino_model/`) · `vision.conf = 0.70` (mostrar/contar) · `vision.track_conf = 0.25` (tracker) · `vision.classes = ["bird"]` · `vision.imgsz = 640`
 - `vision.device`: `auto` | `cpu` | `cuda` | `intel:gpu` (`auto` = cuda si existe → intel:gpu solo si la GPU es Intel → cpu; se registra en log). En el PC AMD, `intel:gpu` explícito usa la GPU AMD vía OpenVINO (no oficial, probado OK)

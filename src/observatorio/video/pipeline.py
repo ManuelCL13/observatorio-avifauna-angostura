@@ -10,7 +10,7 @@ from PySide6.QtCore import QObject, Signal
 from observatorio.config import VideoSettings
 from observatorio.video.failover import FailoverSupervisor, SourceKind
 from observatorio.video.frame_slot import Frame, LatestFrameSlot
-from observatorio.video.sources import FileSource, FrameSource, RtspSource
+from observatorio.video.sources import FileSource, FrameSource, RtspSource, WebcamSource
 from observatorio.video.video_worker import VideoWorker
 
 log = logging.getLogger(__name__)
@@ -48,9 +48,12 @@ class VideoPipeline(QObject):
         self.supervisor.source_changed.connect(self._on_source_changed)
 
     def _make_live_source(self) -> FrameSource:
-        if self._settings.source == "rtsp":
-            return RtspSource(self._settings.rtsp_url, self._settings.open_timeout_s)
-        return FileSource(self._settings.mock_path)
+        s = self._settings
+        if s.source == "rtsp":
+            return RtspSource(s.rtsp_url, s.open_timeout_s)
+        if s.source == "webcam":
+            return WebcamSource(s.webcam_index, s.webcam_width, s.webcam_height)
+        return FileSource(s.mock_path)
 
     @property
     def active_source(self) -> SourceKind:

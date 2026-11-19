@@ -1,4 +1,4 @@
-"""Frame sources: looping video file (mock camera / contingency) and RTSP camera.
+"""Frame sources: looping video file (mock camera / contingency), RTSP camera and webcam.
 
 Sources are created and used exclusively inside a VideoWorker thread; ``open`` and
 ``read`` may block (network) and must never be called from the GUI thread.
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -113,6 +114,46 @@ class RtspSource:
         self._cap = cv2.VideoCapture(self._url, cv2.CAP_FFMPEG, params)
         if not self._cap.isOpened():
             return False
+        self._cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        return True
+
+    def read(self) -> BgrImage | None:
+        if self._cap is None:
+            return None
+        return _read_bgr(self._cap)
+
+    def release(self) -> None:
+        if self._cap is not None:
+            self._cap.release()
+            self._cap = None
+
+
+class WebcamSource:
+    """Local camera (laptop webcam, USB camera) for tests and demos without the park camera.
+
+    Unplugging or covering-and-failing the camera makes ``read`` return ``None``, so the
+    failover to the contingency video works exactly as with the RTSP camera.
+    """
+
+    def __init__(self, index: int, width: int, height: int) -> None:
+        self.name = f"webcam {index}"
+        self._index = index
+        self._size = (width, height)
+        self._cap: cv2.VideoCapture | None = None
+
+    @property
+    def pace_fps(self) -> float | None:
+        return None
+
+    def open(self) -> bool:
+        # DirectShow opens webcams in ~1 s on Windows; the default (MSMF) can take far longer.
+        backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
+        self._cap = cv2.VideoCapture(self._index, backend)
+        if not self._cap.isOpened():
+            log.error("Cannot open webcam %d", self._index)
+            return False
+        self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, self._size[0])
+        self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self._size[1])
         self._cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         return True
 
