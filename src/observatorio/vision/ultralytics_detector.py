@@ -63,6 +63,11 @@ class UltralyticsDetector:
         missing = set(wanted) - {names[i] for i in ids}
         if missing:
             log.warning("Classes not in model, ignored: %s", sorted(missing))
+        if not ids:
+            # e.g. classes = ["bird"] left over after switching to the species model: an empty
+            # filter would hide every detection, so fall back to all of the model's classes.
+            log.warning("None of vision.classes is in the model: using all its classes")
+            return None
         return ids
 
     def track(self, image: BgrImage) -> list[Detection]:

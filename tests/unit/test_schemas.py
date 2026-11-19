@@ -14,8 +14,13 @@ def test_bundled_seed_files_are_valid_and_complete() -> None:
     keys = {s.key for s in seed.species}
     assert {"ave", "tagua", "pato_jergon_chico", "pato_maicero", "garza_grande"} <= keys
     assert len(seed.questions) >= 8
-    # The generic card must exist for the current COCO model's "bird" class.
+    # The generic card must exist for the COCO model's "bird" class.
     assert any(s.model_class_name == "bird" for s in seed.species)
+    # Phase 9 species model: its classes are the keys of the guide species, so every active
+    # catalog card is linked to the class with its own key.
+    guide = [s for s in seed.species if s.active and s.in_catalog]
+    assert len(guide) == 8
+    assert all(s.model_class_name == s.key for s in guide)
 
 
 def test_species_requires_every_language() -> None:

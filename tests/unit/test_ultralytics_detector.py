@@ -24,6 +24,14 @@ def test_empty_class_filter_keeps_all_classes() -> None:
     assert detector._resolve_class_ids({0: "person", 14: "bird"}) is None
 
 
+def test_species_model_with_leftover_coco_filter_keeps_all_classes() -> None:
+    # classes = ["bird"] still in config.toml after switching to the Phase 9 species model:
+    # an empty filter would hide every bird, so the detector uses all of the model's classes.
+    detector = UltralyticsDetector(VisionSettings(classes=["bird"]))
+
+    assert detector._resolve_class_ids({0: "cisne_cuello_negro", 6: "tagua"}) is None
+
+
 def test_missing_weights_fail_with_a_helpful_message(tmp_path: Path) -> None:
     detector = UltralyticsDetector(VisionSettings(backend="torch", weights=tmp_path / "missing.pt"))
 

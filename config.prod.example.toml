@@ -16,7 +16,7 @@ reconnect_max_s = 10.0
 
 [vision]
 backend = "torch"
-weights = "models/weights/yolov8n.pt"
+weights = "models/weights/yolov8n.pt"  # modelo de especies (Fase 9): models/weights/modelo_aves_yolo11s.pt
 device = "cuda"
 conf = 0.70
 track_conf = 0.25

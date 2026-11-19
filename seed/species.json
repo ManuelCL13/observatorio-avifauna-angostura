@@ -1,5 +1,5 @@
 {
-  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = lista entregada para el aprendizaje (dataset de la Fase 9): cisne de cuello negro, gaviota de Franklin, huala, pato cuchara, pato jergón chico, pato rana de pico delgado, tagua común y yeco. Queltehue, gaviota dominicana, pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos (licencias libres) y cantos (algunos de xeno-canto con licencia No comercial, uso académico) en seed/media/, créditos en seed/media/CREDITS.md. model_class_name enlaza la ficha con la clase del modelo de detección (hoy solo 'bird', del modelo COCO genérico; las especies se enlazarán con el modelo propio de la Fase 9).",
+  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = lista entregada para el aprendizaje (dataset de la Fase 9): cisne de cuello negro, gaviota de Franklin, huala, pato cuchara, pato jergón chico, pato rana de pico delgado, tagua común y yeco. Queltehue, gaviota dominicana, pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos (licencias libres) y cantos (algunos de xeno-canto con licencia No comercial, uso académico) en seed/media/, créditos en seed/media/CREDITS.md. model_class_name enlaza la ficha con la clase del modelo de detección: 'bird' (modelo COCO genérico) abre la ficha genérica; el modelo propio de la Fase 9 usa como clases las claves de las 8 especies (training/kit, dataset/clases.json).",
   "species": [
     {
       "key": "ave",
@@ -26,6 +26,7 @@
     {
       "key": "cisne_cuello_negro",
       "scientific_name": "Cygnus melancoryphus",
+      "model_class_name": "cisne_cuello_negro",
       "size_cm_min": 102,
       "size_cm_max": 124,
       "conservation_status": "LC",
@@ -52,6 +53,7 @@
     {
       "key": "gaviota_franklin",
       "scientific_name": "Leucophaeus pipixcan",
+      "model_class_name": "gaviota_franklin",
       "size_cm_min": 32,
       "size_cm_max": 38,
       "conservation_status": "LC",
@@ -78,6 +80,7 @@
     {
       "key": "huala",
       "scientific_name": "Podiceps major",
+      "model_class_name": "huala",
       "size_cm_min": 67,
       "size_cm_max": 78,
       "conservation_status": "LC",
@@ -104,6 +107,7 @@
     {
       "key": "pato_cuchara",
       "scientific_name": "Spatula platalea",
+      "model_class_name": "pato_cuchara",
       "size_cm_min": 45,
       "size_cm_max": 56,
       "conservation_status": "LC",
@@ -130,6 +134,7 @@
     {
       "key": "pato_jergon_chico",
       "scientific_name": "Anas flavirostris",
+      "model_class_name": "pato_jergon_chico",
       "size_cm_min": 35,
       "size_cm_max": 43,
       "conservation_status": "LC",
@@ -156,6 +161,7 @@
     {
       "key": "pato_rana_pico_delgado",
       "scientific_name": "Oxyura vittata",
+      "model_class_name": "pato_rana_pico_delgado",
       "size_cm_min": 36,
       "size_cm_max": 46,
       "conservation_status": "LC",
@@ -183,6 +189,7 @@
     {
       "key": "tagua",
       "scientific_name": "Fulica armillata",
+      "model_class_name": "tagua",
       "size_cm_min": 43,
       "size_cm_max": 55,
       "conservation_status": "LC",
@@ -209,6 +216,7 @@
     {
       "key": "yeco",
       "scientific_name": "Nannopterum brasilianum",
+      "model_class_name": "yeco",
       "size_cm_min": 58,
       "size_cm_max": 73,
       "conservation_status": "LC",
