@@ -47,6 +47,7 @@ dev = [
 # Herramientas de preparación (no se instalan en el kiosco): uv run --group tools ...
 tools = [
     "imageio-ffmpeg>=0.5",
+    "openpyxl>=3.1",
 ]
 
 [build-system]
