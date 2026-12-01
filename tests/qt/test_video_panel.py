@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QShortcut
 from pytestqt.qtbot import QtBot
 
 from fakes import make_species
@@ -85,10 +86,46 @@ def test_detected_birds_are_boxed_with_translated_name(
     qtbot.waitUntil(lambda: len(vision.registry.today()) == 1, timeout=WAIT_MS)
 
 
+def press_f8(window: VideoPanel) -> None:
+    """The application-wide shortcut (offscreen windows never get keyboard focus)."""
+    (shortcut,) = [s for s in window.findChildren(QShortcut) if s.key().toString() == "F8"]
+    shortcut.activated.emit()
+
+
+def test_debug_data_starts_hidden_and_f8_toggles_it(
+    qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline, species: SpeciesRepository
+) -> None:
+    window = make_window(qtbot, video, vision, species, debug=True)
+    qtbot.waitUntil(lambda: bool(window.video_view.visible_boxes()), timeout=WAIT_MS)
+    assert window.video_view.hud_lines == []  # a demo starts clean
+    assert {box.label for box in window.video_view.visible_boxes()} == {"Ave del humedal"}
+
+    press_f8(window)
+    assert window.hud_visible
+    assert any("FPS" in line for line in window.video_view.hud_lines)
+    assert "F8: ocultar estos datos" in window.video_view.hud_lines
+
+    window.toggle_hud()
+    assert window.video_view.hud_lines == []
+
+
+def test_f8_does_nothing_outside_debug(
+    qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline, species: SpeciesRepository
+) -> None:
+    window = make_window(qtbot, video, vision, species, debug=False)
+
+    assert not [s for s in window.findChildren(QShortcut) if s.key().toString() == "F8"]
+    window.refresh_hud()
+
+    assert not window.hud_visible
+    assert window.video_view.hud_lines == []
+
+
 def test_debug_labels_include_confidence_and_track_id(
     qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline, species: SpeciesRepository
 ) -> None:
     window = make_window(qtbot, video, vision, species, debug=True)
+    window.toggle_hud()
 
     qtbot.waitUntil(lambda: bool(window.video_view.visible_boxes()), timeout=WAIT_MS)
     labels = {box.label for box in window.video_view.visible_boxes()}

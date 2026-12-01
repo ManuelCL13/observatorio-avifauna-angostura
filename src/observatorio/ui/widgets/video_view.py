@@ -109,6 +109,10 @@ class VideoView(QWidget):
         age = self._frame.timestamp - self._overlay.frame_timestamp
         return self._overlay.boxes if abs(age) <= self._box_max_age_s else []
 
+    @property
+    def hud_lines(self) -> list[str]:
+        return list(self._hud_lines)
+
     def set_hud_lines(self, lines: list[str]) -> None:
         self._hud_lines = lines
         self.update()

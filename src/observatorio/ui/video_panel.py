@@ -24,6 +24,7 @@ from observatorio.vision.pipeline import VisionPipeline
 
 HUD_REFRESH_MS = 500
 SIMULATE_OUTAGE_KEY = "F9"
+TOGGLE_HUD_KEY = "F8"  # shows/hides the performance data (debug only; starts hidden)
 
 
 class VideoPanel(QWidget):
@@ -44,6 +45,9 @@ class VideoPanel(QWidget):
         self._vision = vision
         self._species = species
         self._debug = debug
+        # Debug data (HUD, confidence and tracker id on the boxes): hidden until F8, so a
+        # demo starts clean (user decision).
+        self.hud_visible = False
         self._names: dict[str, str] = {}  # model class -> display name (current language)
         self._extra_hud: list[Callable[[], str]] = []
 
@@ -66,6 +70,9 @@ class VideoPanel(QWidget):
             shortcut = QShortcut(QKeySequence(SIMULATE_OUTAGE_KEY), self)
             shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
             shortcut.activated.connect(self.toggle_simulated_outage)
+            hud_shortcut = QShortcut(QKeySequence(TOGGLE_HUD_KEY), self)
+            hud_shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
+            hud_shortcut.activated.connect(self.toggle_hud)
             self._hud_timer = QTimer(self)
             self._hud_timer.setInterval(HUD_REFRESH_MS)
             self._hud_timer.timeout.connect(self.refresh_hud)
@@ -90,7 +97,7 @@ class VideoPanel(QWidget):
 
     def label_for(self, detection: Detection) -> str:
         name = self.species_name(detection.class_name)
-        if not self._debug:
+        if not (self._debug and self.hud_visible):
             return name
         track = f" #{detection.track_id}" if detection.track_id is not None else ""
         return f"{name} {detection.conf:.0%}{track}"
@@ -115,7 +122,16 @@ class VideoPanel(QWidget):
         self._video.simulate_outage(not self._video.outage_simulated)
         self.refresh_hud()
 
+    def toggle_hud(self) -> None:
+        """F8: show or hide the performance data over the video (boxes relabel from the
+        next detection)."""
+        self.hud_visible = not self.hud_visible
+        self.refresh_hud()
+
     def refresh_hud(self) -> None:
+        if not self.hud_visible:
+            self.video_view.set_hud_lines([])
+            return
         t = self._i18n.t
         live = self._video.active_source is SourceKind.LIVE
         outage_key = "hud.outage.on" if self._video.outage_simulated else "hud.outage.hint"
@@ -130,6 +146,7 @@ class VideoPanel(QWidget):
                     today=len(self._vision.registry.today()),
                 ),
                 t(outage_key, key=SIMULATE_OUTAGE_KEY),
+                t("hud.toggle.hint", key=TOGGLE_HUD_KEY),
                 *(line() for line in self._extra_hud),
             ]
         )
