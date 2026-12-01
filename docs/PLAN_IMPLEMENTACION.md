@@ -172,6 +172,13 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 
 **Criterios de aceptación:** el modelo entrenado reconoce las 8 especies con mAP50 aceptable (umbral a definir con datos reales).
 
+**Resultado (28-11-2026)**
+- ✅ `modelo_aves9_yolo11s.pt`: YOLO11s 640, 9 clases (las 8 aves + `bird` = "otra ave", que abre la ficha genérica), 5092 fotos (iNaturalist nuestras + dataset de Seba, revisadas en Label Studio, unidas con `training/merge_dataset.py`), 6 h en una GTX 1650 Super.
+- Fotos de prueba: mAP50 0,903 (tagua 0,977 · cuchara 0,966 · gaviota 0,959 · huala 0,951 · rana 0,946 · jergón 0,904 · yeco 0,871 · cisne 0,868 · otra ave 0,684).
+- Videos de demostración (`scripts/eval_video.py`, conf 0,70): acierto medio 89 % (demo) y 79 % (contingencia) sobre las 8 aves; el modelo anterior de 4 aves inventaba especies en 15 de 15 tramos de aves que no conocía. Confusiones restantes: hembras de cuchara ↔ jergón, aves a contraluz → tagua.
+- En la Jetson (30-11-2026): IA 23,7 FPS dentro del programa (meta 15).
+- ⏳ Pendiente: confirmar jergón chico/grande; sumar material de la cámara del parque cuando haya acceso.
+
 ## Fase 10 — Despliegue y endurecimiento *(posterior)*
 - Script o instalador para el PC del parque (`uv sync --extra cu128`, accesos directos, `config.toml` a partir de `config.prod.example.toml`).
 - Validación final de RNF-01 (≥ 15 FPS) y del soak test de 8 h en el equipo NVIDIA del parque.
