@@ -32,9 +32,10 @@ todo la primera vez.
    Debe mostrar el nombre de la GPU (`GPU: NVIDIA GeForce GTX 1650 SUPER · 4.0 GB`) y terminar con
    **`PRUEBA OK`**. Si dice `ERROR`, ver *Problemas* más abajo.
 2. Doble clic en **`2 - Entrenar.bat`** y dejarlo trabajando. **No cerrar la ventana negra.**
-   - Duración estimada en la GTX 1650 Super: **4 a 6 horas** (hasta 120 épocas; para antes si deja
-     de mejorar 30 épocas seguidas).
-   - Cada línea `x/120` es una época. La columna que importa es **mAP50** de la validación (se
+   - Duración: si el paquete trae `ajustes.json` con `"horas"`, entrena **como máximo esas horas**
+     (Ultralytics reparte las épocas para terminar a tiempo; tras la primera época ajusta el total).
+     Sin ese tope: hasta 120 épocas, 4 a 6 horas en la GTX 1650 Super con ~2400 fotos.
+   - Cada línea `x/N` es una época. La columna que importa es **mAP50** de la validación (se
      muestra al final de cada época): sube rápido al principio y luego se estabiliza.
 3. Al terminar aparece **`LISTO`** con una tabla de resultados por especie.
 
@@ -43,7 +44,8 @@ todo la primera vez.
 
 ## Qué traer de vuelta al PC del proyecto
 
-- `modelo_aves_yolo11s.pt` — **el modelo entrenado** (lo importante, ~20 MB)
+- `<nombre>_yolo11s.pt` (por ejemplo `modelo_aves9_yolo11s.pt`; el nombre sale de `ajustes.json`)
+  — **el modelo entrenado** (lo importante, ~20 MB)
 - `RESULTADOS.txt` — precisión por especie en las fotos de prueba
 - La carpeta `resultados/` — gráficos (curvas, matriz de confusión, ejemplos de detecciones)
 
@@ -53,9 +55,10 @@ Con eso, en el PC del proyecto se exporta a OpenVINO y se prueba en el kiosco.
 
 - `AMP checks skipped ⚠️ ... GTX 1650` o similar: las GTX 16xx tienen problemas con media precisión,
   así que Ultralytics entrena en precisión completa. Es más lento pero correcto.
-- `WARNING ⚠️ no labels found` para algunas clases: el dataset tiene 8 especies definidas pero por
-  ahora solo trae fotos de 4 (pato cuchara, pato rana de pico delgado, tagua común y yeco). Las otras
-  4 se agregan cuando llegue el dataset externo y se vuelve a entrenar.
+- `WARNING ⚠️ no labels found` para algunas clases: alguna clase definida no trae fotos en esa
+  división. Revisar `DATASET.txt` si el paquete lo trae.
+- `... images, N backgrounds`: fotos sin aves (agua, plantas, insectos) a propósito: enseñan al
+  modelo a no ver aves donde no las hay.
 - `AutoBatch: ... batch-size 8` (o parecido): elige solo cuántas fotos procesa a la vez según la memoria.
 
 ## Problemas
@@ -73,7 +76,8 @@ Desde una consola en la carpeta del paquete: `& ".\2 - Entrenar.bat" <opciones>`
 
 - `--nuevo`: parte de cero (el intento anterior queda en `resultados/aves_anterior_<fecha>`)
 - `--modelo yolo11n`: modelo más chico y rápido (menos preciso con aves lejanas; se baja solo)
-- `--epocas 150` · `--batch 8` · `--imgsz 640`
+- `--horas 7` (otro tope de tiempo) · `--epocas 150` (sin tope de horas: `--horas 0`) · `--batch 8`
+  · `--imgsz 640`
 
 ## Parámetros usados
 

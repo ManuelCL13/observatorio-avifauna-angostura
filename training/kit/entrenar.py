@@ -4,12 +4,14 @@
     uv run python entrenar.py --prueba    prueba corta: confirma GPU, dataset e instalación
     uv run python entrenar.py --nuevo     parte de cero (guarda el intento anterior aparte)
 
-Opciones: --modelo yolo11s|yolo11n|yolo11m · --epocas 120 · --batch -1 (automático) · --imgsz 640
+Opciones: --modelo yolo11s|yolo11n|yolo11m · --epocas 120 · --horas 6 (tope de tiempo: reparte las
+épocas para terminar a esa hora; reemplaza a --epocas) · --batch -1 (automático) · --imgsz 640
 · --dispositivo 0 (primera GPU; "cpu" solo para probar el script).
+Los valores por defecto de --horas y del nombre del modelo pueden venir en ajustes.json.
 
 Al terminar evalúa con las fotos de prueba (que nunca vio), escribe RESULTADOS.txt y deja el
-modelo como modelo_aves_<modelo>.pt al lado de este archivo. Mientras entrena, Windows no se
-suspende (la pantalla sí puede apagarse).
+modelo como <nombre>_<modelo>.pt al lado de este archivo (nombre por defecto: modelo_aves).
+Mientras entrena, Windows no se suspende (la pantalla sí puede apagarse).
 """
 
 from __future__ import annotations
@@ -29,6 +31,14 @@ DATA_YAML = HERE / "data.yaml"
 RUNS = HERE / "resultados"
 NAME = "aves"
 DONE = HERE / "TERMINADO.txt"
+AJUSTES = HERE / "ajustes.json"
+
+
+def settings() -> dict[str, object]:
+    """Package defaults from the dataset builder, e.g. {"horas": 6, "nombre": "modelo_aves9"}."""
+    if AJUSTES.exists():
+        return dict(json.loads(AJUSTES.read_text(encoding="utf-8")))
+    return {}
 
 
 def keep_awake(on: bool) -> None:
@@ -101,6 +111,7 @@ def train(args: argparse.Namespace) -> Path:
         YOLO(base_weights(args.modelo)).train(
             data=str(DATA_YAML),
             epochs=args.epocas,
+            time=args.horas,  # None = by epochs; otherwise Ultralytics fits the epochs to the hours
             patience=30,  # para antes si 30 épocas seguidas no mejoran
             imgsz=args.imgsz,
             batch=args.batch,
@@ -132,7 +143,8 @@ def evaluate(best: Path, args: argparse.Namespace, names: list[str]) -> str:
     out = [
         "Resultados en las fotos de PRUEBA (no usadas al entrenar) · "
         f"{datetime.now():%d/%m/%Y %H:%M}",
-        f"Modelo base: {args.modelo} · imgsz {args.imgsz}",
+        f"Modelo base: {args.modelo} · imgsz {args.imgsz}"
+        + (f" · tope {args.horas:g} h" if args.horas else f" · {args.epocas} épocas máx."),
         "",
         f"{'Especie':<26}{'Precisión':>10}{'Recall':>9}{'mAP50':>8}{'mAP50-95':>10}",
     ]
@@ -150,9 +162,12 @@ def evaluate(best: Path, args: argparse.Namespace, names: list[str]) -> str:
 
 
 def main() -> None:
+    defaults = settings()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--modelo", default="yolo11s")
     ap.add_argument("--epocas", type=int, default=120)
+    ap.add_argument("--horas", type=float, default=defaults.get("horas"))
+    ap.add_argument("--nombre", default=defaults.get("nombre", "modelo_aves"))
     ap.add_argument("--batch", type=float, default=-1)
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--dispositivo", default="0")
@@ -197,7 +212,7 @@ def main() -> None:
         keep_awake(False)
 
     report = evaluate(best, args, names)
-    final = HERE / f"modelo_aves_{args.modelo}.pt"
+    final = HERE / f"{args.nombre}_{args.modelo}.pt"
     shutil.copy2(best, final)
     hours = (time.time() - start) / 3600
     report += f"\n\nDuración: {hours:.1f} h · Modelo listo: {final.name}"
