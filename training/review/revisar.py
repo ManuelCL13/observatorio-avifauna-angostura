@@ -54,11 +54,12 @@ def load_classes() -> list[dict[str, Any]]:
 
 def label_config(classes: list[dict[str, Any]]) -> str:
     labels = "\n".join(
-        f'    <Label value="{c["nombre"]}" hotkey="{c["id"] + 1}"/>' for c in classes
+        f'    <Label value="{c["nombre"]}" hotkey="{c.get("tecla", c["id"] + 1)}"/>'
+        for c in classes
     )
     return (
         "<View>\n"
-        '  <Header value="$foto · grupo $grupo"/>\n'
+        '  <Header value="$foto · grupo $grupo $nota"/>\n'
         '  <Image name="image" value="$image" zoom="true" zoomControl="true"/>\n'
         '  <RectangleLabels name="label" toName="image">\n'
         f"{labels}\n"
@@ -77,8 +78,18 @@ def birds_present() -> list[str]:
     )
 
 
+def load_notes() -> dict[str, str]:
+    """Optional notas.csv (foto;nota): why a photo needs a look, shown above it."""
+    path = ROOT / "notas.csv"
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        return {row["foto"]: row["nota"] for row in csv.DictReader(fh, delimiter=";")}
+
+
 def build_tasks(bird: str, classes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     names = {c["id"]: c["nombre"] for c in classes}
+    notes = load_notes()
     tasks = []
     for group in (GROUP_B, GROUP_A):  # B first: those are the photos that need work
         for img in sorted((ROOT / group / bird / "images").glob("*.jpg")):
@@ -118,6 +129,7 @@ def build_tasks(bird: str, classes: list[dict[str, Any]]) -> list[dict[str, Any]
                         "image": f"/data/local-files/?d={relative}",
                         "foto": img.stem,
                         "grupo": "A" if group == GROUP_A else "B",
+                        "nota": f"· {notes[img.stem]}" if img.stem in notes else "",
                     },
                     "predictions": [{"model_version": MODEL_VERSION, "result": result}],
                 }
@@ -239,8 +251,12 @@ def create_projects(token: str) -> None:
         print(f"  {len(tasks)} fotos cargadas", flush=True)
 
 
-def boxes_from(result: list[dict[str, Any]], ids: dict[str, int]) -> list[str]:
-    lines = []
+def boxes_from(
+    result: list[dict[str, Any]], ids: dict[str, int], undecided: frozenset[int] = frozenset()
+) -> tuple[list[str], int]:
+    """YOLO lines plus how many boxes were left on an "undecided" class (an AI suggestion the
+    reviewer never turned into a species or deleted); those are not written."""
+    lines, left = [], 0
     for r in result:
         if r.get("type") != "rectanglelabels":
             continue
@@ -249,14 +265,18 @@ def boxes_from(result: list[dict[str, Any]], ids: dict[str, int]) -> list[str]:
         w, h = min(w, 1 - x), min(h, 1 - y)
         if w <= 0 or h <= 0:
             continue
-        lines.append(
-            f"{ids[v['rectanglelabels'][0]]} {x + w / 2:.6f} {y + h / 2:.6f} {w:.6f} {h:.6f}"
-        )
-    return lines
+        cls = ids[v["rectanglelabels"][0]]
+        if cls in undecided:
+            left += 1
+            continue
+        lines.append(f"{cls} {x + w / 2:.6f} {y + h / 2:.6f} {w:.6f} {h:.6f}")
+    return lines, left
 
 
 def export(token: str) -> None:
-    ids = {c["nombre"]: c["id"] for c in load_classes()}
+    classes = load_classes()
+    ids = {c["nombre"]: c["id"] for c in classes}
+    undecided = frozenset(c["id"] for c in classes if c.get("pendiente"))
     for bird, project_id in projects(token).items():
         tasks = api(
             token,
@@ -278,11 +298,14 @@ def export(token: str) -> None:
             if done and done[-1].get("was_cancelled"):
                 state, lines = "descartada", None
             elif done:
-                state, lines = "revisada", boxes_from(done[-1]["result"], ids)
+                lines, left = boxes_from(done[-1]["result"], ids, undecided)
+                state = "revisada_con_sugerencias_sin_decidir" if left else "revisada"
             elif data["grupo"] == "A":  # the export lists predictions by id: read the suggestion
                 suggested = ROOT / GROUP_A / bird / "labels" / f"{data['foto']}.txt"
                 text = suggested.read_text(encoding="utf-8") if suggested.exists() else ""
-                state, lines = "aceptada_sin_abrir", [x for x in text.split("\n") if x.strip()]
+                rows_a = [x for x in text.split("\n") if x.strip()]
+                state = "aceptada_sin_abrir"
+                lines = [x for x in rows_a if int(x.split()[0]) not in undecided]
             else:
                 state, lines = "pendiente", None
             if lines is not None:

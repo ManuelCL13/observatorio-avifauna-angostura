@@ -3,7 +3,7 @@ chcp 65001 >nul
 title Revision de aves - Label Studio - cerrar esta ventana para terminar
 cd /d "%~dp0"
 call :uv || exit /b 1
-uvx --python 3.12 --from label-studio==1.23.2 python "%~dp0labelstudio\revisar.py"
+uvx --python 3.12 --exclude-newer 2026-11-15 --from label-studio==1.23.2 python "%~dp0labelstudio\revisar.py"
 pause
 exit /b 0
 

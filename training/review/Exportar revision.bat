@@ -3,7 +3,7 @@ chcp 65001 >nul
 title Exportar revision de aves
 cd /d "%~dp0"
 call :uv || exit /b 1
-uvx --python 3.12 --from label-studio==1.23.2 python "%~dp0labelstudio\revisar.py" exportar
+uvx --python 3.12 --exclude-newer 2026-11-15 --from label-studio==1.23.2 python "%~dp0labelstudio\revisar.py" exportar
 pause
 exit /b 0
 

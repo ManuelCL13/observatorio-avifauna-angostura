@@ -24,6 +24,12 @@ KIT = Path(__file__).resolve().parent
 GROUPS = ("B_revisar", "A_una_ave")
 
 
+def copy_bat(src: Path, dst: Path) -> None:
+    """The repo keeps LF; cmd.exe needs CRLF to find labels such as "call :uv"."""
+    lines = src.read_text(encoding="utf-8").splitlines()
+    dst.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
+
+
 def count(src: Path, group: str, bird: str) -> int:
     return len(list((src / group / bird / "images").glob("*.jpg")))
 
@@ -39,8 +45,8 @@ def build(src: Path, out: Path, name: str, birds: list[str]) -> Path:
                 shutil.copytree(src / group / bird, root / group / bird)
     shutil.copy2(src / "clases.json", root / "clases.json")
     shutil.copy2(KIT / "revisar.py", root / "labelstudio" / "revisar.py")
-    shutil.copy2(KIT / "Iniciar revision.bat", root / "1 - Iniciar revision.bat")
-    shutil.copy2(KIT / "Exportar revision.bat", root / "2 - Exportar revision.bat")
+    copy_bat(KIT / "Iniciar revision.bat", root / "1 - Iniciar revision.bat")
+    copy_bat(KIT / "Exportar revision.bat", root / "2 - Exportar revision.bat")
     lines = [f"\nPaquete de {name}. Tus aves:"]
     for bird in birds:
         b, a = count(src, "B_revisar", bird), count(src, "A_una_ave", bird)
