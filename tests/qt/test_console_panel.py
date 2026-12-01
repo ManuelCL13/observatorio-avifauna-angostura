@@ -234,6 +234,10 @@ def test_song_button_plays_and_stops(
 def test_home_lists_birds_on_screen_and_opens_their_card(qtbot: QtBot, panel: ConsolePanel) -> None:
     panel.ctx.now_on_screen.update(DetectionResult(1, 0.0, [Detection(0, 0, 1, 1, 0.9, "bird", 1)]))
 
+    card = panel.findChild(QPushButton, "species:ave")
+    assert card is not None
+    assert card.text() == "Ave del humedal"  # common name only, no scientific name
+
     click(qtbot, panel, "species:ave")
 
     assert panel.current == SPECIES

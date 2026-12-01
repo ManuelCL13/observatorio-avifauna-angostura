@@ -210,9 +210,11 @@ def format_size(card: SpeciesCard) -> tuple[str, str] | None:
 
 
 def species_button(card: SpeciesCard, media: MediaStore, subtitle: str = "") -> TouchButton:
-    """Large tappable card: thumbnail (if any), common name and a second line."""
-    second_line = subtitle or card.scientific_name
-    button = TouchButton(f"{card.common_name}\n{second_line}", variant="card")
+    """Large tappable card: thumbnail (if any), common name and an optional second line
+    (e.g. when it was seen). No scientific name: it made the live cards long (user decision);
+    the species card and the guide still show it."""
+    text = f"{card.common_name}\n{subtitle}" if subtitle else card.common_name
+    button = TouchButton(text, variant="card")
     button.setObjectName(f"species:{card.key}")
     photo = media.resolve(card.photo_path)
     if photo is not None:
