@@ -101,6 +101,15 @@ class AdminHomePage(AdminPage):
             ("admin.home.accounts", ACCOUNTS),
         ):
             self.add_button(key, "primary", partial(self.navigate.emit, target, ""), f"go:{target}")
+        if ctx.screens is not None:
+            self.body.addSpacing(self.body.spacing())
+            can_swap = ctx.screens.can_swap()
+            hint = "admin.home.screens.hint" if can_swap else "admin.home.screens.single"
+            self.add_text(t(hint), "muted")
+            swap = self.add_button(
+                "admin.home.screens", "secondary", self._swap_screens, "swapScreens"
+            )
+            swap.setEnabled(can_swap)
 
         self.body.addSpacing(self.body.spacing())
         self.body.addWidget(make_label(t("admin.home.recent"), "heading"))
@@ -125,6 +134,12 @@ class AdminHomePage(AdminPage):
             self.add_text(t("admin.home.quit.hint"), "muted")
             self.add_confirm_button("admin.home.quit", "admin.confirm", self._quit, "quit")
         self.finish()
+
+    def _swap_screens(self) -> None:
+        if self.ctx.screens is not None:
+            self.ctx.screens.toggle()
+            self.ctx.audit("screens.swap", "")
+            self.rebuild()  # show it under "recent changes"
 
     def _logout(self) -> None:
         self.ctx.session.logout()

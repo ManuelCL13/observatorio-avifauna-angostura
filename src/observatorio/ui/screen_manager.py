@@ -56,8 +56,11 @@ class ScreenPlan:
     wall: int | None = None
 
 
-def plan_screens(screens: Sequence[ScreenInfo], touch_screen_name: str = "") -> ScreenPlan:
-    """Pick the display mode and which screen gets which panel."""
+def plan_screens(
+    screens: Sequence[ScreenInfo], touch_screen_name: str = "", swapped: bool = False
+) -> ScreenPlan:
+    """Pick the display mode and which screen gets which panel. ``swapped`` (chosen in the
+    admin panel) exchanges the console and video screens of the dual layout."""
     if not screens:
         return ScreenPlan(DisplayMode.SPLIT, 0)
     by_name = [
@@ -69,6 +72,8 @@ def plan_screens(screens: Sequence[ScreenInfo], touch_screen_name: str = "") -> 
         return ScreenPlan(DisplayMode.SPLIT, console)
     others = [i for i in range(len(screens)) if i != console]
     wall = max(others, key=lambda i: screens[i].width * screens[i].height)
+    if swapped:
+        console, wall = wall, console
     return ScreenPlan(DisplayMode.DUAL, console, wall)
 
 
@@ -129,6 +134,7 @@ class ScreenManager(QObject):
         screens: Callable[[], list[QScreen]] = QGuiApplication.screens,
         debug: bool = False,
         kiosk: bool = False,
+        swapped: Callable[[], bool] = lambda: False,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -137,6 +143,7 @@ class ScreenManager(QObject):
         self._console = console_panel
         self._touch_screen_name = touch_screen_name
         self._screens = screens
+        self._swapped = swapped  # admin panel choice (ScreenLayout.swapped)
         self.plan: ScreenPlan | None = None
         self.force_single_screen = False  # debug aid: behave as if only one monitor existed
         self.console_only = False  # admin panel open: in split mode it takes the window
@@ -201,7 +208,7 @@ class ScreenManager(QObject):
                 "ui.touch_screen_name %r not connected; console goes to the primary screen",
                 self._touch_screen_name,
             )
-        plan = plan_screens(infos, self._touch_screen_name)
+        plan = plan_screens(infos, self._touch_screen_name, self._swapped())
         if self.force_single_screen:
             plan = ScreenPlan(DisplayMode.SPLIT, plan.console)
         if plan == self.plan:

@@ -40,6 +40,7 @@ from observatorio.services.auth import AuthService
 from observatorio.services.contingency import ContingencyVideo
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
+from observatorio.services.screen_layout import ScreenLayout
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.admin.page import (
     ACCOUNTS,
@@ -438,6 +439,40 @@ def test_close_program_is_hidden_without_a_way_to_quit(
     log_in(qtbot, panel, admin_ctx)
     settle()
     assert not [w for w in panel.findChildren(QPushButton, "quit") if w.isVisible()]
+
+
+def test_swap_screens_is_remembered_and_recorded(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext, db: Database
+) -> None:
+    layout = ScreenLayout(SettingsRepository(db), screen_count=lambda: 2)
+    object.__setattr__(admin_ctx, "screens", layout)
+    changes: list[bool] = []
+    layout.changed.connect(lambda: changes.append(layout.swapped))
+    log_in(qtbot, panel, admin_ctx)
+    panel.admin.show_page(HOME) if panel.admin else None  # rebuild with the button
+
+    click(qtbot, panel, "swapScreens")
+    assert changes == [True]
+    assert ScreenLayout(SettingsRepository(db)).swapped  # kept in the DB
+    assert [r.action for r in admin_ctx.audit_log.recent(1)] == ["screens.swap"]
+
+    click(qtbot, panel, "swapScreens")  # and back
+    assert changes == [True, False]
+
+
+def test_swap_screens_is_disabled_with_one_screen(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext, db: Database
+) -> None:
+    layout = ScreenLayout(SettingsRepository(db), screen_count=lambda: 1)
+    object.__setattr__(admin_ctx, "screens", layout)
+    log_in(qtbot, panel, admin_ctx)
+    panel.admin.show_page(HOME) if panel.admin else None
+    settle()
+
+    button = panel.findChild(QPushButton, "swapScreens")
+    assert button is not None
+    assert not button.isEnabled()
+    assert "Para intercambiarlos hay que conectar 2 pantallas." in " ".join(texts(panel))
 
 
 def test_language_switch_keeps_what_was_typed(

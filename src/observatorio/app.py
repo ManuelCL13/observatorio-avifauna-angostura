@@ -36,6 +36,7 @@ from observatorio.services.auth import AuthService
 from observatorio.services.contingency import ContingencyVideo
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
+from observatorio.services.screen_layout import ScreenLayout
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.console.console_panel import ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
@@ -140,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         app.exit(0)  # exit code 0: the supervisor does not relaunch it
 
     audio = AudioService()
+    screen_layout = ScreenLayout(SettingsRepository(db))  # console/video screens swap (admin)
     now_on_screen = NowOnScreen(settings.ui.now_on_screen_hold_s)
     vision.detections_changed.connect(now_on_screen.update)
     console = ConsolePanel(
@@ -164,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
             audit_log=AuditRepository(db),
             contingency=contingency,
             quit_app=quit_app,
+            screens=screen_layout,
         ),
     )
     vision.sightings_changed.connect(console.on_sightings_changed)
@@ -194,7 +197,9 @@ def main(argv: list[str] | None = None) -> int:
         settings.ui.touch_screen_name,
         debug=settings.debug,
         kiosk=settings.kiosk.enabled,
+        swapped=lambda: screen_layout.swapped,
     )
+    screen_layout.changed.connect(screens.apply_current)
     # Windows signing out or shutting down: let it close the kiosk windows.
     app.commitDataRequest.connect(lambda _manager: screens.unlock())
     if settings.debug:

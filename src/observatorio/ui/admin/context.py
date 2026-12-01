@@ -16,6 +16,7 @@ from observatorio.services.audio import AudioService
 from observatorio.services.auth import AuthService
 from observatorio.services.contingency import ContingencyVideo
 from observatorio.services.media_store import MediaStore
+from observatorio.services.screen_layout import ScreenLayout
 
 FilePicker = Callable[[QWidget, str, str], Path | None]
 
@@ -47,6 +48,8 @@ class AdminContext:
     # Closes the program on purpose (the supervisor does not relaunch it); the only way
     # out in kiosk mode. None hides the button.
     quit_app: Callable[[], None] | None = None
+    # Swaps the console and video screens (two screens connected). None hides the button.
+    screens: ScreenLayout | None = None
 
     def t(self, key: str, /, **params: object) -> str:
         return self.state.i18n.t(key, **params)

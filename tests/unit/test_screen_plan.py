@@ -45,3 +45,13 @@ def test_identically_named_monitors_pick_the_first_match() -> None:
     twin = ScreenInfo("Mi Monitor", 1920, 1080, primary=False)
 
     assert plan_screens([ASUS, SMALL, twin], "Mi Monitor").console == 1
+
+
+def test_swapped_exchanges_console_and_video_screens() -> None:
+    plan = plan_screens([ASUS, SMALL], swapped=True)
+
+    assert plan == ScreenPlan(DisplayMode.DUAL, console=1, wall=0)
+
+
+def test_swapped_does_nothing_with_a_single_screen() -> None:
+    assert plan_screens([ASUS], swapped=True) == ScreenPlan(DisplayMode.SPLIT, 0)
