@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import os
 import platform
 import sys
+from collections.abc import MutableMapping
 
 from PySide6.QtCore import QLockFile, QTimer
 from PySide6.QtWidgets import QApplication
@@ -48,6 +50,19 @@ log = logging.getLogger(__name__)
 
 INSTANCE_LOCK_NAME = "observatorio.lock"
 BACKUP_CHECK_INTERVAL_MS = 60 * 60 * 1000
+# Set by opencv-python's Linux wheels on `import cv2`, pointing at their bundled Qt 5.
+OPENCV_QT_VARS = ("QT_QPA_PLATFORM_PLUGIN_PATH", "QT_QPA_FONTDIR")
+
+
+def drop_opencv_qt_overrides(environ: MutableMapping[str, str] = os.environ) -> list[str]:
+    """Undo cv2's Qt overrides so PySide6 (Qt 6) uses its own plugins and fonts (Linux)."""
+    dropped = []
+    for var in OPENCV_QT_VARS:
+        parts = environ.get(var, "").replace("\\", "/").split("/")
+        if "cv2" in parts:
+            del environ[var]
+            dropped.append(var)
+    return dropped
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -68,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
         settings.kiosk.enabled,
     )
 
+    if dropped := drop_opencv_qt_overrides():
+        log.info("Ignoring OpenCV's Qt settings: %s", ", ".join(dropped))
     app = QApplication(argv if argv is not None else sys.argv)
     # One kiosk at a time (autostart + a manual launch would fight over camera and screens).
     # Qt detects the lock of a killed process as stale, so a relaunch is never blocked.
