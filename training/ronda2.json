@@ -1,0 +1,35 @@
+{
+  "_comentario": "Ronda 2 del dataset (03-12-2026): fotos para corregir las confusiones del modelo de 9 clases (jergón↔cuchara, yeco↔tagua, huala↔pato rana/cisne, gaviota de Franklin↔otra ave) y para que 'otra ave' conozca a los parecidos de nuestras aves. Pato jergón = chico (Anas flavirostris) y grande (Anas georgica, 'pato maicero') en una sola clase (decisión del docente). Fuera a propósito: Oxyura ferruginea (pato rana de pico ancho) y Spatula clypeata (cuchara del norte), casi idénticos a los nuestros. Descarga: training/fetch_inat.py --plan; paquetes: training/ronda2.py.",
+  "paquetes": {
+    "1": "Paquete 1 - patos y aves negras",
+    "2": "Paquete 2 - aves claras y zambullidores"
+  },
+  "fotos": [
+    {"paquete": 1, "proyecto": "Pato jergón", "clase": "pato_jergon_chico", "carpeta": "Pato jergón chico", "prefijo": "r2_jergon_chico", "taxon": "Anas flavirostris", "n": 400},
+    {"paquete": 1, "proyecto": "Pato jergón", "clase": "pato_jergon_chico", "carpeta": "Pato jergón grande", "prefijo": "r2_jergon_grande", "taxon": "Anas georgica", "n": 150},
+    {"paquete": 1, "proyecto": "Pato cuchara", "clase": "pato_cuchara", "carpeta": "Pato cuchara (hembras)", "prefijo": "r2_cuchara_hembra", "taxon": "Spatula platalea", "n": 40, "anotacion": [9, 10]},
+    {"paquete": 1, "proyecto": "Pato cuchara", "clase": "pato_cuchara", "carpeta": "Pato cuchara", "prefijo": "r2_cuchara", "taxon": "Spatula platalea", "n": 110},
+    {"paquete": 1, "proyecto": "Yeco", "clase": "yeco", "carpeta": "Yeco", "prefijo": "r2_yeco", "taxon": "Nannopterum brasilianum", "n": 150},
+    {"paquete": 1, "proyecto": "Otras aves - parecidas a la tagua", "clase": "bird", "carpeta": "Otra - Tagua chica", "prefijo": "r2_otra_tagua_chica", "taxon": "Fulica leucoptera", "n": 80},
+    {"paquete": 1, "proyecto": "Otras aves - parecidas a la tagua", "clase": "bird", "carpeta": "Otra - Tagua de frente roja", "prefijo": "r2_otra_tagua_frente_roja", "taxon": "Fulica rufifrons", "n": 80},
+    {"paquete": 1, "proyecto": "Otras aves - parecidas a la tagua", "clase": "bird", "carpeta": "Otra - Tagüita", "prefijo": "r2_otra_taguita", "taxon": "Porphyriops melanops", "n": 60},
+    {"paquete": 1, "proyecto": "Otras aves - patos", "clase": "bird", "carpeta": "Otra - Pato real", "prefijo": "r2_otra_pato_real", "taxon": "Mareca sibilatrix", "n": 60},
+    {"paquete": 1, "proyecto": "Otras aves - patos", "clase": "bird", "carpeta": "Otra - Pato colorado", "prefijo": "r2_otra_pato_colorado", "taxon": "Spatula cyanoptera", "n": 80},
+    {"paquete": 1, "proyecto": "Otras aves - patos", "clase": "bird", "carpeta": "Otra - Pato gargantillo", "prefijo": "r2_otra_pato_gargantillo", "taxon": "Anas bahamensis", "n": 50},
+    {"paquete": 1, "proyecto": "Otras aves - patos", "clase": "bird", "carpeta": "Otra - Pato capuchino", "prefijo": "r2_otra_pato_capuchino", "taxon": "Spatula versicolor", "n": 50},
+
+    {"paquete": 2, "proyecto": "Cisne de cuello negro", "clase": "cisne_cuello_negro", "carpeta": "Cisne de cuello negro", "prefijo": "r2_cisne", "taxon": "Cygnus melancoryphus", "n": 250},
+    {"paquete": 2, "proyecto": "Gaviota de Franklin", "clase": "gaviota_franklin", "carpeta": "Gaviota de Franklin", "prefijo": "r2_gaviota_franklin", "taxon": "Leucophaeus pipixcan", "n": 250},
+    {"paquete": 2, "proyecto": "Huala", "clase": "huala", "carpeta": "Huala", "prefijo": "r2_huala", "taxon": "Podiceps major", "n": 250},
+    {"paquete": 2, "proyecto": "Otras aves - parecidas al cisne y a la gaviota", "clase": "bird", "carpeta": "Otra - Coscoroba", "prefijo": "r2_otra_coscoroba", "taxon": "Coscoroba coscoroba", "n": 80},
+    {"paquete": 2, "proyecto": "Otras aves - parecidas al cisne y a la gaviota", "clase": "bird", "carpeta": "Otra - Gaviota cáhuil", "prefijo": "r2_otra_gaviota_cahuil", "taxon": "Chroicocephalus maculipennis", "n": 100},
+    {"paquete": 2, "proyecto": "Otras aves - parecidas al cisne y a la gaviota", "clase": "bird", "carpeta": "Otra - Gaviota dominicana", "prefijo": "r2_otra_gaviota_dominicana", "taxon": "Larus dominicanus", "n": 60},
+    {"paquete": 2, "proyecto": "Otras aves - zambullidores", "clase": "bird", "carpeta": "Otra - Pimpollo", "prefijo": "r2_otra_pimpollo", "taxon": "Rollandia rolland", "n": 60},
+    {"paquete": 2, "proyecto": "Otras aves - zambullidores", "clase": "bird", "carpeta": "Otra - Blanquillo", "prefijo": "r2_otra_blanquillo", "taxon": "Podiceps occipitalis", "n": 60},
+    {"paquete": 2, "proyecto": "Otras aves - zambullidores", "clase": "bird", "carpeta": "Otra - Picurio", "prefijo": "r2_otra_picurio", "taxon": "Podilymbus podiceps", "n": 50},
+    {"paquete": 2, "proyecto": "Otras aves - garzas y queltehue", "clase": "bird", "carpeta": "Otra - Garza grande", "prefijo": "r2_otra_garza_grande", "taxon": "Ardea alba", "n": 40},
+    {"paquete": 2, "proyecto": "Otras aves - garzas y queltehue", "clase": "bird", "carpeta": "Otra - Garza chica", "prefijo": "r2_otra_garza_chica", "taxon": "Egretta thula", "n": 40},
+    {"paquete": 2, "proyecto": "Otras aves - garzas y queltehue", "clase": "bird", "carpeta": "Otra - Huairavo", "prefijo": "r2_otra_huairavo", "taxon": "Nycticorax nycticorax", "n": 30},
+    {"paquete": 2, "proyecto": "Otras aves - garzas y queltehue", "clase": "bird", "carpeta": "Otra - Queltehue", "prefijo": "r2_otra_queltehue", "taxon": "Vanellus chilensis", "n": 40}
+  ]
+}

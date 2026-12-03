@@ -1,0 +1,99 @@
+REVISIÓN DE LOS RECUADROS DE AVES - RONDA 2 (Fase 9)
+====================================================
+{encabezado}
+Objetivo: que cada foto tenga un recuadro bien puesto sobre cada ave, con la especie correcta.
+Estas fotos son para corregir lo que el modelo confunde (jergón con cuchara, yeco con tagua,
+huala con pato rana) y para que aprenda a reconocer aves PARECIDAS a las nuestras como "Otra ave".
+El programa ya dibujó recuadros sugeridos; tu trabajo es corregirlos.
+
+
+1. PREPARAR (una sola vez)
+--------------------------
+- Descomprime el .zip en una carpeta fija, por ejemplo Documentos. No lo abras desde dentro del
+  .zip ni lo muevas después de empezar.
+- La primera vez se necesita internet: se instalan solos uv y Label Studio (unos minutos).
+  Después funciona sin internet.
+
+
+2. ABRIR
+--------
+Doble clic en "1 - Iniciar revision.bat".
+- Se abre una ventana negra: no la cierres mientras revisas.
+- Se abre el navegador en http://localhost:8080 con la pantalla de ingreso.
+- La ventana negra muestra el email y la contraseña. La contraseña ya queda copiada:
+  escribe el email, haz clic en la contraseña y pega con Ctrl+V.
+- Cuando el navegador ofrezca guardar la contraseña, acepta: no se vuelve a pedir.
+
+Hay un proyecto por grupo de fotos (lista arriba). Entra a uno y presiona "Label All Tasks".
+Se pueden repartir los proyectos entre los integrantes del grupo: cada uno en su PC con su copia
+del paquete, y al final cada uno exporta y envía SOLO sus proyectos (decirle a Manuel cuáles).
+
+Para terminar, cierra la ventana negra. Lo revisado queda guardado; otro día vuelves a abrir el
+.bat y sigues donde quedaste.
+
+
+3. LA NOTA DE ARRIBA DE CADA FOTO
+---------------------------------
+Arriba de cada foto dice su número, su grupo (B = revisar con calma, A = casi siempre bien) y
+una nota. La nota parte con la ESPECIE QUE REGISTRÓ iNaturalist (confirmada por la comunidad),
+por ejemplo "iNaturalist: Tagua chica (Fulica leucoptera)". Úsala para decidir:
+  - Si la especie es una de nuestras 8 aves -> ese es su recuadro (tecla 1 a 8).
+  - Si es otra especie (tagua chica, pato real, gaviota cáhuil, coscoroba, garzas...) -> su
+    recuadro es "Otra ave" (tecla 9).
+  - Ojo: en la foto puede haber MÁS aves que la registrada. Cada una lleva su propia especie
+    (por ejemplo, una foto de pato real con una tagua común al lado: el pato real es "Otra ave" y
+    la tagua es "Tagua común").
+La nota también avisa lo que vio la IA: "IA: parece Tagua común (0.83)" o "IA ve un ave sin
+recuadro". Esos recuadros salen como "¿Ave?": hay que decidirlos (ver abajo).
+
+
+4. CÓMO REVISAR CADA FOTO
+-------------------------
+    Todo está bien ......................... Ctrl + Enter (enviar) y pasa a la siguiente
+    Recuadro "¿Ave?" (la IA duda) .......... clic en el recuadro y clic en la especie correcta
+                                             (o Supr si ahí no hay un ave)
+    Recuadro sobre algo que NO es un ave
+      (reflejo, rama, sombra, roca) ......... clic en el recuadro y tecla Supr (o Retroceso)
+    Especie equivocada ..................... clic en el recuadro y clic en la especie correcta
+    Falta un ave ........................... tecla de su especie (abajo) y arrastra el recuadro
+    Recuadro mal ajustado .................. arrastra sus esquinas
+    Foto inservible (ave muerta, solo plumas
+      o nido, todo borroso, ave diminuta,
+      bandada enorme imposible de marcar) .... botón "Skip" (la foto se descarta)
+    Acercar ................................ rueda del mouse sobre la foto
+
+Teclas de especie:
+    1 Cisne de cuello negro      5 Pato jergón (chico o grande)
+    2 Gaviota de Franklin        6 Pato rana de pico delgado
+    3 Huala                      7 Tagua común
+    4 Pato cuchara               8 Yeco
+    9 Otra ave (cualquier otra especie)
+    0 ¿Ave? (no usar: es la duda de la IA; siempre cambiarla o borrarla)
+
+
+5. REGLAS DEL RECUADRO
+----------------------
+- Ajustado al ave completa: de la punta del pico a la cola (y patas si se ven).
+- Nunca incluir el reflejo en el agua.
+- Ave tapada en parte: el recuadro cubre solo lo que se ve.
+- Aves en vuelo, de espalda o lejanas también se marcan, si se distinguen como aves.
+- En una bandada marca todas las que se distingan; si es imposible, usa "Skip".
+- Ave cortada o con la cabeza escondida que no se puede reconocer: si es la especie registrada
+  por iNaturalist, márcala igual; si es otra ave que no se reconoce, "Otra ave".
+- Pato jergón: el CHICO (pico amarillo con línea negra, cabeza café moteada) y el GRANDE o
+  "maicero" (más grande, cuello largo, pico amarillo con línea negra) van los dos con la tecla 5.
+- Pato cuchara: muchas fotos son HEMBRAS (café moteada, como el jergón): se reconocen por el
+  pico largo y ancho como cuchara.
+- Pato rana: solo el de PICO DELGADO (tecla 6). Si el pico se ve grueso y ancho (pato rana de
+  pico ancho, casi idéntico) o no se alcanza a ver, BORRA ese recuadro.
+- Si no se puede decidir entre dos especies, borra ese recuadro (mejor sin marcar que mal marcado).
+
+
+6. ENTREGAR
+-----------
+Doble clic en "2 - Exportar revision.bat" (con la revisión abierta o cerrada, da igual).
+Se crea la carpeta "revisado" junto a este archivo. Haz clic derecho sobre ella,
+"Comprimir en archivo ZIP", y envíale ese .zip a Manuel (pesa poco).
+
+Si no alcanzas a revisar todo el grupo A, igual sirve: esas fotos usan el recuadro sugerido.
+Las del grupo B que no se abran quedan fuera del entrenamiento.

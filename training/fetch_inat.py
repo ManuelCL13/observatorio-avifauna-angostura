@@ -15,6 +15,17 @@ Cada carpeta queda con <clave>_0001.jpg…, fuentes.xlsx (autor, licencia y enla
 foto: es el registro obligatorio de las fuentes) y muestra.jpg (miniaturas al azar para
 revisar la variedad). La selección se guarda en .seleccion.json: si la descarga se corta,
 volver a correr el mismo comando solo baja lo que falta. Las fotos nunca van a git.
+
+Rondas siguientes (cualquier especie, también las que no están en la guía), con un plan JSON:
+
+    uv run --group tools python training/fetch_inat.py --plan training/ronda2.json \
+        --out "C:/Users/Manuel/Documents/Dataset ronda 2/descargas" \
+        --excluir "C:/Users/Manuel/Documents/Dataset aves" "C:/Users/Manuel/Documents/Dataset Seba"
+
+Cada entrada del plan: carpeta, prefijo (nombre de los archivos), taxon (nombre científico), n
+y, opcional, anotacion = [term_id, term_value_id] de iNaturalist (p. ej. [9, 10] = hembra).
+--excluir no repite observaciones ni fotos que ya estén en esas carpetas (sus .seleccion.json
+y los números de iNaturalist en los nombres de archivo) ni entre carpetas del mismo plan.
 """
 
 from __future__ import annotations
@@ -23,6 +34,7 @@ import argparse
 import json
 import math
 import random
+import re
 import sys
 import time
 import urllib.parse
@@ -106,7 +118,45 @@ def usable_photo(obs: dict[str, Any], min_side: int) -> dict[str, Any] | None:
     return None
 
 
-def select(scientific: str, target: int, per_observer: int, min_side: int) -> list[dict[str, Any]]:
+def obs_id(row: dict[str, Any]) -> int:
+    return int(str(row["observation"]).rstrip("/").rsplit("/", 1)[-1])
+
+
+class Seen:
+    """Observations and photos already used (other folders, earlier rounds, Seba's dataset)."""
+
+    def __init__(self) -> None:
+        self.obs: set[int] = set()
+        self.photo: set[int] = set()
+
+    def add_rows(self, rows: list[dict[str, Any]]) -> None:
+        for r in rows:
+            self.photo.add(int(r["photo_id"]))
+            self.obs.add(obs_id(r))
+
+    def add_folder(self, root: Path) -> None:
+        for sel in root.rglob(SELECTION_FILE):
+            self.add_rows(json.loads(sel.read_text(encoding="utf-8")))
+        for img in root.rglob("*.jpg"):
+            m = re.search(r"__(\d+)_(\d+)$", img.stem)  # Seba: <ave>__<observación>_<foto>
+            if m:
+                self.obs.add(int(m.group(1)))
+                self.photo.add(int(m.group(2)))
+                continue
+            for n in re.findall(r"(?<![0-9a-f])(\d{6,})(?![0-9a-f])", img.stem):
+                self.obs.add(int(n))  # unknown which one: skip it as either
+                self.photo.add(int(n))
+
+
+def select(
+    scientific: str,
+    target: int,
+    per_observer: int,
+    min_side: int,
+    extra: dict[str, Any] | None = None,
+    seen: Seen | None = None,
+) -> list[dict[str, Any]]:
+    seen = seen or Seen()
     base = {
         "taxon_name": scientific,
         "quality_grade": "research",
@@ -115,10 +165,10 @@ def select(scientific: str, target: int, per_observer: int, min_side: int) -> li
         "photo_license": ",".join(LICENSES),
         "without_term_value_id": DEAD_VALUE_ID,
         "per_page": 200,
+        **(extra or {}),
     }
     chosen: list[dict[str, Any]] = []
-    seen_obs: set[int] = set()
-    seen_photo: set[int] = set()
+    seen_obs, seen_photo = seen.obs, seen.photo
     by_observer: Counter[str] = Counter()
 
     def take(params: dict[str, Any], quota: int, origin: str, cap: int) -> int:
@@ -249,18 +299,26 @@ def contact_sheet(folder: Path, files: list[Path], count: int = 48, cols: int = 
     sheet.save(folder / "muestra.jpg", quality=85)
 
 
-def run(key: str, info: dict[str, str], args: argparse.Namespace) -> None:
-    folder = args.out / info["folder"]
+def run(
+    folder_name: str,
+    prefix: str,
+    scientific: str,
+    target: int,
+    args: argparse.Namespace,
+    extra: dict[str, Any] | None = None,
+    seen: Seen | None = None,
+) -> None:
+    folder = args.out / folder_name
     folder.mkdir(parents=True, exist_ok=True)
     selection_path = folder / SELECTION_FILE
-    print(f"\n== {info['folder']} ({info['scientific']})", flush=True)
+    print(f"\n== {folder_name} ({scientific})", flush=True)
     if selection_path.exists():
         rows: list[dict[str, Any]] = json.loads(selection_path.read_text(encoding="utf-8"))
         print(f"  retomando: {len(rows)} fotos ya elegidas", flush=True)
     else:
-        rows = select(info["scientific"], args.per_species, args.per_observer, args.min_side)
+        rows = select(scientific, target, args.per_observer, args.min_side, extra, seen)
         for i, row in enumerate(rows, start=1):
-            row["file"] = f"{key}_{i:04d}.jpg"
+            row["file"] = f"{prefix}_{i:04d}.jpg"
         selection_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     ok: list[dict[str, Any]] = []
     for i, row in enumerate(rows, start=1):
@@ -282,7 +340,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--species", nargs="+", required=True, choices=sorted(species))
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("--species", nargs="+", choices=sorted(species))
+    what.add_argument("--plan", type=Path, help="JSON con las especies de una ronda nueva")
+    parser.add_argument(
+        "--excluir", type=Path, nargs="*", default=[], help="datasets cuyas fotos no se repiten"
+    )
     parser.add_argument(
         "--out", type=Path, required=True, help="carpeta donde se crea una subcarpeta por ave"
     )
@@ -293,8 +356,24 @@ def main() -> int:
         "--pause", type=float, default=0.3, help="pausa entre descargas, en segundos"
     )
     args = parser.parse_args()
-    for key in args.species:
-        run(key, species[key], args)
+    if args.species:
+        for key in args.species:
+            info = species[key]
+            run(info["folder"], key, info["scientific"], args.per_species, args)
+        return 0
+    seen = Seen()
+    for root in args.excluir:
+        seen.add_folder(root)
+    print(f"Excluidas: {len(seen.obs)} observaciones y {len(seen.photo)} fotos ya usadas")
+    plan = json.loads(args.plan.read_text(encoding="utf-8"))
+    for e in plan["fotos"]:  # earlier entries first: their picks are excluded from later ones
+        sel = args.out / e["carpeta"] / SELECTION_FILE
+        if sel.exists():
+            seen.add_rows(json.loads(sel.read_text(encoding="utf-8")))
+    for e in plan["fotos"]:
+        term = e.get("anotacion")
+        extra = {"term_id": term[0], "term_value_id": term[1]} if term else None
+        run(e["carpeta"], e["prefijo"], e["taxon"], e["n"], args, extra, seen)
     return 0
 
 
