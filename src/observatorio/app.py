@@ -202,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         debug=settings.debug,
         kiosk=settings.kiosk.enabled,
         swapped=lambda: screen_layout.swapped,
+        full_screen=settings.ui.start_fullscreen,
     )
     screen_layout.changed.connect(screens.apply_current)
     # Windows signing out or shutting down: let it close the kiosk windows.

@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 VIDEO_STRETCH, CONSOLE_STRETCH = 7, 3  # 70 % / 30 % split (single-monitor mode)
 REPLAN_DELAY_MS = 500  # Windows reports a monitor change as several quick events
 SIMULATE_SINGLE_SCREEN_KEY = "F10"  # debug only, like F9 for the camera outage
+FULL_SCREEN_KEY = "F11"  # always: hides the taskbar, like in a web browser
 
 
 class DisplayMode(StrEnum):
@@ -139,6 +140,7 @@ class ScreenManager(QObject):
         debug: bool = False,
         kiosk: bool = False,
         swapped: Callable[[], bool] = lambda: False,
+        full_screen: bool = False,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -151,11 +153,17 @@ class ScreenManager(QObject):
         self.plan: ScreenPlan | None = None
         self.force_single_screen = False  # debug aid: behave as if only one monitor existed
         self.console_only = False  # admin panel open: in split mode it takes the window
+        # Console window full screen without kiosk (F11 or ui.start_fullscreen); in kiosk
+        # mode every window is always full screen.
+        self.full_screen = full_screen
 
         self.console_window = _AppWindow(kiosk)
         self.console_window.setWindowTitle(title)
         self.wall_window = _AppWindow(kiosk)
         self.wall_window.setWindowTitle(title)
+        full = QShortcut(QKeySequence(FULL_SCREEN_KEY), self.console_window)
+        full.setContext(Qt.ShortcutContext.ApplicationShortcut)  # from either window
+        full.activated.connect(self.toggle_full_screen)
         if debug:
             shortcut = QShortcut(QKeySequence(SIMULATE_SINGLE_SCREEN_KEY), self.console_window)
             shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)  # from either window
@@ -184,6 +192,19 @@ class ScreenManager(QObject):
         self.force_single_screen = not self.force_single_screen
         log.warning("Simulated single screen: %s", self.force_single_screen)
         self.apply_current()
+
+    def toggle_full_screen(self) -> None:
+        """F11: the console window (the only one in split mode) fills the whole screen,
+        hiding the taskbar, or goes back to maximized. Nothing to do in kiosk mode."""
+        if self.kiosk:
+            return
+        self.full_screen = not self.full_screen
+        window = self.console_window
+        if self.full_screen:
+            window.showFullScreen()
+        else:
+            window.showNormal()
+            window.showMaximized()
 
     def set_console_only(self, enabled: bool) -> None:
         """While the admin panel is open, the split window shows only the console: forms
@@ -246,7 +267,8 @@ class ScreenManager(QObject):
         video.show()  # re-parented widgets are hidden by Qt until shown again
         console.show()
         if console_screen is not None:
-            self._show_on(self.console_window, console_screen, full_screen=self.kiosk)
+            full = self.kiosk or self.full_screen
+            self._show_on(self.console_window, console_screen, full_screen=full)
         self.plan = plan
         self._update_video_visibility()
         self.mode_changed.emit(plan.mode.value)

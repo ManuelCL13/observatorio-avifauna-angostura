@@ -83,6 +83,8 @@ class UiSettings(_Section):
     # A species stays in "On screen now" this long after its last detection, so a child
     # reaching for it can still tap it.
     now_on_screen_hold_s: float = Field(default=4.0, ge=0)
+    # Open the console window full screen (no taskbar) without kiosk mode; F11 toggles it.
+    start_fullscreen: bool = False
 
 
 class QuizSettings(_Section):

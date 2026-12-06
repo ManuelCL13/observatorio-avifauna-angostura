@@ -5,6 +5,7 @@ tests/unit/test_screen_plan.py."""
 from collections.abc import Iterator
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication, QScreen
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from pytestqt.qtbot import QtBot
@@ -137,6 +138,39 @@ def test_f10_toggles_between_single_and_dual_screen_layouts(
     screens.toggle_single_screen()
     assert screens.mode is DisplayMode.DUAL
     assert screens.wall_window.centralWidget() is video
+
+
+def test_f11_toggles_full_screen_and_the_setting_starts_in_it(
+    qtbot: QtBot, panels: tuple[QLabel, QLabel]
+) -> None:
+    video, console = panels
+    screens = ScreenManager(video, console, "Observatorio", full_screen=True)
+    qtbot.addWidget(screens.console_window)
+    qtbot.addWidget(screens.wall_window)
+    screens.apply_current()
+    window = screens.console_window
+    assert window.isFullScreen()
+    window.activateWindow()  # shortcuts reach only the active application
+    qtbot.waitUntil(window.isActiveWindow)
+
+    qtbot.keyClick(window, Qt.Key.Key_F11)
+    assert not window.isFullScreen()
+
+    qtbot.keyClick(window, Qt.Key.Key_F11)
+    assert window.isFullScreen()
+
+
+def test_f11_cannot_leave_full_screen_in_kiosk_mode(
+    qtbot: QtBot, panels: tuple[QLabel, QLabel]
+) -> None:
+    video, console = panels
+    screens = ScreenManager(video, console, "Observatorio", kiosk=True)
+    qtbot.addWidget(screens.console_window)
+    qtbot.addWidget(screens.wall_window)
+    screens.apply_current()
+
+    screens.toggle_full_screen()
+    assert screens.console_window.isFullScreen()
 
 
 def test_kiosk_windows_fill_the_screen_and_cannot_be_closed(
