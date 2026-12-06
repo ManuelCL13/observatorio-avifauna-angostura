@@ -495,6 +495,23 @@ def test_side_panel_follows_resizes_and_leaves_the_today_view(
     assert visible_buttons(panel, "nav:sightings")
 
 
+def test_split_screen_never_shows_the_side_panel_even_when_wide(panel: ConsolePanel) -> None:
+    # In the split window the console is wide only while the admin panel hides the video:
+    # a side panel shown then kept the console at ~half the screen after leaving the admin.
+    panel.resize(1400, 900)
+    assert panel.side_panel_visible
+
+    panel.set_side_panel_allowed(False)
+    assert not panel.side_panel_visible
+    assert visible_buttons(panel, "nav:sightings")
+
+    panel.resize(1500, 900)
+    assert not panel.side_panel_visible
+
+    panel.set_side_panel_allowed(True)
+    assert panel.side_panel_visible
+
+
 def test_side_panel_cards_open_the_species(qtbot: QtBot, panel: ConsolePanel) -> None:
     panel.ctx.now_on_screen.update(DetectionResult(1, 0.0, [Detection(0, 0, 1, 1, 0.9, "bird", 1)]))
     panel.resize(1400, 900)

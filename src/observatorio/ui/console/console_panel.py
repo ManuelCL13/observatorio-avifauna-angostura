@@ -63,6 +63,7 @@ class ConsolePanel(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.current = HOME
         self._back_target = HOME
+        self._side_allowed = True  # until the screen layout says otherwise (split mode)
 
         self.home = HomeView(ctx)
         self.catalog = CatalogView(ctx)
@@ -277,6 +278,13 @@ class ConsolePanel(QWidget):
     def side_panel_visible(self) -> bool:
         return not self.side.isHidden()
 
+    def set_side_panel_allowed(self, allowed: bool) -> None:
+        """The screen layout decides: only a console on its own screen (dual mode) may show
+        the side panel. In the split window the console is wide only while the admin panel
+        hides the video, and a side panel shown then would keep it at ~half the screen."""
+        self._side_allowed = allowed
+        self._update_layout(self.width())
+
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt override)
         super().resizeEvent(event)
         self._update_layout(event.size().width())
@@ -284,7 +292,7 @@ class ConsolePanel(QWidget):
     def _update_layout(self, width: int) -> None:
         """On wide consoles the side panel shows "On screen now" + today's sightings, so
         the "Today" tab and the matching parts of Home become redundant and are hidden."""
-        wide = width >= tokens.SIDEBAR_BREAKPOINT_PX
+        wide = self._side_allowed and width >= tokens.SIDEBAR_BREAKPOINT_PX
         if wide == self.side_panel_visible:
             return
         self.side.setVisible(wide)

@@ -86,6 +86,16 @@ def test_switching_modes_back_and_forth_keeps_the_same_panels(
     assert manager.wall_window.centralWidget() is video
 
 
+def test_each_new_layout_announces_its_mode(manager: ScreenManager, screen: QScreen) -> None:
+    modes: list[str] = []
+    manager.mode_changed.connect(modes.append)
+
+    manager.apply(ScreenPlan(DisplayMode.SPLIT, 0), [screen])
+    manager.apply(ScreenPlan(DisplayMode.DUAL, 0, 1), [screen, screen])
+
+    assert modes == [DisplayMode.SPLIT, DisplayMode.DUAL]
+
+
 def test_unchanged_topology_does_not_rebuild(manager: ScreenManager) -> None:
     manager.apply_current()
     central = manager.console_window.centralWidget()

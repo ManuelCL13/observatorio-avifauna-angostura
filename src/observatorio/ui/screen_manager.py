@@ -16,7 +16,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from PySide6.QtCore import QObject, Qt, QTimer
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QCloseEvent,
     QGuiApplication,
@@ -125,6 +125,10 @@ class _AppWindow(QMainWindow):
 
 
 class ScreenManager(QObject):
+    # Emitted with the new DisplayMode after the panels were placed (the console shows its
+    # side panel only in dual mode: in the split window it would take half the screen).
+    mode_changed = Signal(str)
+
     def __init__(
         self,
         video_panel: QWidget,
@@ -245,6 +249,7 @@ class ScreenManager(QObject):
             self._show_on(self.console_window, console_screen, full_screen=self.kiosk)
         self.plan = plan
         self._update_video_visibility()
+        self.mode_changed.emit(plan.mode.value)
 
     def unlock(self) -> None:
         """Let Windows close the windows (signing out / shutting down), so the kiosk never

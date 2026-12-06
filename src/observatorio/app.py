@@ -40,7 +40,11 @@ from observatorio.services.screen_layout import ScreenLayout
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.console.console_panel import ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
-from observatorio.ui.screen_manager import SIMULATE_SINGLE_SCREEN_KEY, ScreenManager
+from observatorio.ui.screen_manager import (
+    SIMULATE_SINGLE_SCREEN_KEY,
+    DisplayMode,
+    ScreenManager,
+)
 from observatorio.ui.theme.fonts import load_brand_fonts
 from observatorio.ui.theme.stylesheet import build_stylesheet
 from observatorio.ui.video_panel import VideoPanel
@@ -210,6 +214,9 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     console.admin_mode_changed.connect(screens.set_console_only)
+    screens.mode_changed.connect(
+        lambda mode: console.set_side_panel_allowed(mode == DisplayMode.DUAL)
+    )
     screens.apply_current()  # and again by itself whenever a monitor is (un)plugged
     if keyboard_hook is not None:
         keyboard_hook.start()
