@@ -2,14 +2,17 @@
 it ends unexpectedly (crash, killed from the Task Manager) with an increasing delay.
 
 Exit code 0 means "closed on purpose" (admin panel, Windows signing out): the supervisor
-stops too. Started by Windows autostart (``kiosk/autostart.py``) as
-``pythonw -m observatorio.launcher``; it does not import Qt, so it stays small.
+stops too. ``EXIT_RESTART`` (a restore from the admin panel) relaunches it at once. The app
+knows it runs under the supervisor by ``SUPERVISED_ENV``. Started by Windows autostart
+(``kiosk/autostart.py``) as ``pythonw -m observatorio.launcher``; it does not import Qt,
+so it stays small.
 """
 
 from __future__ import annotations
 
 import ctypes
 import logging
+import os
 import subprocess
 import sys
 import time
@@ -26,6 +29,8 @@ LOG_FILE_NAME = "supervisor.log"
 MUTEX_NAME = "Local\\ObservatorioAvifaunaSupervisor"
 ERROR_ALREADY_EXISTS = 183
 EXIT_ON_PURPOSE = 0
+EXIT_RESTART = 75  # the app asks to be started again (e.g. to load a restored database)
+SUPERVISED_ENV = "OBSERVATORIO_SUPERVISED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +82,10 @@ class Supervisor:
             if code == EXIT_ON_PURPOSE:
                 log.info("App closed on purpose after %.0f s; supervisor stops", uptime)
                 return 0
+            if code == EXIT_RESTART:
+                log.info("App asked to be restarted; relaunching now")
+                delay = None
+                continue
             delay = self._policy.next_delay(uptime, delay)
             log.error(
                 "App ended unexpectedly (exit code %d) after %.0f s; relaunching in %.0f s",
@@ -88,7 +97,8 @@ class Supervisor:
 
 
 def _run_subprocess() -> int:
-    return subprocess.call(app_command(), cwd=PROJECT_ROOT)
+    env = {**os.environ, SUPERVISED_ENV: "1"}
+    return subprocess.call(app_command(), cwd=PROJECT_ROOT, env=env)
 
 
 def _single_instance() -> bool:

@@ -4,7 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from observatorio.launcher.supervisor import RestartPolicy, Supervisor, app_command
+from observatorio.launcher.supervisor import (
+    EXIT_RESTART,
+    RestartPolicy,
+    Supervisor,
+    app_command,
+)
 
 POLICY = RestartPolicy(first_delay_s=2.0, max_delay_s=10.0, stable_run_s=60.0)
 
@@ -50,6 +55,15 @@ def test_a_clean_exit_stops_the_supervisor_without_relaunch() -> None:
     assert supervisor.run() == 0
     assert supervisor.launches == 1
     assert app.sleeps == []
+
+
+def test_a_restart_request_relaunches_at_once() -> None:
+    app = FakeApp([(5, 1), (30, EXIT_RESTART), (10, 0)])
+    supervisor = Supervisor(POLICY, app.run, clock=lambda: app.now, sleep=app.sleep)
+
+    assert supervisor.run() == 0
+    assert supervisor.launches == 3
+    assert app.sleeps == [2.0]  # only after the crash, not after the restart
 
 
 def test_app_command_runs_the_package_with_the_same_interpreter() -> None:

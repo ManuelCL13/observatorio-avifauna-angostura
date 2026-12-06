@@ -14,9 +14,8 @@ base actual como ``antes-de-restaurar-<fecha>.db``, así que se puede deshacer. 
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from PySide6.QtCore import QLockFile
@@ -24,6 +23,7 @@ from PySide6.QtCore import QLockFile
 from observatorio.app import INSTANCE_LOCK_NAME
 from observatorio.config import Settings, load_settings
 from observatorio.data.backup import BackupError, DatabaseBackup
+from observatorio.services.backups import export_backup
 
 
 def app_is_running(settings: Settings) -> bool:
@@ -41,16 +41,6 @@ def find_backup(backup: DatabaseBackup, which: str) -> Path:
     except ValueError:
         return Path(which)
     return backup.backup_dir / f"{backup.db_path.stem}-{day.isoformat()}.db"
-
-
-def export(backup: DatabaseBackup, media_dir: Path, destination: Path) -> Path:
-    target = destination / f"observatorio-respaldo-{date.today().isoformat()}"
-    (target / "backups").mkdir(parents=True, exist_ok=True)
-    for copy in backup.backups():
-        shutil.copy2(copy, target / "backups" / copy.name)
-    if media_dir.is_dir():
-        shutil.copytree(media_dir, target / "media", dirs_exist_ok=True)
-    return target
 
 
 def main() -> int:
@@ -87,7 +77,7 @@ def main() -> int:
             print(f"No existe la carpeta {args.destination}", file=sys.stderr)
             return 1
         backup.backup_if_due()  # the export always carries today's state
-        target = export(backup, settings.data.media_dir, args.destination)
+        target = export_backup(backup, settings.data.media_dir, args.destination, datetime.now())
         print(f"Respaldo exportado a {target}")
         return 0
 

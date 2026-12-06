@@ -9,6 +9,7 @@ from observatorio.services.auth import AuthError, LoginOutcome
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.admin.page import (
     ACCOUNTS,
+    BACKUP,
     CONTINGENCY,
     EXIT,
     HOME,
@@ -101,6 +102,10 @@ class AdminHomePage(AdminPage):
             ("admin.home.accounts", ACCOUNTS),
         ):
             self.add_button(key, "primary", partial(self.navigate.emit, target, ""), f"go:{target}")
+        if ctx.backup is not None:
+            self.add_button(
+                "admin.home.backup", "primary", partial(self.navigate.emit, BACKUP, ""), "go:backup"
+            )
         if ctx.screens is not None:
             self.body.addSpacing(self.body.spacing())
             can_swap = ctx.screens.can_swap()

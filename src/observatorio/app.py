@@ -7,8 +7,10 @@ import os
 import platform
 import sys
 from collections.abc import MutableMapping
+from datetime import datetime
+from pathlib import Path
 
-from PySide6.QtCore import QLockFile, QTimer
+from PySide6.QtCore import QLockFile, QProcess, QProcessEnvironment, QTimer
 from PySide6.QtWidgets import QApplication
 
 from observatorio import __version__
@@ -30,9 +32,11 @@ from observatorio.data.repositories import (
 )
 from observatorio.data.seed import load_seed, seed_if_empty
 from observatorio.kiosk.keyboard_hook import KeyboardHook
+from observatorio.launcher.supervisor import EXIT_RESTART, SUPERVISED_ENV
 from observatorio.logging_setup import setup_logging
 from observatorio.services.audio import AudioService
 from observatorio.services.auth import AuthService
+from observatorio.services.backups import apply_pending_restore
 from observatorio.services.contingency import ContingencyVideo
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
@@ -55,6 +59,10 @@ log = logging.getLogger(__name__)
 
 INSTANCE_LOCK_NAME = "observatorio.lock"
 BACKUP_CHECK_INTERVAL_MS = 60 * 60 * 1000
+# A restart without the supervisor launches the new copy before this one ends: it waits
+# this long for the single-instance lock instead of exiting at once.
+RESTART_ENV = "OBSERVATORIO_RESTARTED"
+RESTART_LOCK_WAIT_MS = 30_000
 # Set by opencv-python's Linux wheels on `import cv2`, pointing at their bundled Qt 5.
 OPENCV_QT_VARS = ("QT_QPA_PLATFORM_PLUGIN_PATH", "QT_QPA_FONTDIR")
 
@@ -94,7 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     # One kiosk at a time (autostart + a manual launch would fight over camera and screens).
     # Qt detects the lock of a killed process as stale, so a relaunch is never blocked.
     instance_lock = QLockFile(str(settings.logging.dir / INSTANCE_LOCK_NAME))
-    if not instance_lock.tryLock(0):
+    restarted = os.environ.pop(RESTART_ENV, None) is not None
+    if not instance_lock.tryLock(RESTART_LOCK_WAIT_MS if restarted else 0):
         log.warning("The app is already running; exiting")
         return 0  # on purpose: the supervisor must not relaunch it
     state = AppState(I18n(settings.ui.language), settings.ui.language)
@@ -106,8 +115,11 @@ def main(argv: list[str] | None = None) -> int:
     backup = DatabaseBackup(
         settings.data.db_path, settings.data.backup_dir, settings.data.backup_keep
     )
+    restored = apply_pending_restore(backup)  # staged in the admin panel, before restarting
     backup.backup_if_due()  # before migrating, so a failed upgrade can be undone
     db.migrate()
+    if restored is not None and restored.user:
+        AuditRepository(db).record(restored.user, "backup.restore", restored.source, datetime.now())
     # The park PC may stay on for days: check again every hour (one copy per day).
     backup_timer = QTimer(app)
     backup_timer.setInterval(BACKUP_CHECK_INTERVAL_MS)
@@ -144,6 +156,26 @@ def main(argv: list[str] | None = None) -> int:
         log.info("Program closed from the admin panel")
         app.exit(0)  # exit code 0: the supervisor does not relaunch it
 
+    def restart_app() -> None:
+        """Start again (to load a restored database): the supervisor relaunches on
+        EXIT_RESTART; without it, this process launches its own successor first."""
+        if os.environ.get(SUPERVISED_ENV):
+            log.info("Restarting (supervisor)")
+            app.exit(EXIT_RESTART)
+            return
+        process = QProcess()
+        process.setProgram(sys.executable)
+        process.setArguments(["-m", "observatorio", *sys.argv[1:]])
+        process.setWorkingDirectory(str(Path.cwd()))
+        environment = QProcessEnvironment.systemEnvironment()
+        environment.insert(RESTART_ENV, "1")
+        process.setProcessEnvironment(environment)
+        if not process.startDetached():
+            log.error("Could not restart the program; it stays open")
+            return
+        log.info("Restarting (new process)")
+        app.exit(0)
+
     audio = AudioService()
     screen_layout = ScreenLayout(SettingsRepository(db))  # console/video screens swap (admin)
     now_on_screen = NowOnScreen(settings.ui.now_on_screen_hold_s)
@@ -171,6 +203,8 @@ def main(argv: list[str] | None = None) -> int:
             contingency=contingency,
             quit_app=quit_app,
             screens=screen_layout,
+            backup=backup,
+            restart_app=restart_app,
         ),
     )
     vision.sightings_changed.connect(console.on_sightings_changed)

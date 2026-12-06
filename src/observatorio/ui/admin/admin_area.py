@@ -22,10 +22,12 @@ from observatorio.ui.admin.account_pages import (
     LoginPage,
     SetupPage,
 )
+from observatorio.ui.admin.backup_page import BackupPage
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.admin.contingency_page import ContingencyPage
 from observatorio.ui.admin.page import (
     ACCOUNTS,
+    BACKUP,
     CONTINGENCY,
     EXIT,
     HOME,
@@ -54,6 +56,7 @@ PAGES: dict[str, type[AdminPage]] = {
     QUIZ_EDIT: QuizEditPage,
     CONTINGENCY: ContingencyPage,
     ACCOUNTS: AccountsPage,
+    BACKUP: BackupPage,
 }
 
 

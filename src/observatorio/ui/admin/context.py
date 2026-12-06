@@ -11,9 +11,11 @@ from PySide6.QtWidgets import QFileDialog, QWidget
 
 from observatorio.core.admin_session import AdminSession
 from observatorio.core.state import AppState
+from observatorio.data.backup import DatabaseBackup
 from observatorio.data.repositories import AuditRepository, QuizRepository, SpeciesRepository
 from observatorio.services.audio import AudioService
 from observatorio.services.auth import AuthService
+from observatorio.services.backups import RemovableDrive, find_removable_drives
 from observatorio.services.contingency import ContingencyVideo
 from observatorio.services.media_store import MediaStore
 from observatorio.services.screen_layout import ScreenLayout
@@ -50,6 +52,11 @@ class AdminContext:
     quit_app: Callable[[], None] | None = None
     # Swaps the console and video screens (two screens connected). None hides the button.
     screens: ScreenLayout | None = None
+    # Backups page: database copies, USB drives, restore. None hides it.
+    backup: DatabaseBackup | None = None
+    find_drives: Callable[[], list[RemovableDrive]] = find_removable_drives
+    # Starts the program again (a restore is applied at startup). None: restart by hand.
+    restart_app: Callable[[], None] | None = None
 
     def t(self, key: str, /, **params: object) -> str:
         return self.state.i18n.t(key, **params)

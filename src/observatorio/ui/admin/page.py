@@ -25,6 +25,7 @@ SETUP, LOGIN, HOME = "setup", "login", "home"
 SPECIES_LIST, SPECIES_EDIT = "species", "species_edit"
 QUIZ_LIST, QUIZ_EDIT = "quiz", "quiz_edit"
 CONTINGENCY, ACCOUNTS = "contingency", "accounts"
+BACKUP = "backup"
 EXIT = "exit"  # leave the admin panel (back to the visitor console)
 
 
