@@ -115,6 +115,14 @@ class AdminHomePage(AdminPage):
                 "admin.home.screens", "secondary", self._swap_screens, "swapScreens"
             )
             swap.setEnabled(can_swap)
+        if ctx.announcements is not None:
+            self.body.addSpacing(self.body.spacing())
+            minutes = ctx.announce_cooldown_min
+            self.add_text(t("admin.home.announce.hint", minutes=minutes), "muted")
+            state = "on" if ctx.announcements.enabled else "off"
+            self.add_button(
+                f"admin.home.announce.{state}", "secondary", self._toggle_announce, "announce"
+            )
 
         self.body.addSpacing(self.body.spacing())
         self.body.addWidget(make_label(t("admin.home.recent"), "heading"))
@@ -145,6 +153,13 @@ class AdminHomePage(AdminPage):
             self.ctx.screens.toggle()
             self.ctx.audit("screens.swap", "")
             self.rebuild()  # show it under "recent changes"
+
+    def _toggle_announce(self) -> None:
+        if self.ctx.announcements is not None:
+            on = not self.ctx.announcements.enabled
+            self.ctx.announcements.set_enabled(on)
+            self.ctx.audit("announce.on" if on else "announce.off", "")
+            self.rebuild()
 
     def _logout(self) -> None:
         self.ctx.session.logout()

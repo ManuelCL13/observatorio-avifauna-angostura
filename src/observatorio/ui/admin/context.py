@@ -13,6 +13,7 @@ from observatorio.core.admin_session import AdminSession
 from observatorio.core.state import AppState
 from observatorio.data.backup import DatabaseBackup
 from observatorio.data.repositories import AuditRepository, QuizRepository, SpeciesRepository
+from observatorio.services.announcements import DetectionAnnouncements
 from observatorio.services.audio import AudioService
 from observatorio.services.auth import AuthService
 from observatorio.services.backups import RemovableDrive, find_removable_drives
@@ -57,6 +58,9 @@ class AdminContext:
     find_drives: Callable[[], list[RemovableDrive]] = find_removable_drives
     # Starts the program again (a restore is applied at startup). None: restart by hand.
     restart_app: Callable[[], None] | None = None
+    # Spoken announcement of detected birds (needs a voice). None hides the switch.
+    announcements: DetectionAnnouncements | None = None
+    announce_cooldown_min: int = 2
 
     def t(self, key: str, /, **params: object) -> str:
         return self.state.i18n.t(key, **params)

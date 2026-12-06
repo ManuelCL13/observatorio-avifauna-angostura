@@ -64,6 +64,7 @@ voices = { es = "models/voices/es_MX-claude-high.onnx", en = "models/voices/en_U
 threads = 2                           # hilos del procesador para la voz (el resto: video e IA)
 cache_dir = "data/cache/voz"          # cada frase dicha queda guardada: la segunda vez suena al tiro
 cache_max_files = 3000
+announce_cooldown_s = 120.0             # aviso de aves detectadas (se activa en el admin): la misma ave no se repite antes de esto
 
 [logging]
 level = "INFO"

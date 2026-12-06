@@ -245,5 +245,12 @@
   "speech.choices": "The options are:",
   "species.listen": "Listen to this card",
   "quiz.listen.question": "Listen to the question",
-  "quiz.listen.answer": "Listen to the answer"
+  "quiz.listen.answer": "Listen to the answer",
+  "speech.detected": "On screen now: {names}.",
+  "speech.and": "and",
+  "admin.home.announce.hint": "With read aloud on, the console says which bird appeared on screen. The same bird is not repeated within {minutes} minutes and it never interrupts other reading.",
+  "admin.home.announce.on": "Announce birds: on",
+  "admin.home.announce.off": "Announce birds: off",
+  "admin.audit.announce.on": "turned on the spoken announcement of detected birds",
+  "admin.audit.announce.off": "turned off the spoken announcement of detected birds"
 }

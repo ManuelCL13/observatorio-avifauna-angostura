@@ -34,6 +34,7 @@ from observatorio.data.seed import load_seed, seed_if_empty
 from observatorio.kiosk.keyboard_hook import KeyboardHook
 from observatorio.launcher.supervisor import EXIT_RESTART, SUPERVISED_ENV
 from observatorio.logging_setup import setup_logging
+from observatorio.services.announcements import DetectionAnnouncements
 from observatorio.services.audio import AudioService
 from observatorio.services.auth import AuthService
 from observatorio.services.backups import apply_pending_restore
@@ -189,6 +190,17 @@ def main(argv: list[str] | None = None) -> int:
     screen_layout = ScreenLayout(SettingsRepository(db))  # console/video screens swap (admin)
     now_on_screen = NowOnScreen(settings.ui.now_on_screen_hold_s)
     vision.detections_changed.connect(now_on_screen.update)
+    announcements = None
+    if speech is not None:
+        announcements = DetectionAnnouncements(
+            SettingsRepository(db),
+            state,
+            speech,
+            audio,
+            species,
+            now_on_screen,
+            settings.speech.announce_cooldown_s,
+        )
     console = ConsolePanel(
         ConsoleContext(
             state=state,
@@ -215,9 +227,13 @@ def main(argv: list[str] | None = None) -> int:
             screens=screen_layout,
             backup=backup,
             restart_app=restart_app,
+            announcements=announcements,
+            announce_cooldown_min=round(settings.speech.announce_cooldown_s / 60),
         ),
     )
     vision.sightings_changed.connect(console.on_sightings_changed)
+    if announcements is not None:
+        announcements.busy = lambda: console.in_admin  # never while the admin panel is open
     inactivity = InactivityWatcher(settings.ui.inactivity_s)
     inactivity.timed_out.connect(console.reset)
     if speech is not None:  # someone listening is not idle

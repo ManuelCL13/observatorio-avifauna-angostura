@@ -135,6 +135,9 @@ class SpeechSettings(_Section):
     # Every spoken sentence is kept as a WAV: what was heard before speaks instantly.
     cache_dir: ProjectPath = Path("data/cache/voz")
     cache_max_files: int = Field(default=3000, ge=10)
+    # Announce detected birds (admin switch, off by default): the same species is not
+    # announced again within this time.
+    announce_cooldown_s: float = Field(default=120.0, ge=0)
 
 
 class LoggingSettings(_Section):

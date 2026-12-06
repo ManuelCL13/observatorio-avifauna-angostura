@@ -245,5 +245,12 @@
   "speech.choices": "Las alternativas son:",
   "species.listen": "Escuchar ficha",
   "quiz.listen.question": "Escuchar pregunta",
-  "quiz.listen.answer": "Escuchar respuesta"
+  "quiz.listen.answer": "Escuchar respuesta",
+  "speech.detected": "En pantalla ahora: {names}.",
+  "speech.and": "y",
+  "admin.home.announce.hint": "Con la lectura en voz alta activada, la consola dice qué ave apareció en pantalla. La misma ave no se repite en {minutes} minutos y nunca interrumpe otra lectura.",
+  "admin.home.announce.on": "Anunciar aves: encendido",
+  "admin.home.announce.off": "Anunciar aves: apagado",
+  "admin.audit.announce.on": "activó el anuncio en voz alta de las aves detectadas",
+  "admin.audit.announce.off": "desactivó el anuncio en voz alta de las aves detectadas"
 }

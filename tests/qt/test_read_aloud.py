@@ -1,6 +1,7 @@
 """Read aloud in the visitor console: the header switch, reading what is touched, the
 species card, Quíbar's quiz, and never the admin panel."""
 
+import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -16,10 +17,14 @@ from test_admin_panel import (  # noqa: F401 (fixtures)
     log_in,
     picker,
     settle,
+    visible,
 )
 
 from fakes import FakeAudio, FakeSpeechEngine, FakeSpeechPlayer
 from observatorio.core.now_on_screen import NowOnScreen
+from observatorio.data.db import Database
+from observatorio.data.repositories import SettingsRepository
+from observatorio.services.announcements import DetectionAnnouncements
 from observatorio.services.speech import SpeechCache, SpeechService
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.console.console_panel import ConsolePanel
@@ -275,3 +280,31 @@ def test_a_language_without_voice_hides_the_switch_and_turns_it_off(
     switch = panel.findChild(QPushButton, "readingMode")
     assert switch is not None and not switch.isVisible()
     assert not panel.ctx.state.reading_mode
+
+
+def test_the_admin_turns_on_the_announcement_of_detected_birds(
+    qtbot: QtBot,
+    admin_ctx: AdminContext,  # noqa: F811 (fixture from test_admin_panel)
+    voice: Voice,
+    db: Database,
+) -> None:
+    announcer = DetectionAnnouncements(
+        SettingsRepository(db),
+        admin_ctx.state,
+        voice.service,
+        admin_ctx.audio,
+        admin_ctx.species,
+        NowOnScreen(hold_s=60),
+        120.0,
+    )
+    ctx = dataclasses.replace(admin_ctx, announcements=announcer)
+    console = make_console(qtbot, ctx, voice.service)
+    log_in(qtbot, console, ctx)
+    assert visible(console, QPushButton, "announce").text() == "Anunciar aves: apagado"
+
+    click(qtbot, console, "announce")
+
+    assert announcer.enabled
+    assert visible(console, QPushButton, "announce").text() == "Anunciar aves: encendido"
+    assert ctx.audit_log.recent(1)[0].action == "announce.on"
+    console.admin.close_panel() if console.admin else None
