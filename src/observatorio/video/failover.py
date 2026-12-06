@@ -25,12 +25,20 @@ RECOVERY_MAX_GAP_S = 0.5
 
 class FailoverPolicy:
     """Switch to contingency after ``timeout_s`` without new live frames; switch back only
-    after live frames have flowed without gaps for ``recovery_s`` (hysteresis)."""
+    after live frames have flowed without gaps for ``recovery_s`` (hysteresis).
 
-    def __init__(self, timeout_s: float, recovery_s: float, now: float) -> None:
+    At startup the camera is still connecting, which is not an outage: until the first
+    live frame (``connecting``) the policy waits up to ``startup_grace_s`` before switching,
+    so the contingency banner does not flash for a few seconds on every start."""
+
+    def __init__(
+        self, timeout_s: float, recovery_s: float, now: float, startup_grace_s: float = 0.0
+    ) -> None:
         self._timeout_s = timeout_s
         self._recovery_s = recovery_s
+        self._startup_limit_s = max(timeout_s, startup_grace_s)
         self.active = SourceKind.LIVE
+        self.connecting = True  # no live frame seen yet since startup
         self._last_index: int | None = None
         self._last_advance = now
         self._recovering_since: float | None = None
@@ -42,10 +50,13 @@ class FailoverPolicy:
             advanced = True
 
         if self.active is SourceKind.LIVE:
+            limit = self._startup_limit_s if self.connecting else self._timeout_s
             if advanced:
                 self._last_advance = now
-            elif now - self._last_advance > self._timeout_s:
+                self.connecting = False
+            elif now - self._last_advance > limit:
                 self.active = SourceKind.CONTINGENCY
+                self.connecting = False
                 self._recovering_since = None
         elif advanced:
             gap = now - self._last_advance
@@ -71,12 +82,13 @@ class FailoverSupervisor(QObject):
         recovery_s: float,
         clock: Callable[[], float] = time.monotonic,
         parent: QObject | None = None,
+        startup_grace_s: float = 0.0,
     ) -> None:
         super().__init__(parent)
         self._live_slot = live_slot
         self._contingency_slot = contingency_slot
         self._clock = clock
-        self._policy = FailoverPolicy(timeout_s, recovery_s, clock())
+        self._policy = FailoverPolicy(timeout_s, recovery_s, clock(), startup_grace_s)
         self._timer = QTimer(self)
         self._timer.setInterval(CHECK_INTERVAL_MS)
         self._timer.timeout.connect(self.check)
@@ -85,6 +97,11 @@ class FailoverSupervisor(QObject):
     def active(self) -> SourceKind:
         return self._policy.active
 
+    @property
+    def connecting(self) -> bool:
+        """Startup: still waiting for the first live frame (within the grace period)."""
+        return self._policy.connecting
+
     def start(self) -> None:
         self._timer.start()
 
@@ -92,11 +109,14 @@ class FailoverSupervisor(QObject):
         self._timer.stop()
 
     def check(self) -> None:
-        previous = self._policy.active
+        previous, was_connecting = self._policy.active, self._policy.connecting
         current = self._policy.update(self._live_slot.latest(), self._clock())
         if current is not previous:
             log.warning("Video source switched: %s -> %s", previous, current)
             self.source_changed.emit(current)
+        elif was_connecting and not self._policy.connecting:
+            log.info("Live video connected")
+            self.source_changed.emit(current)  # so the "connecting" notice goes away
 
     def active_frame(self) -> Frame | None:
         slot = self._live_slot if self.active is SourceKind.LIVE else self._contingency_slot

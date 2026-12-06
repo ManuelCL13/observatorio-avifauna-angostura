@@ -174,7 +174,7 @@ def test_contingency_video_shows_a_banner_to_visitors(
     qtbot.addWidget(window)
     window.show()
     qtbot.waitUntil(lambda: window.video_view.current_frame is not None, timeout=WAIT_MS)
-    assert window.video_view.banner == ""
+    qtbot.waitUntil(lambda: window.video_view.banner == "", timeout=WAIT_MS)  # connected
 
     video.simulate_outage(True)
     qtbot.waitUntil(lambda: video.active_source is SourceKind.CONTINGENCY, timeout=WAIT_MS)

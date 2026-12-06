@@ -38,3 +38,21 @@ def test_switches_slots_and_emits_signal(qtbot: QtBot) -> None:
     with qtbot.waitSignal(supervisor.source_changed) as blocker:
         supervisor.check()
     assert blocker.args == [SourceKind.LIVE]
+
+
+def test_first_live_frame_announces_the_end_of_connecting(qtbot: QtBot) -> None:
+    live, contingency = LatestFrameSlot(), LatestFrameSlot()
+    clock = FakeClock()
+    supervisor = FailoverSupervisor(
+        live, contingency, timeout_s=3.0, recovery_s=0.0, clock=clock, startup_grace_s=10.0
+    )
+    clock.now = 5.0
+    supervisor.check()
+    assert supervisor.connecting
+    assert supervisor.active is SourceKind.LIVE
+
+    live.put(make_frame(1))
+    with qtbot.waitSignal(supervisor.source_changed) as blocker:
+        supervisor.check()
+    assert blocker.args == [SourceKind.LIVE]
+    assert not supervisor.connecting

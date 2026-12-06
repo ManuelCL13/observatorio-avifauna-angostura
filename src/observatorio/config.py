@@ -53,6 +53,9 @@ class VideoSettings(_Section):
     # (RNF-03: 3.0 measured 3.08-3.15 s, 2.5 measured 2.52-2.60 s).
     failover_timeout_s: float = Field(default=2.5, gt=0)
     recovery_s: float = Field(default=2.0, ge=0)
+    # At startup the camera is still connecting (not an outage): wait this long for its
+    # first frame before the contingency video, showing "Connecting to the camera…".
+    startup_grace_s: float = Field(default=10.0, ge=0)
     open_timeout_s: float = Field(default=5.0, gt=0)
     reconnect_max_s: float = Field(default=10.0, gt=0)
 

@@ -44,6 +44,7 @@ class VideoPipeline(QObject):
             settings.failover_timeout_s,
             settings.recovery_s,
             parent=self,
+            startup_grace_s=settings.startup_grace_s,
         )
         self.supervisor.source_changed.connect(self._on_source_changed)
 
@@ -58,6 +59,10 @@ class VideoPipeline(QObject):
     @property
     def active_source(self) -> SourceKind:
         return self.supervisor.active
+
+    @property
+    def connecting(self) -> bool:
+        return self.supervisor.connecting
 
     @property
     def outage_simulated(self) -> bool:

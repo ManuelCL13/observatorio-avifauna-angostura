@@ -115,8 +115,12 @@ class VideoPanel(QWidget):
             self.species_tapped.emit(card.key)
 
     def refresh_banner(self, *_args: object) -> None:
-        live = self._video.active_source is SourceKind.LIVE
-        self.video_view.set_banner("" if live else self._i18n.t("video.contingency_banner"))
+        if self._video.active_source is not SourceKind.LIVE:
+            self.video_view.set_banner(self._i18n.t("video.contingency_banner"))
+        elif self._video.connecting:
+            self.video_view.set_banner(self._i18n.t("video.connecting"))
+        else:
+            self.video_view.set_banner("")
 
     def toggle_simulated_outage(self) -> None:
         self._video.simulate_outage(not self._video.outage_simulated)

@@ -16,6 +16,7 @@ mock_path = "assets/test_video.mp4"
 contingency_path = "assets/contingency.mp4"
 failover_timeout_s = 2.5              # sin frames en vivo por más de esto → contingencia (cambia en ~2,6 s; meta ≤ 3 s)
 recovery_s = 2.0                      # segundos de señal estable antes de volver a vivo
+startup_grace_s = 10.0                # al iniciar, espera la cámara hasta esto ("Conectando con la cámara…") antes de la contingencia
 open_timeout_s = 5.0                  # timeout de conexión/lectura RTSP
 reconnect_max_s = 10.0                # espera máxima entre reintentos de conexión
 

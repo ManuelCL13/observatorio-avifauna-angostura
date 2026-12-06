@@ -12,6 +12,7 @@
   "hud.birds": "Birds on screen: {now} · Sightings today: {today}",
   "hud.birds.contingency": "Birds on screen: {now} · Sightings today: {today} (contingency: not counted)",
   "video.contingency_banner": "Backup mode – recorded demo video, not live",
+  "video.connecting": "Connecting to the camera…",
   "console.title": "Bird Observatory",
   "console.lang.es": "Español",
   "console.lang.en": "English",

@@ -52,6 +52,32 @@ def test_no_signal_at_startup_triggers_contingency() -> None:
     assert policy.update(None, 3.1) is SourceKind.CONTINGENCY
 
 
+def test_startup_grace_waits_for_the_camera_without_contingency() -> None:
+    policy = FailoverPolicy(TIMEOUT_S, RECOVERY_S, now=0.0, startup_grace_s=10.0)
+
+    assert policy.update(None, 5.0) is SourceKind.LIVE
+    assert policy.connecting  # "Connecting to the camera..."
+    assert policy.update(make_frame(1), 6.0) is SourceKind.LIVE
+    assert not policy.connecting
+
+
+def test_startup_grace_ends_in_contingency_if_the_camera_never_answers() -> None:
+    policy = FailoverPolicy(TIMEOUT_S, RECOVERY_S, now=0.0, startup_grace_s=10.0)
+
+    assert policy.update(None, 9.9) is SourceKind.LIVE
+    assert policy.update(None, 10.1) is SourceKind.CONTINGENCY
+    assert not policy.connecting
+
+
+def test_after_the_first_frame_an_outage_uses_the_normal_timeout() -> None:
+    # RNF-03 (switch in <= 3 s) still holds once the camera has connected.
+    policy = FailoverPolicy(TIMEOUT_S, RECOVERY_S, now=0.0, startup_grace_s=10.0)
+    policy.update(make_frame(1), 1.0)
+
+    assert policy.update(None, 3.9) is SourceKind.LIVE
+    assert policy.update(None, 4.1) is SourceKind.CONTINGENCY
+
+
 def test_returns_live_after_stable_recovery_period() -> None:
     policy = FailoverPolicy(TIMEOUT_S, RECOVERY_S, now=0.0)
     policy.update(None, 3.1)
