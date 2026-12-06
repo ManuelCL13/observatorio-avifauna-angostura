@@ -11,15 +11,15 @@
       "texts": {
         "es": {
           "common_name": "Ave del humedal",
-          "habitat": "El humedal del Embalse Angostura alberga aves acuáticas, zancudas y de orilla.",
-          "diet": "Según la especie: plantas acuáticas, semillas, invertebrados o peces.",
-          "description": "La cámara detectó un ave. El observatorio aún está aprendiendo a reconocer cada especie: explora el catálogo para descubrir quién podría ser."
+          "habitat": "En el humedal del Embalse Angostura viven muchas más aves que las 8 de esta guía: garzas, queltehues, otras taguas y patos, gaviotas, rapaces y pajaritos de la orilla.",
+          "diet": "Depende de la especie: plantas acuáticas, semillas, insectos, caracoles o peces. Fijarse en cómo come ayuda a reconocerla.",
+          "description": "La cámara vio un ave, pero no es una de las 8 aves de la guía o no alcanzó a reconocerla. Pistas para descubrir cuál es: mira la forma y el color de su pico, su tamaño comparado con un pato, y si nada, se sumerge, camina por la orilla o vuela. Después compárala con las aves de la pestaña «Aves»."
         },
         "en": {
           "common_name": "Wetland bird",
-          "habitat": "The Angostura Reservoir wetland is home to waterbirds, waders and shorebirds.",
-          "diet": "Depending on the species: aquatic plants, seeds, invertebrates or fish.",
-          "description": "The camera spotted a bird. The observatory is still learning to recognize each species: explore the catalog to discover who it might be."
+          "habitat": "Many more birds than the 8 in this guide live in the Angostura Reservoir wetland: herons, lapwings, other coots and ducks, gulls, birds of prey and small shorebirds.",
+          "diet": "Depending on the species: aquatic plants, seeds, insects, snails or fish. Watching how it feeds helps to identify it.",
+          "description": "The camera saw a bird, but it is not one of the 8 birds in the guide or it could not recognize it. Clues to find out which one it is: look at the shape and colour of its bill, its size compared with a duck, and whether it swims, dives, walks along the shore or flies. Then compare it with the birds in the «Birds» tab."
         }
       }
     },

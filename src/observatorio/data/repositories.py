@@ -212,6 +212,7 @@ def _to_card(species: Species, lang: str) -> SpeciesCard:
         audio_path=species.audio_path,
         photo_credit=species.photo_credit,
         audio_credit=species.audio_credit,
+        in_catalog=species.in_catalog,
     )
 
 

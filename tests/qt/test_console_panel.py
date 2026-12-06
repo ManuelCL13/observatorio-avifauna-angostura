@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QWidget
 from pytestqt.qtbot import QtBot
 
@@ -248,12 +248,46 @@ def test_sightings_view_shows_todays_list(
     qtbot: QtBot, panel: ConsolePanel, sightings: list[Sighting]
 ) -> None:
     seen = datetime(2026, 10, 8, 10, 42)
-    sightings.append(Sighting("bird", seen, seen, 3, 0.9))
+    sightings.append(Sighting("tagua", seen, seen, 3, 0.9))
 
     click(qtbot, panel, "nav:sightings")
 
     assert panel.current == SIGHTINGS
-    assert "Ave del humedal\n10:42 · 3 a la vez" in texts(panel)
+    assert "Tagua común\n10:42 · 3 a la vez" in texts(panel)
+
+
+def test_unidentified_birds_add_up_in_one_line_after_the_species(
+    qtbot: QtBot, panel: ConsolePanel, sightings: list[Sighting]
+) -> None:
+    seen = datetime(2026, 10, 8, 10, 42)
+    sightings.extend(
+        [
+            Sighting("bird", seen, seen, 3, 0.9),
+            Sighting("tagua", seen, seen, 2, 0.9),
+            Sighting("bird", seen, seen, 1, 0.8),
+        ]
+    )
+
+    click(qtbot, panel, "nav:sightings")
+    shown = texts(panel)
+
+    assert "Tagua común\n10:42 · 2 a la vez" in shown
+    assert "y 4 aves sin identificar" in shown
+    assert not any(text.startswith("Ave del humedal") for text in shown)
+    line = panel.findChild(QLabel, "unidentifiedSightings")
+    entry = panel.findChild(QPushButton, "species:tagua")
+    assert line.mapTo(panel, QPoint()).y() > entry.mapTo(panel, QPoint()).y()  # last
+
+
+def test_only_unidentified_birds_show_just_their_count(
+    qtbot: QtBot, panel: ConsolePanel, sightings: list[Sighting]
+) -> None:
+    seen = datetime(2026, 10, 8, 10, 42)
+    sightings.append(Sighting("bird", seen, seen, 1, 0.9))
+
+    click(qtbot, panel, "nav:sightings")
+
+    assert "1 ave sin identificar" in texts(panel)
 
 
 def test_admin_edits_refresh_the_open_card(panel: ConsolePanel, species: SpeciesRepository) -> None:
@@ -468,7 +502,7 @@ def test_wide_console_shows_the_side_panel_and_hides_the_today_tab(
     assert panel.side_panel_visible
     assert "En pantalla ahora" in shown
     assert "Avistamientos de hoy" in shown
-    assert "Ave del humedal\n10:42 · 3 a la vez" in shown
+    assert "3 aves sin identificar" in shown
     assert not visible_buttons(panel, "nav:sightings")
     assert not visible_buttons(panel, "go:sightings")  # Home drops what the panel shows
     assert visible_buttons(panel, "go:quiz")
@@ -535,7 +569,7 @@ def test_side_panel_updates_when_a_sighting_is_recorded(
     sightings.append(Sighting("bird", seen, seen, 1, 0.9))
     panel.on_sightings_changed()
 
-    assert "Ave del humedal\n11:05 · 1 a la vez" in texts(panel)
+    assert "1 ave sin identificar" in texts(panel)
 
 
 @pytest.mark.parametrize(("width", "columns"), [(576, 2), (1440, 3)])

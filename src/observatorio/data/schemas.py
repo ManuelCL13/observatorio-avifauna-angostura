@@ -138,6 +138,7 @@ class SpeciesCard:
     audio_path: str | None
     photo_credit: str | None = None
     audio_credit: str | None = None
+    in_catalog: bool = True  # False for the generic "Wetland bird" card ("bird" class)
 
 
 @dataclass(frozen=True, slots=True)

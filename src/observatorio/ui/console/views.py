@@ -142,20 +142,35 @@ def add_now_on_screen(
 def add_todays_sightings(
     ctx: ConsoleContext, body: QVBoxLayout, open_species: Callable[[str], None]
 ) -> None:
-    """Today's sightings, newest first, each opening its species card."""
+    """Today's sightings, newest first, each opening its species card. Birds the model
+    could not identify (generic "Wetland bird" card) add up in one closing line instead:
+    their card says little, and a list full of them would hide the species."""
     sightings = ctx.sightings_today()
     if not sightings:
         body.addWidget(make_label(ctx.t("sightings.empty"), "body"))
+    listed, unidentified = 0, 0
     for sighting in sightings:
         card = ctx.species.card_for_class(sighting.class_name, ctx.state.language)
         if card is None:
             continue
+        if not card.in_catalog:
+            unidentified += sighting.max_count
+            continue
+        listed += 1
         subtitle = ctx.t(
             "sightings.item", time=sighting.first_seen.strftime("%H:%M"), count=sighting.max_count
         )
         button = species_button(card, ctx.media, subtitle)
         button.clicked.connect(lambda _=False, key=card.key: open_species(key))
         body.addWidget(button)
+    if unidentified:
+        kind = "more" if listed else "only"
+        number = "one" if unidentified == 1 else "other"
+        line = make_label(
+            ctx.t(f"sightings.unidentified.{kind}.{number}", count=unidentified), "muted"
+        )
+        line.setObjectName("unidentifiedSightings")
+        body.addWidget(line)
 
 
 class SidePanel(ScrollView):
