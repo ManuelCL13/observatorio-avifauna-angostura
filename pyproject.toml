@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.13",
     "argon2-cffi>=23.1",
     "psutil>=6.0",
+    "piper-tts>=1.9",
 ]
 
 [project.optional-dependencies]
@@ -97,7 +98,7 @@ mypy_path = "src"
 packages = ["observatorio"]
 
 [[tool.mypy.overrides]]
-module = ["ultralytics", "ultralytics.*", "openvino", "openvino.*"]
+module = ["ultralytics", "ultralytics.*", "openvino", "openvino.*", "onnxruntime", "onnxruntime.*"]
 ignore_missing_imports = true
 follow_imports = "skip"  # untyped third-party ML libraries
 

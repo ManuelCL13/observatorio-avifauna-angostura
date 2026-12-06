@@ -26,6 +26,7 @@ class InactivityWatcher(QObject):
         self._timer.setSingleShot(True)
         self._timer.setInterval(int(timeout_s * 1000))
         self._timer.timeout.connect(self.timed_out)
+        self._paused = False
 
     def start(self) -> None:
         """Watch every input event of the application (cheap type check per event)."""
@@ -40,7 +41,16 @@ class InactivityWatcher(QObject):
             app.removeEventFilter(self)
         self._timer.stop()
 
+    def set_paused(self, paused: bool) -> None:
+        """While the console reads aloud the visitor is listening, not idle: the
+        countdown starts again when the voice ends."""
+        self._paused = paused
+        if paused:
+            self._timer.stop()
+        else:
+            self._timer.start()
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt override)
-        if event.type() in USER_EVENTS:
+        if event.type() in USER_EVENTS and not self._paused:
             self._timer.start()  # restart the countdown
         return False  # never consume the event

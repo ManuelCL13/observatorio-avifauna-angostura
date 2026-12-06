@@ -35,6 +35,9 @@ class QuizView(ScrollView):
         super().__init__(ctx)
         self._rng = rng or random.Random()
         self.game: QuizGame | None = None
+        self._listen: TouchButton | None = None
+        if ctx.speech is not None:
+            ctx.speech.speaking_changed.connect(self._update_listen_button)
 
     # --- Game flow ---------------------------------------------------------------------
 
@@ -47,6 +50,7 @@ class QuizView(ScrollView):
             self._rng,
         )
         self.refresh()
+        self.announce()
 
     def reset(self) -> None:
         self.game = None
@@ -56,17 +60,95 @@ class QuizView(ScrollView):
         if self.game is not None and item is not None:
             self.game.answer(item, shown_index)
             self.refresh()
+            self.announce()
 
     def next_question(self) -> None:
         if self.game is not None:
             self.game.next()
             self.refresh()
             self.scroll_to_top()
+            self.announce()
+
+    # --- Rendering ---------------------------------------------------------------------
+
+    # --- Read aloud: Quíbar speaks ------------------------------------------------------
+
+    def speech_text(self) -> str:
+        """What is on screen, as Quíbar would say it."""
+        ctx, game = self.ctx, self.game
+        if game is None:
+            available = len(ctx.quiz.active_keys())
+            if available == 0:
+                return ctx.t("quiz.empty")
+            count = min(ctx.questions_per_game, available)
+            return f"{ctx.t('quiz.title')}.\n{ctx.t('quiz.intro', n=count)}"
+        if game.finished:
+            return "\n".join(
+                [
+                    ctx.t("quiz.result.title"),
+                    ctx.t("quiz.result.score", score=game.score, total=game.total) + ".",
+                    ctx.t(self._result_message(game)),
+                ]
+            )
+        item = self._current_item()
+        if item is None:
+            return ""
+        if game.answers[game.current] is None:
+            choices = [f"{choice.text}." for choice in game.displayed_choices(item)]
+            return "\n".join(
+                [
+                    ctx.t("quiz.progress", i=game.current + 1, n=game.total) + ".",
+                    item.text,
+                    ctx.t("speech.choices"),
+                    *choices,
+                ]
+            )
+        correct = game.correct[game.current]
+        parts = [ctx.t("quiz.correct" if correct else "quiz.wrong")]
+        if not correct:
+            right = next(c.text for c in item.choices if c.correct)
+            parts.append(ctx.t("quiz.answer_was", answer=right) + ".")
+        parts.append(item.explanation)
+        return "\n".join(parts)
+
+    def announce(self) -> None:
+        if self.ctx.state.reading_mode:
+            self.ctx.say(self.speech_text())
+
+    def _toggle_listen(self) -> None:
+        speech = self.ctx.speech
+        if speech is not None and speech.speaking:
+            speech.stop()
+        else:
+            self.ctx.say(self.speech_text())
+
+    def _add_listen_button(self, answered: bool) -> None:
+        if not self.ctx.can_speak:
+            return
+        self.body.addSpacing(tokens.SPACING_PX)  # apart from the answers
+        self._listen = TouchButton("", "secondary")
+        self._listen.setObjectName("quizListen")
+        self._listen.setProperty("answered", answered)
+        self._listen.clicked.connect(self._toggle_listen)
+        self.body.addWidget(self._listen)
+        self._update_listen_button()
+
+    def _update_listen_button(self, _speaking: bool = False) -> None:
+        if self._listen is None or self.ctx.speech is None:
+            return
+        if self.ctx.speech.speaking:
+            key = "speech.stop"
+        elif self._listen.property("answered"):
+            key = "quiz.listen.answer"
+        else:
+            key = "quiz.listen.question"
+        self._listen.setText(self.ctx.t(key))
 
     # --- Rendering ---------------------------------------------------------------------
 
     def refresh(self) -> None:
         clear_layout(self.body)
+        self._listen = None
         if self.game is None:
             self._render_intro()
         elif self.game.finished:
@@ -139,6 +221,7 @@ class QuizView(ScrollView):
             body.addWidget(button)
 
         if chosen is None:
+            self._add_listen_button(answered=False)  # below the answers: never mistaken for one
             return
         correct = game.correct[game.current]
         body.addWidget(
@@ -151,11 +234,20 @@ class QuizView(ScrollView):
             right = next(c.text for c in item.choices if c.correct)
             body.addWidget(make_label(ctx.t("quiz.answer_was", answer=right), "body"))
         body.addWidget(make_label(item.explanation, "body"))
+        self._add_listen_button(answered=True)
         last = game.current + 1 == game.total
         next_button = TouchButton(ctx.t("quiz.finish" if last else "quiz.next"), "primary")
         next_button.setObjectName("quizNext")
         next_button.clicked.connect(self.next_question)
         body.addWidget(next_button)
+
+    @staticmethod
+    def _result_message(game: QuizGame) -> str:
+        if game.score == game.total:
+            return "quiz.result.perfect"
+        if game.score >= GOOD_SCORE_RATIO * game.total:
+            return "quiz.result.good"
+        return "quiz.result.try"
 
     def _render_result(self, game: QuizGame) -> None:
         ctx, body = self.ctx, self.body
@@ -164,13 +256,7 @@ class QuizView(ScrollView):
         body.addWidget(
             make_label(ctx.t("quiz.result.score", score=game.score, total=game.total), "heading")
         )
-        if game.score == game.total:
-            message = "quiz.result.perfect"
-        elif game.score >= GOOD_SCORE_RATIO * game.total:
-            message = "quiz.result.good"
-        else:
-            message = "quiz.result.try"
-        body.addWidget(make_label(ctx.t(message), "body"))
+        body.addWidget(make_label(ctx.t(self._result_message(game)), "body"))
         again = TouchButton(ctx.t("quiz.again"), "primary")
         again.setObjectName("quizAgain")
         again.clicked.connect(self.start)

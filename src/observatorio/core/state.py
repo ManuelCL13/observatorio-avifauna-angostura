@@ -13,15 +13,18 @@ log = logging.getLogger(__name__)
 
 
 class AppState(QObject):
-    """Holds the UI language. Views read texts through ``state.i18n`` and re-render on
-    ``language_changed`` (RF-08: instant switch, no restart)."""
+    """Holds the UI language and the read-aloud mode. Views read texts through
+    ``state.i18n`` and re-render on ``language_changed`` (RF-08: instant switch, no
+    restart). Both go back to their defaults after inactivity (the next visitor)."""
 
     language_changed = Signal(str)
+    reading_mode_changed = Signal(bool)
 
     def __init__(self, i18n: I18n, default_language: Language, parent: QObject | None = None):
         super().__init__(parent)
         self.i18n = i18n
         self.default_language = default_language
+        self.reading_mode = False  # read aloud what is touched (accessibility)
 
     @property
     def language(self) -> str:
@@ -36,6 +39,15 @@ class AppState(QObject):
         log.info("Language: %s", language)
         self.language_changed.emit(language)
 
+    def set_reading_mode(self, on: bool) -> None:
+        if on == self.reading_mode:
+            return
+        self.reading_mode = on
+        log.info("Read aloud: %s", "on" if on else "off")
+        self.reading_mode_changed.emit(on)
+
     def reset(self) -> None:
-        """Back to the default language (after inactivity: next visitor)."""
+        """Back to the default language and no read aloud (after inactivity: next
+        visitor)."""
         self.set_language(self.default_language)
+        self.set_reading_mode(False)

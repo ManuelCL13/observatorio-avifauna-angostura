@@ -235,5 +235,15 @@
   "admin.contingency.default": "{name} (original)",
   "admin.contingency.importing": "Checking and copying the video… this may take a while.",
   "admin.contingency.pick": "Choose another video…",
-  "admin.contingency.reset": "Restore the original video"
+  "admin.contingency.reset": "Restore the original video",
+  "speech.toggle": "Read aloud",
+  "speech.on": "Read aloud is on. Touch any button to hear it.",
+  "speech.off": "Read aloud is off.",
+  "speech.stop": "Stop reading",
+  "speech.status": "Conservation status: {status}.",
+  "speech.size": "It is {min} to {max} centimetres long.",
+  "speech.choices": "The options are:",
+  "species.listen": "Listen to this card",
+  "quiz.listen.question": "Listen to the question",
+  "quiz.listen.answer": "Listen to the answer"
 }

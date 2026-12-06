@@ -41,6 +41,7 @@ from observatorio.services.contingency import ContingencyVideo
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
 from observatorio.services.screen_layout import ScreenLayout
+from observatorio.services.speech import PiperEngine, SpeechCache, SpeechService
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.console.console_panel import ConsolePanel
 from observatorio.ui.console.views import ConsoleContext
@@ -177,6 +178,14 @@ def main(argv: list[str] | None = None) -> int:
         app.exit(0)
 
     audio = AudioService()
+    speech: SpeechService | None = None
+    if settings.speech.enabled:
+        engine = PiperEngine(settings.speech.voices, settings.speech.threads)
+        if engine.languages():
+            cache = SpeechCache(settings.speech.cache_dir, settings.speech.cache_max_files)
+            speech = SpeechService(engine, cache, audio)
+            speech.start()
+            app.aboutToQuit.connect(speech.shutdown)
     screen_layout = ScreenLayout(SettingsRepository(db))  # console/video screens swap (admin)
     now_on_screen = NowOnScreen(settings.ui.now_on_screen_hold_s)
     vision.detections_changed.connect(now_on_screen.update)
@@ -190,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             sightings_today=vision.registry.today,
             quiz=quiz,
             questions_per_game=settings.quiz.questions_per_game,
+            speech=speech,
         ),
         AdminContext(
             state=state,
@@ -210,6 +220,8 @@ def main(argv: list[str] | None = None) -> int:
     vision.sightings_changed.connect(console.on_sightings_changed)
     inactivity = InactivityWatcher(settings.ui.inactivity_s)
     inactivity.timed_out.connect(console.reset)
+    if speech is not None:  # someone listening is not idle
+        speech.speaking_changed.connect(inactivity.set_paused)
     inactivity.start()
 
     video_panel = VideoPanel(

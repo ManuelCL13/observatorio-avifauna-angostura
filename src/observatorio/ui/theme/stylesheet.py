@@ -201,6 +201,7 @@ def build_stylesheet() -> str:
     min-height: {t.LOCK_BUTTON_PX}px;
 }}
 {s} QPushButton[variant="lock"]:pressed {{ background: {t.SURFACE_ALT}; }}
+{s} QPushButton#readingMode {{ padding: 0; min-height: {t.TOUCH_MIN_PX}px; }}
 {s} #virtualKeyboard {{
     background: {t.SURFACE_ALT};
     border-top: {t.OUTLINE_PX}px solid {t.DISABLED_BACKGROUND};

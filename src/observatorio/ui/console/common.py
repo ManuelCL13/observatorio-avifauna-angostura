@@ -119,6 +119,37 @@ def lock_icon(size: int, color: str, device_pixel_ratio: float = 1.0) -> QPixmap
     return pixmap
 
 
+def speaker_icon(size: int, color: str, device_pixel_ratio: float = 1.0) -> QPixmap:
+    """Loudspeaker with sound waves drawn as vector shapes (read aloud toggle)."""
+    pixmap = QPixmap(round(size * device_pixel_ratio), round(size * device_pixel_ratio))
+    pixmap.setDevicePixelRatio(device_pixel_ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    s = float(size)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(color))
+    painter.drawPolygon(
+        [
+            QPointF(s * 0.08, s * 0.36),
+            QPointF(s * 0.26, s * 0.36),
+            QPointF(s * 0.50, s * 0.14),
+            QPointF(s * 0.50, s * 0.86),
+            QPointF(s * 0.26, s * 0.64),
+            QPointF(s * 0.08, s * 0.64),
+        ]
+    )
+    pen = QPen(QColor(color), s * 0.08)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    for radius in (0.16, 0.32):  # waves
+        box = QRectF(s * (0.52 - radius), s * (0.5 - radius), s * 2 * radius, s * 2 * radius)
+        painter.drawArc(box, -50 * 16, 100 * 16)
+    painter.end()
+    return pixmap
+
+
 def bird_picture(media: MediaStore, relative: str | None, height: int, alt_text: str) -> QLabel:
     """Species photo scaled to ``height``, or the bird silhouette when there is none."""
     label = QLabel()

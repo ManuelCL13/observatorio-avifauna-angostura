@@ -122,6 +122,21 @@ class DataSettings(_Section):
     backup_keep: int = Field(default=7, ge=1)
 
 
+class SpeechSettings(_Section):
+    # Read aloud (accessibility): offline Piper voices, one per language. Download with
+    # uv run python -m piper_tts.download_voices <voz> --data-dir models/voices
+    enabled: bool = True
+    voices: dict[Language, ProjectPath] = {
+        "es": Path("models/voices/es_MX-claude-high.onnx"),
+        "en": Path("models/voices/en_US-amy-medium.onnx"),
+    }
+    # CPU threads for the voice; the rest stay with video and inference.
+    threads: int = Field(default=2, ge=1)
+    # Every spoken sentence is kept as a WAV: what was heard before speaks instantly.
+    cache_dir: ProjectPath = Path("data/cache/voz")
+    cache_max_files: int = Field(default=3000, ge=10)
+
+
 class LoggingSettings(_Section):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     dir: ProjectPath = Path("logs")
@@ -145,6 +160,7 @@ class Settings(BaseSettings):
     admin: AdminSettings = AdminSettings()
     kiosk: KioskSettings = KioskSettings()
     data: DataSettings = DataSettings()
+    speech: SpeechSettings = SpeechSettings()
     logging: LoggingSettings = LoggingSettings()
 
     @classmethod

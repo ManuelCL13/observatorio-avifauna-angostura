@@ -134,3 +134,67 @@ class FakeAudio(QObject):
         self.stops += 1
         self.is_playing = False
         self.playing_changed.emit(False)
+
+
+class FakeSpeechEngine:
+    """SpeechEngine double: writes a tiny silent WAV and remembers which text each file
+    holds, so tests can tell what was said."""
+
+    def __init__(self, languages: tuple[str, ...] = ("es", "en"), fail: bool = False) -> None:
+        self._languages = set(languages)
+        self.fail = fail
+        self.synthesized: list[str] = []
+        self.texts: dict[Path, str] = {}
+
+    def languages(self) -> set[str]:
+        return self._languages
+
+    def voice_id(self, language: str) -> str:
+        return f"fake-{language}"
+
+    def synthesize(self, text: str, language: str, target: Path) -> None:
+        if self.fail:
+            raise RuntimeError("voice broken")
+        import wave
+
+        with wave.open(str(target), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(16000)
+            wav.writeframes(b"\0\0" * 160)
+        self.synthesized.append(text)
+        self.texts[target.with_suffix(".wav")] = text
+
+
+class FakeSpeechPlayer(QObject):
+    """SpeechPlayer double: "plays" each file and ends it on the next event-loop pass
+    (or holds it until ``end()`` when ``hold`` is set)."""
+
+    finished = Signal()
+
+    def __init__(self, hold: bool = False) -> None:
+        super().__init__()
+        self.hold = hold
+        self.played: list[Path] = []
+        self.stops = 0
+        self._playing = 0  # which play() is current: a stopped file never "ends"
+
+    def play(self, path: Path) -> None:
+        from PySide6.QtCore import QTimer
+
+        self.played.append(path)
+        self._playing += 1
+        if not self.hold:
+            current = self._playing
+            QTimer.singleShot(0, lambda: self._auto_end(current))
+
+    def _auto_end(self, current: int) -> None:
+        if current == self._playing:
+            self.finished.emit()
+
+    def stop(self) -> None:
+        self.stops += 1
+        self._playing += 1
+
+    def end(self) -> None:
+        self.finished.emit()

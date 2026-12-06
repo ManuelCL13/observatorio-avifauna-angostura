@@ -18,8 +18,10 @@ from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
 from observatorio.data.repositories import QuizRepository, SpeciesRepository
+from observatorio.data.schemas import SpeciesCard
 from observatorio.services.audio import AudioService
 from observatorio.services.media_store import MediaStore
+from observatorio.services.speech import SpeechService
 from observatorio.ui.console.common import (
     BirdPhoto,
     catalog_numbers,
@@ -46,9 +48,22 @@ class ConsoleContext:
     sightings_today: Callable[[], list[Sighting]]
     quiz: QuizRepository
     questions_per_game: int
+    speech: SpeechService | None = None  # read aloud; None = no voice on this computer
 
     def t(self, key: str, /, **params: object) -> str:
         return self.state.i18n.t(key, **params)
+
+    @property
+    def can_speak(self) -> bool:
+        return self.speech is not None and self.speech.available(self.state.language)
+
+    def say(self, text: str) -> None:
+        if self.speech is not None:
+            self.speech.say(text, self.state.language)
+
+    def stop_speaking(self) -> None:
+        if self.speech is not None:
+            self.speech.stop()
 
 
 def _page() -> tuple[QWidget, QVBoxLayout]:
@@ -76,6 +91,10 @@ class ScrollView(QWidget):
 
     def scroll_to_top(self) -> None:
         self.scroll_area.verticalScrollBar().setValue(0)
+
+    def announce(self) -> None:
+        """Read-aloud mode, right after the view is shown: views that speak by themselves
+        (the quiz) override this."""
 
 
 class HomeView(ScrollView):
@@ -258,7 +277,10 @@ class SpeciesView(ScrollView):
         super().__init__(ctx)
         self.key: str | None = None
         self._play: TouchButton | None = None
+        self._listen: TouchButton | None = None
         ctx.audio.playing_changed.connect(self._update_play_button)
+        if ctx.speech is not None:
+            ctx.speech.speaking_changed.connect(self._update_listen_button)
 
     def show_species(self, key: str) -> None:
         self.key = key
@@ -267,7 +289,7 @@ class SpeciesView(ScrollView):
     def refresh(self) -> None:
         ctx, body = self.ctx, self.body
         clear_layout(body)
-        self._play = None
+        self._play = self._listen = None
         card = ctx.species.get_card(self.key, ctx.state.language) if self.key else None
 
         back = TouchButton(ctx.t("species.back"), "secondary")
@@ -312,6 +334,12 @@ class SpeciesView(ScrollView):
             body.addWidget(
                 make_label(ctx.t("species.audio_credit", credit=card.audio_credit), "muted")
             )
+        if ctx.can_speak:
+            self._listen = TouchButton("", "secondary")
+            self._listen.setObjectName("listenCard")
+            self._listen.clicked.connect(lambda: self._toggle_reading(card))
+            body.addWidget(self._listen)
+            self._update_listen_button()
 
         for heading, text in (
             ("species.about", card.description),
@@ -328,6 +356,37 @@ class SpeciesView(ScrollView):
             audio.stop()
         else:
             audio.play(path)
+
+    def card_speech(self, card: SpeciesCard) -> str:
+        """The card read aloud: name, status, size and the three texts with their titles."""
+        t = self.ctx.t
+        parts = [
+            f"{card.common_name}.",
+            t("speech.status", status=t(f"conservation.{card.conservation_status}")),
+        ]
+        if (size := format_size(card)) is not None:
+            parts.append(t("speech.size", min=size[0], max=size[1]))
+        for heading, text in (
+            ("species.about", card.description),
+            ("species.habitat", card.habitat),
+            ("species.diet", card.diet),
+        ):
+            if text:
+                parts.append(f"{t(heading)}.\n{text}")
+        return "\n".join(parts)
+
+    def _toggle_reading(self, card: SpeciesCard) -> None:
+        speech = self.ctx.speech
+        if speech is not None and speech.speaking:
+            speech.stop()
+        else:
+            self.ctx.say(self.card_speech(card))
+
+    def _update_listen_button(self, _speaking: bool = False) -> None:
+        if self._listen is None or self.ctx.speech is None:
+            return
+        key = "speech.stop" if self.ctx.speech.speaking else "species.listen"
+        self._listen.setText(self.ctx.t(key))
 
     def _update_play_button(self, _playing: bool = False) -> None:
         if self._play is None:

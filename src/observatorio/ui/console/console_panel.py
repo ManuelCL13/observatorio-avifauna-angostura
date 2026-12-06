@@ -27,8 +27,9 @@ from PySide6.QtWidgets import (
 from observatorio.config import SUPPORTED_LANGUAGES
 from observatorio.ui.admin.admin_area import AdminArea
 from observatorio.ui.admin.context import AdminContext
-from observatorio.ui.console.common import lock_icon
+from observatorio.ui.console.common import lock_icon, speaker_icon
 from observatorio.ui.console.quiz_view import QuizView
+from observatorio.ui.console.tap_reader import TapReader
 from observatorio.ui.console.views import (
     CatalogView,
     ConsoleContext,
@@ -122,6 +123,9 @@ class ConsolePanel(QWidget):
         self.species.back_requested.connect(self.back)
         self.quiz.navigate.connect(self.navigate)
         ctx.state.language_changed.connect(self._retranslate)
+        ctx.state.reading_mode_changed.connect(self._update_reading_button)
+        if ctx.speech is not None:
+            self._tap_reader = TapReader(ctx.state, ctx.speech, ctx.audio, self.reads_taps, self)
         ctx.species.content_changed.connect(self._refresh_current)
         ctx.quiz.content_changed.connect(self._refresh_current)
 
@@ -154,11 +158,53 @@ class ConsolePanel(QWidget):
             group.addButton(button)
             layout.addWidget(button)
             self._language_buttons[language] = button
+        self._reading: QPushButton | None = None
+        if self.ctx.speech is not None and self.ctx.speech.any_language:
+            self._reading = self._build_reading_button()
+            layout.addWidget(self._reading)
         self._lock: QPushButton | None = None
         if self._admin_ctx is not None:
             self._lock = self._build_lock()
             layout.addWidget(self._lock)
         return header
+
+    def _build_reading_button(self) -> QPushButton:
+        """Read aloud on/off, beside the languages: easy to find for whoever needs it. A
+        square icon button (a text button would widen the console in the split window)."""
+        button = QPushButton()
+        button.setObjectName("readingMode")
+        button.setProperty("variant", "secondary")
+        button.setCheckable(True)
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setFixedSize(tokens.TOUCH_MIN_PX, tokens.TOUCH_MIN_PX)
+        button.setIconSize(QSize(tokens.LOCK_ICON_PX, tokens.LOCK_ICON_PX))
+        button.clicked.connect(self.toggle_reading_mode)
+        return button
+
+    def toggle_reading_mode(self) -> None:
+        state = self.ctx.state
+        on = not state.reading_mode
+        state.set_reading_mode(on)
+        self.ctx.stop_speaking()
+        self.ctx.say(self.ctx.t("speech.on" if on else "speech.off"))
+
+    def _update_reading_button(self, _on: bool = False) -> None:
+        button = self._reading
+        if button is None:
+            return
+        on = self.ctx.state.reading_mode
+        button.setChecked(on)
+        color = tokens.ON_PRIMARY if on else tokens.PRIMARY  # the variant's text colour
+        icon = speaker_icon(tokens.LOCK_ICON_PX, color, self.devicePixelRatioF())
+        button.setIcon(QIcon(icon))
+        button.setVisible(self.ctx.can_speak)  # no voice in this language: no switch
+        if not self.ctx.can_speak and on:
+            self.ctx.state.set_reading_mode(False)
+
+    def reads_taps(self, widget: QWidget) -> bool:
+        """Read aloud what is touched: the visitor console only, never the admin panel."""
+        return not self.in_admin and self.isAncestorOf(widget)
 
     def _build_lock(self) -> QPushButton:
         """Discreet admin access: a small muted padlock, still a 48 px touch target."""
@@ -216,6 +262,7 @@ class ConsolePanel(QWidget):
 
     def navigate(self, name: str) -> None:
         self.ctx.audio.stop()
+        self.ctx.stop_speaking()
         if name != SPECIES:
             self._back_target = name
         if name == QUIZ and self.quiz.game is not None and self.quiz.game.finished:
@@ -225,10 +272,16 @@ class ConsolePanel(QWidget):
         self._stack.setCurrentWidget(view)  # first, so the view knows its real width
         view.refresh()
         self._nav_buttons[self._back_target].setChecked(True)
+        if self.ctx.state.reading_mode:
+            view.announce()
 
     def open_species(self, key: str) -> None:
         self.species.key = key
         self.navigate(SPECIES)
+        if self.ctx.state.reading_mode:  # also when a bird is tapped on the video
+            card = self.ctx.species.get_card(key, self.ctx.state.language)
+            if card is not None:
+                self.ctx.say(card.common_name)
 
     def back(self) -> None:
         self.navigate(self._back_target)
@@ -243,6 +296,7 @@ class ConsolePanel(QWidget):
         if self.admin is None:
             return
         self.ctx.audio.stop()
+        self.ctx.stop_speaking()
         if not self.in_admin:
             self._modes.setCurrentWidget(self.admin)
             self.admin_mode_changed.emit(True)
@@ -263,6 +317,7 @@ class ConsolePanel(QWidget):
             self._admin_ctx.session.logout()
             self.leave_admin()
         self.ctx.audio.stop()
+        self.ctx.stop_speaking()
         self.quiz.reset()
         self.ctx.state.reset()
         self.navigate(HOME)
@@ -319,6 +374,10 @@ class ConsolePanel(QWidget):
             button.setChecked(language == self.ctx.state.language)
         for name, button in self._nav_buttons.items():
             button.setText(t(f"nav.{name}"))
+        if self._reading is not None:
+            self._reading.setAccessibleName(t("speech.toggle"))
+            self._reading.setToolTip(t("speech.toggle"))
+            self._update_reading_button()
         if self._lock is not None:
             self._lock.setAccessibleName(t("admin.lock"))
             self._lock.setToolTip(t("admin.lock"))

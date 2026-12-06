@@ -9,7 +9,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QWidget
 from pytestqt.qtbot import QtBot
 
-from fakes import FakeAudio, make_species
+from fakes import FakeAudio, FakeSpeechEngine, FakeSpeechPlayer, make_species
 from observatorio.core.now_on_screen import NowOnScreen
 from observatorio.core.state import AppState
 from observatorio.data.db import Database
@@ -17,6 +17,7 @@ from observatorio.data.repositories import QuizRepository, SpeciesRepository
 from observatorio.data.seed import install_media, load_seed, seed_if_empty
 from observatorio.services.i18n import I18n
 from observatorio.services.media_store import MediaStore
+from observatorio.services.speech import SpeechCache, SpeechService
 from observatorio.ui.console.common import BirdPhoto
 from observatorio.ui.console.console_panel import (
     CATALOG,
@@ -62,21 +63,32 @@ def panel(
     assert isinstance(app, QApplication)
     load_brand_fonts()  # real brand font: size checks must use the real glyph widths
     app.setStyleSheet(build_stylesheet())
+    fake_audio = FakeAudio()
+    # With a voice, as in the kiosk: the read-aloud switch takes room in the header.
+    speech = SpeechService(
+        FakeSpeechEngine(),
+        SpeechCache(tmp_path / "voz", 100),
+        fake_audio,  # type: ignore[arg-type]
+        FakeSpeechPlayer(),
+    )
+    speech.start()
     ctx = ConsoleContext(
         state=AppState(I18n("es"), "es"),
         species=species,
         media=MediaStore(tmp_path / "media"),
-        audio=FakeAudio(),  # type: ignore[arg-type]
+        audio=fake_audio,  # type: ignore[arg-type]
         now_on_screen=NowOnScreen(hold_s=60),
         sightings_today=lambda: sightings,
         quiz=QuizRepository(db),
         questions_per_game=QUESTIONS_PER_GAME,
+        speech=speech,
     )
     console = ConsolePanel(ctx)
     qtbot.addWidget(console)
     console.resize(576, 1080)
     console.show()
     yield console
+    speech.shutdown()
     app.setStyleSheet("")
 
 

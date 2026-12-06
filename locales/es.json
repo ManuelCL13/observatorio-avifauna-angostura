@@ -235,5 +235,15 @@
   "admin.contingency.default": "{name} (original)",
   "admin.contingency.importing": "Revisando y copiando el video… puede tardar un poco.",
   "admin.contingency.pick": "Elegir otro video…",
-  "admin.contingency.reset": "Volver al video original"
+  "admin.contingency.reset": "Volver al video original",
+  "speech.toggle": "Leer en voz alta",
+  "speech.on": "Lectura en voz alta activada. Toca cualquier botón para escucharlo.",
+  "speech.off": "Lectura en voz alta desactivada.",
+  "speech.stop": "Detener lectura",
+  "speech.status": "Estado de conservación: {status}.",
+  "speech.size": "Mide de {min} a {max} centímetros.",
+  "speech.choices": "Las alternativas son:",
+  "species.listen": "Escuchar ficha",
+  "quiz.listen.question": "Escuchar pregunta",
+  "quiz.listen.answer": "Escuchar respuesta"
 }

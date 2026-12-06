@@ -56,6 +56,15 @@ media_dir = "data/media"
 backup_dir = "data/backups"           # copia diaria de la base de datos (scripts/backup.py)
 backup_keep = 7                       # cuántas copias diarias se guardan
 
+[speech]
+# Lectura en voz alta (accesibilidad): voces Piper sin internet, una por idioma.
+# Descarga: uv run python -m piper_tts.download_voices es_MX-claude-high en_US-amy-medium --data-dir models/voices
+enabled = true
+voices = { es = "models/voices/es_MX-claude-high.onnx", en = "models/voices/en_US-amy-medium.onnx" }
+threads = 2                           # hilos del procesador para la voz (el resto: video e IA)
+cache_dir = "data/cache/voz"          # cada frase dicha queda guardada: la segunda vez suena al tiro
+cache_max_files = 3000
+
 [logging]
 level = "INFO"
 dir = "logs"
