@@ -24,6 +24,7 @@ track_conf = 0.25
 imgsz = 640
 classes = ["bird"]                     # con el modelo propio (Fase 9): [] = todas sus especies
 box_max_age_s = 0.5
+max_boxes_per_species = 10             # bandadas: máximo de recuadros por especie (los más seguros); una sola etiqueta "Nombre × N"
 
 [sightings]
 cooldown_min = 10.0

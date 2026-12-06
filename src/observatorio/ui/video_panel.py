@@ -7,6 +7,7 @@ beside the console in one window (single-monitor 70/30 mode).
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -38,6 +39,7 @@ class VideoPanel(QWidget):
         species: SpeciesRepository,
         debug: bool,
         box_max_age_s: float,
+        max_boxes_per_species: int = 10,
     ) -> None:
         super().__init__()
         self._i18n = state.i18n
@@ -45,6 +47,7 @@ class VideoPanel(QWidget):
         self._vision = vision
         self._species = species
         self._debug = debug
+        self._max_boxes = max_boxes_per_species
         # Debug data (HUD, confidence and tracker id on the boxes): hidden until F8, so a
         # demo starts clean (user decision).
         self.hud_visible = False
@@ -103,11 +106,33 @@ class VideoPanel(QWidget):
         return f"{name} {detection.conf:.0%}{track}"
 
     def show_detections(self, result: DetectionResult) -> None:
-        boxes = [
-            OverlayBox(d.x1, d.y1, d.x2, d.y2, self.label_for(d), d.class_name)
-            for d in result.detections
-        ]
+        if self._debug and self.hud_visible:  # F8: every bird with its % and tracker id
+            boxes = [
+                OverlayBox(d.x1, d.y1, d.x2, d.y2, self.label_for(d), d.class_name)
+                for d in result.detections
+            ]
+        else:
+            boxes = self.flock_boxes(result.detections)
         self.video_view.set_overlay(Overlay(result.frame_timestamp, boxes))
+
+    def flock_boxes(self, detections: list[Detection]) -> list[OverlayBox]:
+        """A flock must not fill the screen with labels: per species, only the most
+        confident bird is labelled ("Name x N" with the total), the rest get a thin box,
+        and at most ``max_boxes_per_species`` boxes are drawn (the most confident)."""
+        by_class: dict[str, list[Detection]] = defaultdict(list)
+        for detection in detections:
+            by_class[detection.class_name].append(detection)
+        boxes = []
+        for class_name, group in by_class.items():
+            group.sort(key=lambda d: d.conf, reverse=True)
+            name = self.species_name(class_name)
+            if len(group) > 1:
+                name = self._i18n.t("video.flock", name=name, count=len(group))
+            for index, d in enumerate(group[: self._max_boxes]):
+                lead = index == 0
+                label = name if lead else ""
+                boxes.append(OverlayBox(d.x1, d.y1, d.x2, d.y2, label, class_name, lead))
+        return boxes
 
     def _on_box_tapped(self, class_name: str) -> None:
         card = self._species.card_for_class(class_name, self._i18n.language)

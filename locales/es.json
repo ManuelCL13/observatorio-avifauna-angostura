@@ -13,6 +13,7 @@
   "hud.birds.contingency": "Aves en pantalla: {now} · Avistamientos hoy: {today} (contingencia: no suman)",
   "video.contingency_banner": "Modo contingencia – video de demostración, no es en vivo",
   "video.connecting": "Conectando con la cámara…",
+  "video.flock": "{name} × {count}",
   "console.title": "Observatorio de Aves",
   "console.lang.es": "Español",
   "console.lang.en": "English",

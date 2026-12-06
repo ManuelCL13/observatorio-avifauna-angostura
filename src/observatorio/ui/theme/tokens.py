@@ -58,6 +58,7 @@ HUD_FONT_PX = 18
 BOX_COLOR = QColor(BRAND_YELLOW)
 BOX_LABEL_TEXT = QColor(0, 0, 0)
 BOX_LINE_PX = 3
+BOX_FLOCK_LINE_PX = 1  # the rest of a flock: one labelled box per species is enough
 BOX_LABEL_MIN_PX = 16
 BOX_LABEL_HEIGHT_RATIO = 1 / 36  # label font grows with the video height (wall display)
 

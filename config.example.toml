@@ -34,6 +34,7 @@ track_conf = 0.25                      # umbral interno del tracker (no se muest
 imgsz = 640                            # bajar a 480 si el equipo no alcanza ~15 FPS
 classes = ["bird"]                     # clases del modelo a usar; [] = todas (modelo de especies)
 box_max_age_s = 0.5                    # recuadros más antiguos no se dibujan
+max_boxes_per_species = 10             # bandadas: máximo de recuadros por especie (los más seguros); una sola etiqueta "Nombre × N"
 
 [sightings]
 cooldown_min = 10.0                    # ausencia mínima para contar un nuevo avistamiento

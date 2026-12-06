@@ -28,8 +28,9 @@ class OverlayBox:
     y1: float
     x2: float
     y2: float
-    label: str
+    label: str  # "" = no label (rest of a flock)
     class_name: str = ""  # model class, to open the species card when tapped
+    lead: bool = True  # False: rest of a flock, drawn with a thin line
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,9 +190,12 @@ class VideoView(QWidget):
 
         for box in boxes:
             rect = map_box(box, image_size, target)
-            painter.setPen(QPen(tokens.BOX_COLOR, tokens.BOX_LINE_PX))
+            width = tokens.BOX_LINE_PX if box.lead else tokens.BOX_FLOCK_LINE_PX
+            painter.setPen(QPen(tokens.BOX_COLOR, width))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRect(rect)
+            if not box.label:
+                continue
 
             label_w = metrics.horizontalAdvance(box.label) + 2 * LABEL_PADDING
             label_h = metrics.height() + LABEL_PADDING

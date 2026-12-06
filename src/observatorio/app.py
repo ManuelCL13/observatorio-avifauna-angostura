@@ -219,6 +219,7 @@ def main(argv: list[str] | None = None) -> int:
         species,
         debug=settings.debug,
         box_max_age_s=settings.vision.box_max_age_s,
+        max_boxes_per_species=settings.vision.max_boxes_per_species,
     )
     video_panel.species_tapped.connect(console.open_species)  # tap a bird on the video
     health = HealthLog(

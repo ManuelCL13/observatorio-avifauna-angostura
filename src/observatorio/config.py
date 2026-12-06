@@ -73,6 +73,9 @@ class VisionSettings(_Section):
     classes: list[str] = Field(default_factory=lambda: ["bird"])
     # Boxes older than this are no longer drawn (inference runs slower than video).
     box_max_age_s: float = Field(default=0.5, gt=0)
+    # Flocks: one labelled box per species ("Name x N"), the rest thin and unlabelled, and
+    # at most this many boxes per species (the most confident). Counting is unaffected.
+    max_boxes_per_species: int = Field(default=10, ge=1)
 
 
 class SightingsSettings(_Section):

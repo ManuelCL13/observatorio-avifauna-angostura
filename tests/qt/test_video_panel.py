@@ -16,9 +16,11 @@ from observatorio.ui.video_panel import VideoPanel
 from observatorio.ui.widgets.video_view import fit_rect, map_box
 from observatorio.video.failover import SourceKind
 from observatorio.video.pipeline import VideoPipeline
+from observatorio.vision.detector import Detection
 from observatorio.vision.pipeline import VisionPipeline
 
 WAIT_MS = 5000
+TIMES = "\N{MULTIPLICATION SIGN}"  # flock labels: "Name x N"
 
 
 @pytest.fixture
@@ -82,8 +84,13 @@ def test_detected_birds_are_boxed_with_translated_name(
     window = make_window(qtbot, video, vision, species, debug=False, lang="en")
 
     qtbot.waitUntil(lambda: len(window.video_view.visible_boxes()) == 2, timeout=WAIT_MS)
-    assert {box.label for box in window.video_view.visible_boxes()} == {"Wetland bird"}
+    assert labels(window) == {f"Wetland bird {TIMES} 2"}  # one label per species, with the total
     qtbot.waitUntil(lambda: len(vision.registry.today()) == 1, timeout=WAIT_MS)
+
+
+def labels(window: VideoPanel) -> set[str]:
+    """Labels drawn on the video (the rest of a flock has none)."""
+    return {box.label for box in window.video_view.visible_boxes() if box.label}
 
 
 def press_f8(window: VideoPanel) -> None:
@@ -98,7 +105,7 @@ def test_debug_data_starts_hidden_and_f8_toggles_it(
     window = make_window(qtbot, video, vision, species, debug=True)
     qtbot.waitUntil(lambda: bool(window.video_view.visible_boxes()), timeout=WAIT_MS)
     assert window.video_view.hud_lines == []  # a demo starts clean
-    assert {box.label for box in window.video_view.visible_boxes()} == {"Ave del humedal"}
+    assert labels(window) == {f"Ave del humedal {TIMES} 2"}
 
     press_f8(window)
     assert window.hud_visible
@@ -198,7 +205,7 @@ def test_editing_the_species_card_updates_labels_live(
     species.upsert(make_species("ave", "Ave acuática", "Waterbird", model_class_name="bird"))
 
     qtbot.waitUntil(
-        lambda: {b.label for b in window.video_view.visible_boxes()} == {"Ave acuática"},
+        lambda: labels(window) == {f"Ave acuática {TIMES} 2"},
         timeout=WAIT_MS,
     )
 
@@ -208,9 +215,7 @@ def test_class_without_a_card_falls_back_to_model_name(
 ) -> None:
     window = make_window(qtbot, video, vision, SpeciesRepository(db), debug=False)
 
-    qtbot.waitUntil(
-        lambda: {b.label for b in window.video_view.visible_boxes()} == {"bird"}, timeout=WAIT_MS
-    )
+    qtbot.waitUntil(lambda: labels(window) == {f"bird {TIMES} 2"}, timeout=WAIT_MS)
 
 
 def test_language_switch_relabels_video_boxes(
@@ -221,14 +226,14 @@ def test_language_switch_relabels_video_boxes(
     qtbot.addWidget(window)
     window.show()
     qtbot.waitUntil(
-        lambda: {b.label for b in window.video_view.visible_boxes()} == {"Ave del humedal"},
+        lambda: labels(window) == {f"Ave del humedal {TIMES} 2"},
         timeout=WAIT_MS,
     )
 
     state.set_language("en")
 
     qtbot.waitUntil(
-        lambda: {b.label for b in window.video_view.visible_boxes()} == {"Wetland bird"},
+        lambda: labels(window) == {f"Wetland bird {TIMES} 2"},
         timeout=WAIT_MS,
     )
 
@@ -249,3 +254,25 @@ def test_tapping_a_boxed_bird_requests_its_species_card(
         qtbot.mouseClick(view, Qt.MouseButton.LeftButton, pos=centre)
 
     assert blocker.args == ["ave"]
+
+
+def test_a_flock_gets_one_label_with_the_total_and_a_capped_number_of_boxes(
+    qtbot: QtBot, video: VideoPipeline, vision: VisionPipeline, species: SpeciesRepository
+) -> None:
+    state = AppState(I18n("es"), "es")
+    window = VideoPanel(
+        state, video, vision, species, debug=False, box_max_age_s=1.0, max_boxes_per_species=3
+    )
+    qtbot.addWidget(window)
+    flock = [Detection(i, 0, i + 5, 5, 0.5 + i / 100, "bird", i) for i in range(12)]
+    loner = Detection(100, 100, 110, 110, 0.8, "tagua", 99)
+
+    boxes = window.flock_boxes([*flock, loner])
+
+    birds = [b for b in boxes if b.class_name == "bird"]
+    assert len(birds) == 3  # the cap: the 3 most confident
+    assert [b.x1 for b in birds] == [11, 10, 9]
+    assert [b.label for b in birds] == [f"Ave del humedal {TIMES} 12", "", ""]  # total, not the cap
+    assert [b.lead for b in birds] == [True, False, False]  # the rest drawn thin
+    (tagua,) = [b for b in boxes if b.class_name == "tagua"]
+    assert tagua.label == "tagua" and tagua.lead  # a single bird keeps its plain name
