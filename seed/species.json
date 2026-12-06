@@ -1,5 +1,5 @@
 {
-  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = lista entregada para el aprendizaje (dataset de la Fase 9): cisne de cuello negro, gaviota de Franklin, huala, pato cuchara, pato jergón chico, pato rana de pico delgado, tagua común y yeco. Queltehue, gaviota dominicana, pato maicero y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos (licencias libres) y cantos (algunos de xeno-canto con licencia No comercial, uso académico) en seed/media/, créditos en seed/media/CREDITS.md. model_class_name enlaza la ficha con la clase del modelo de detección: 'bird' (modelo COCO genérico) abre la ficha genérica; el modelo propio de la Fase 9 usa como clases las claves de las 8 especies (training/kit, dataset/clases.json).",
+  "_comment": "BORRADOR de contenido: validar con el equipo del Parque Angostura. Especies = lista entregada para el aprendizaje (dataset de la Fase 9): cisne de cuello negro, gaviota de Franklin, huala, pato cuchara, pato jergón (chico y grande en una sola ficha y clase, decisión del docente 03-12-2026), pato rana de pico delgado, tagua común y yeco. Queltehue, gaviota dominicana, pato maicero (= jergón grande, ya incluido en la ficha del pato jergón) y garzas quedan de baja (active=false), reactivables desde el panel. Tamaños aproximados (cm, largo total). Estado de conservación: categoría UICN global. Fotos (licencias libres) y cantos (algunos de xeno-canto con licencia No comercial, uso académico) en seed/media/, créditos en seed/media/CREDITS.md. model_class_name enlaza la ficha con la clase del modelo de detección: 'bird' (modelo COCO genérico) abre la ficha genérica; el modelo propio de la Fase 9 usa como clases las claves de las 8 especies (training/kit, dataset/clases.json).",
   "species": [
     {
       "key": "ave",
@@ -133,24 +133,24 @@
     },
     {
       "key": "pato_jergon_chico",
-      "scientific_name": "Anas flavirostris",
+      "scientific_name": "Anas flavirostris / Anas georgica",
       "model_class_name": "pato_jergon_chico",
       "size_cm_min": 35,
-      "size_cm_max": 43,
+      "size_cm_max": 55,
       "conservation_status": "LC",
       "sort_order": 50,
       "texts": {
         "es": {
-          "common_name": "Pato jergón chico",
-          "habitat": "Lagunas, ríos, embalses y campos inundados.",
-          "diet": "Semillas, plantas acuáticas e invertebrados que filtra en aguas poco profundas.",
-          "description": "Pato pequeño de cabeza café moteada y pico amarillo con una línea negra al centro. Suele verse en parejas o grupos, y su llamado es un silbido corto y agudo."
+          "common_name": "Pato jergón",
+          "habitat": "Lagunas, ríos, embalses, campos inundados y cultivos cercanos al agua.",
+          "diet": "Semillas, granos, plantas acuáticas e invertebrados que filtran en aguas poco profundas. El jergón grande también come en campos de cultivo, como los de maíz: por eso le dicen «maicero».",
+          "description": "Aquí van los dos patos jergón del humedal. El jergón chico es pequeño y de cabeza café moteada; el jergón grande o maicero es más grande, de cuello largo y cola en punta. Ambos tienen el pico amarillo con una línea negra al centro y suelen verse en parejas o grupos. El canto que se escucha es del jergón chico: un silbido corto y agudo."
         },
         "en": {
-          "common_name": "Yellow-billed Teal",
-          "habitat": "Lagoons, rivers, reservoirs and flooded fields.",
-          "diet": "Seeds, aquatic plants and invertebrates that it filters in shallow water.",
-          "description": "A small duck with a speckled brown head and a yellow bill with a black central stripe. Usually seen in pairs or groups; its call is a short, high whistle."
+          "common_name": "Yellow-billed Teal & Pintail",
+          "habitat": "Lagoons, rivers, reservoirs, flooded fields and farmland near water.",
+          "diet": "Seeds, grain, aquatic plants and invertebrates that they filter in shallow water. The pintail also feeds in crop fields such as maize.",
+          "description": "This card covers both of the wetland's yellow-billed ducks. The Yellow-billed Teal is small, with a speckled brown head; the Yellow-billed Pintail is larger, with a long neck and a pointed tail. Both have a yellow bill with a black stripe down the middle and are usually seen in pairs or groups. The song you can play is the teal's: a short, high whistle."
         }
       },
       "photo_path": "photos/pato_jergon_chico.jpg",

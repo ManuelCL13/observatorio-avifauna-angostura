@@ -297,12 +297,12 @@
       "sort_order": 36,
       "texts": {
         "es": {
-          "text": "¿De qué color es el pico del pato jergón chico?",
-          "explanation": "Su pico es amarillo con una línea negra al centro. En inglés lo llaman «Yellow-billed Teal»: pato de pico amarillo."
+          "text": "¿De qué color es el pico del pato jergón?",
+          "explanation": "El jergón chico y el grande tienen el pico amarillo con una línea negra al centro. En inglés al chico lo llaman «Yellow-billed Teal»: pato de pico amarillo."
         },
         "en": {
-          "text": "What colour is the Yellow-billed Teal's bill?",
-          "explanation": "Its bill is yellow with a black stripe down the middle, as its English name says."
+          "text": "What colour is the bill of the Yellow-billed Teal and Pintail?",
+          "explanation": "Both have a yellow bill with a black stripe down the middle, as their English names say."
         }
       },
       "options": [
