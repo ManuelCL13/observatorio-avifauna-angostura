@@ -249,6 +249,11 @@ def species_button(card: SpeciesCard, media: MediaStore, subtitle: str = "") -> 
     button.setObjectName(f"species:{card.key}")
     button.setAccessibleName(card.common_name)
     button.setMinimumHeight(tokens.CARD_HEIGHT_PX)
+    # Only as tall as its text needs: with few birds on a tall Home, a growing card would
+    # take the free space (one bird = one giant card).
+    policy = button.sizePolicy()
+    policy.setVerticalPolicy(QSizePolicy.Policy.Fixed)
+    button.setSizePolicy(policy)
     thumbnail = None
     photo = media.resolve(card.photo_path)
     if photo is not None:

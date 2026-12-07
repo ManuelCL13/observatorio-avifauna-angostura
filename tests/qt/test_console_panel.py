@@ -655,3 +655,13 @@ def test_long_species_names_wrap_in_the_side_panel(
         assert card.width() <= panel.side.width()
         name = next(label for label in card.findChildren(QLabel) if label.text() == long_name)
         assert name.width() >= name.minimumSizeHint().width()  # wrapped, never cut
+        assert card.height() >= card.heightForWidth(card.width())  # and tall enough
+
+
+def test_one_bird_on_screen_does_not_get_a_giant_card(panel: ConsolePanel) -> None:
+    panel.ctx.now_on_screen.update(DetectionResult(1, 0.0, [Detection(0, 0, 1, 1, 0.9, "bird", 1)]))
+    QApplication.processEvents()
+
+    card = visible_button(panel, "species:ave")
+
+    assert card.height() <= tokens.CARD_HEIGHT_PX + 2 * tokens.OUTLINE_PX  # free space stays free
