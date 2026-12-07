@@ -109,6 +109,12 @@ def texts(panel: ConsolePanel) -> list[str]:
     return [w.text() for w in widgets if w.isVisible()]
 
 
+def card_lines(panel: ConsolePanel, key: str) -> list[str]:
+    """The lines of text on the visible card of a species (name, then when it was seen)."""
+    card = visible_button(panel, f"species:{key}")
+    return [label.text() for label in card.findChildren(QLabel)]
+
+
 def visible_button(panel: ConsolePanel, object_name: str) -> QPushButton:
     """The visible button with that name (replaced widgets may linger, hidden, until
     their deferred deletion)."""
@@ -248,7 +254,9 @@ def test_home_lists_birds_on_screen_and_opens_their_card(qtbot: QtBot, panel: Co
 
     card = panel.findChild(QPushButton, "species:ave")
     assert card is not None
-    assert card.text() == "Ave del humedal"  # common name only, no scientific name
+    assert card.accessibleName() == "Ave del humedal"
+    lines = [label.text() for label in card.findChildren(QLabel)]
+    assert lines == ["Ave del humedal"]  # common name only, no scientific name
 
     click(qtbot, panel, "species:ave")
 
@@ -265,7 +273,7 @@ def test_sightings_view_shows_todays_list(
     click(qtbot, panel, "nav:sightings")
 
     assert panel.current == SIGHTINGS
-    assert "Tagua común\n10:42 · 3 a la vez" in texts(panel)
+    assert card_lines(panel, "tagua") == ["Tagua común", "10:42 · 3 a la vez"]
 
 
 def test_unidentified_birds_add_up_in_one_line_after_the_species(
@@ -283,7 +291,7 @@ def test_unidentified_birds_add_up_in_one_line_after_the_species(
     click(qtbot, panel, "nav:sightings")
     shown = texts(panel)
 
-    assert "Tagua común\n10:42 · 2 a la vez" in shown
+    assert card_lines(panel, "tagua") == ["Tagua común", "10:42 · 2 a la vez"]
     assert "y 4 aves sin identificar" in shown
     assert not any(text.startswith("Ave del humedal") for text in shown)
     line = panel.findChild(QLabel, "unidentifiedSightings")
@@ -626,3 +634,24 @@ def test_quibar_accompanies_every_question(qtbot: QtBot, panel: ConsolePanel) ->
     click(qtbot, panel, "choice:0")
     click(qtbot, panel, "quizNext")
     assert len(visible_quibar(panel)) == 1
+
+
+def test_long_species_names_wrap_in_the_side_panel(
+    panel: ConsolePanel, species: SpeciesRepository, sightings: list[Sighting]
+) -> None:
+    long_name = "Pato rana de pico delgado"
+    species.upsert(make_species("pato_rana", long_name, "Lake Duck", "pato_rana"))
+    seen = datetime(2026, 10, 8, 12, 51)
+    sightings.append(Sighting("pato_rana", seen, seen, 2, 0.9))
+    panel.ctx.now_on_screen.update(
+        DetectionResult(1, 0.0, [Detection(0, 0, 1, 1, 0.9, "pato_rana", 1)])
+    )
+    panel.resize(1400, 900)
+    QApplication.processEvents()
+
+    cards = [b for b in panel.side.findChildren(QPushButton, "species:pato_rana") if b.isVisible()]
+    assert len(cards) == 2  # on screen now + today's sightings
+    for card in cards:
+        assert card.width() <= panel.side.width()
+        name = next(label for label in card.findChildren(QLabel) if label.text() == long_name)
+        assert name.width() >= name.minimumSizeHint().width()  # wrapped, never cut

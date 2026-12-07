@@ -94,12 +94,15 @@ class QuizView(ScrollView):
         if item is None:
             return ""
         if game.answers[game.current] is None:
-            choices = [f"{choice.text}." for choice in game.displayed_choices(item)]
+            # "Alternativa 1: ..." so a listener hears where each answer starts.
+            choices = [
+                ctx.t("speech.choice", n=number, text=choice.text)
+                for number, choice in enumerate(game.displayed_choices(item), start=1)
+            ]
             return "\n".join(
                 [
                     ctx.t("quiz.progress", i=game.current + 1, n=game.total) + ".",
                     item.text,
-                    ctx.t("speech.choices"),
                     *choices,
                 ]
             )

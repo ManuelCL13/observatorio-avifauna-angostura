@@ -352,7 +352,7 @@ class SpeciesView(ScrollView):
 
     def _toggle_song(self, path: Path) -> None:
         audio = self.ctx.audio
-        if audio.is_playing:
+        if audio.busy:
             audio.stop()
         else:
             audio.play(path)

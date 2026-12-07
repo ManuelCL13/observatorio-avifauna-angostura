@@ -204,7 +204,11 @@ def test_quibar_reads_the_quiz_in_read_aloud_mode(
     click(qtbot, panel, "quizStart")
     question = voice.heard(qtbot)
     assert question[0] == "Pregunta 1 de 3."
-    assert "Las alternativas son:" in question
+    assert [line.split(":")[0] for line in question[2:]] == [
+        "Alternativa 1",
+        "Alternativa 2",
+        "Alternativa 3",
+    ]  # a listener hears where each answer starts
     voice.player.played.clear()
 
     click(qtbot, panel, "choice:0")
@@ -308,3 +312,50 @@ def test_the_admin_turns_on_the_announcement_of_detected_birds(
     assert visible(console, QPushButton, "announce").text() == "Anunciar aves: encendido"
     assert ctx.audit_log.recent(1)[0].action == "announce.on"
     console.admin.close_panel() if console.admin else None
+
+
+class SlowAudio(FakeAudio):
+    """Like the real player: after play() the song is asked for (busy) but only starts
+    playing a moment later."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.asked = False
+
+    @property
+    def busy(self) -> bool:
+        return self.asked
+
+    def play(self, path: Path) -> None:
+        self.played.append(path)
+        self.asked = True  # is_playing stays False for now
+
+    def stop(self) -> None:
+        self.asked = False
+        super().stop()
+
+
+def test_listen_to_song_plays_the_song_in_read_aloud_mode(
+    qtbot: QtBot,
+    admin_ctx: AdminContext,  # noqa: F811 (fixture from test_admin_panel)
+    tmp_path: Path,
+) -> None:
+    audio = SlowAudio()
+    ctx = dataclasses.replace(admin_ctx, audio=audio)
+    voice = Voice(tmp_path, audio, ("es", "en"))
+    try:
+        song = ctx.media.root / "audio" / "tagua.mp3"
+        song.parent.mkdir(parents=True, exist_ok=True)
+        song.write_bytes(b"mp3")
+        console = make_console(qtbot, ctx, voice.service)
+        turn_on(qtbot, console, voice)
+        console.open_species("tagua")
+        voice.heard(qtbot)
+        voice.player.played.clear()
+
+        click(qtbot, console, "playSong")
+
+        assert voice.heard(qtbot) == []  # "Escuchar canto" is not read over the song...
+        assert audio.busy  # ...and the song was not stopped by the voice
+    finally:
+        voice.service.shutdown()

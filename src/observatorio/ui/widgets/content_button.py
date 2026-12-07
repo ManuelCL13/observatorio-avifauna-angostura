@@ -69,6 +69,29 @@ class ContentButton(QPushButton):
         self.body.addLayout(row)
         return label
 
+    def add_thumbnail_row(self, thumbnail: QPixmap | None, lines: list[str], role: str) -> None:
+        """A picture (optional) beside lines of wrapping text, vertically centred."""
+        row = QHBoxLayout()
+        row.setSpacing(tokens.SPACING_PX // 2)
+        if thumbnail is not None:
+            picture = QLabel()
+            picture.setPixmap(thumbnail)
+            picture.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            row.addWidget(picture, 0, Qt.AlignmentFlag.AlignVCenter)
+        column = QVBoxLayout()
+        column.setSpacing(0)
+        column.addStretch(1)  # the lines stay together, centred, in a tall card
+        for line in lines:
+            label = QLabel(line)
+            label.setProperty("role", role)
+            label.setWordWrap(True)
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            column.addWidget(label)
+        column.addStretch(1)
+        row.addLayout(column, 1)
+        self.body.addLayout(row)
+
     def set_state(self, state: str) -> None:
         """Visual state for the stylesheet (e.g. quiz "correct"/"wrong"); re-polishes the
         button and its labels so the new colours apply immediately."""

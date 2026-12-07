@@ -32,6 +32,12 @@ class AudioService(QObject):
     def is_playing(self) -> bool:
         return self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
 
+    @property
+    def busy(self) -> bool:
+        """A song was asked for and has not ended. Unlike ``is_playing`` this is true right
+        after ``play()``: the player starts asynchronously, a few milliseconds later."""
+        return self.current is not None
+
     def play(self, path: Path) -> None:
         self._player.stop()
         self.current = path

@@ -242,7 +242,6 @@
   "speech.stop": "Stop reading",
   "speech.status": "Conservation status: {status}.",
   "speech.size": "It is {min} to {max} centimetres long.",
-  "speech.choices": "The options are:",
   "species.listen": "Listen to this card",
   "quiz.listen.question": "Listen to the question",
   "quiz.listen.answer": "Listen to the answer",
@@ -252,5 +251,6 @@
   "admin.home.announce.on": "Announce birds: on",
   "admin.home.announce.off": "Announce birds: off",
   "admin.audit.announce.on": "turned on the spoken announcement of detected birds",
-  "admin.audit.announce.off": "turned off the spoken announcement of detected birds"
+  "admin.audit.announce.off": "turned off the spoken announcement of detected birds",
+  "speech.choice": "Option {n}: {text}."
 }

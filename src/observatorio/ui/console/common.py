@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QResizeEvent
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QResizeEvent
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QLabel, QLayout, QScrollArea, QScroller, QSizePolicy, QWidget
 
 from observatorio.data.schemas import SpeciesCard
 from observatorio.services.media_store import MediaStore
 from observatorio.ui.theme import tokens
-from observatorio.ui.widgets.touch_button import TouchButton
+from observatorio.ui.widgets.content_button import ContentButton
 
 THUMBNAIL_PX = 72
 
@@ -240,22 +240,29 @@ def format_size(card: SpeciesCard) -> tuple[str, str] | None:
     return f"{card.size_cm_min:g}", f"{card.size_cm_max:g}"
 
 
-def species_button(card: SpeciesCard, media: MediaStore, subtitle: str = "") -> TouchButton:
+def species_button(card: SpeciesCard, media: MediaStore, subtitle: str = "") -> ContentButton:
     """Large tappable card: thumbnail (if any), common name and an optional second line
     (e.g. when it was seen). No scientific name: it made the live cards long (user decision);
-    the species card and the guide still show it."""
-    text = f"{card.common_name}\n{subtitle}" if subtitle else card.common_name
-    button = TouchButton(text, variant="card")
+    the species card and the guide still show it. The text wraps: a long name ("Pato rana de
+    pico delgado") must never be cut in the narrow side panel."""
+    button = ContentButton("card")
     button.setObjectName(f"species:{card.key}")
+    button.setAccessibleName(card.common_name)
+    button.setMinimumHeight(tokens.CARD_HEIGHT_PX)
+    thumbnail = None
     photo = media.resolve(card.photo_path)
     if photo is not None:
-        pixmap = QPixmap(str(photo)).scaled(
-            THUMBNAIL_PX,
-            THUMBNAIL_PX,
-            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        button.setIcon(QIcon(pixmap))
-        button.setIconSize(QSize(THUMBNAIL_PX, THUMBNAIL_PX))
-    button.setMinimumHeight(tokens.CARD_HEIGHT_PX)
+        source = QPixmap(str(photo))
+        if not source.isNull():
+            scaled = source.scaled(
+                THUMBNAIL_PX,
+                THUMBNAIL_PX,
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            left = (scaled.width() - THUMBNAIL_PX) // 2
+            top = (scaled.height() - THUMBNAIL_PX) // 2
+            thumbnail = scaled.copy(QRect(left, top, THUMBNAIL_PX, THUMBNAIL_PX))
+    lines = [card.common_name, subtitle] if subtitle else [card.common_name]
+    button.add_thumbnail_row(thumbnail, lines, "choice")
     return button

@@ -10,7 +10,7 @@ from collections.abc import MutableMapping
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QLockFile, QProcess, QProcessEnvironment, QTimer
+from PySide6.QtCore import QLockFile, QProcess, QProcessEnvironment, Qt, QTimer
 from PySide6.QtWidgets import QApplication
 
 from observatorio import __version__
@@ -110,6 +110,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0  # on purpose: the supervisor must not relaunch it
     state = AppState(I18n(settings.ui.language), settings.ui.language)
     app.setApplicationName(state.i18n.t("app.title"))
+    # The console is always light (brand colours). With Windows in dark mode, dialogs (the
+    # admin file picker) would get a dark background under the console's dark text.
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     load_brand_fonts()  # before the stylesheet, which names the brand font
     app.setStyleSheet(build_stylesheet())
 

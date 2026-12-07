@@ -125,6 +125,10 @@ class FakeAudio(QObject):
         self.stops = 0
         self.played: list[Path] = []
 
+    @property
+    def busy(self) -> bool:
+        return self.is_playing
+
     def play(self, path: Path) -> None:
         self.played.append(path)
         self.is_playing = True

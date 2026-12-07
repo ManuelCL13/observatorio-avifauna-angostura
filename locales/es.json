@@ -242,7 +242,6 @@
   "speech.stop": "Detener lectura",
   "speech.status": "Estado de conservación: {status}.",
   "speech.size": "Mide de {min} a {max} centímetros.",
-  "speech.choices": "Las alternativas son:",
   "species.listen": "Escuchar ficha",
   "quiz.listen.question": "Escuchar pregunta",
   "quiz.listen.answer": "Escuchar respuesta",
@@ -252,5 +251,6 @@
   "admin.home.announce.on": "Anunciar aves: encendido",
   "admin.home.announce.off": "Anunciar aves: apagado",
   "admin.audit.announce.on": "activó el anuncio en voz alta de las aves detectadas",
-  "admin.audit.announce.off": "desactivó el anuncio en voz alta de las aves detectadas"
+  "admin.audit.announce.off": "desactivó el anuncio en voz alta de las aves detectadas",
+  "speech.choice": "Alternativa {n}: {text}."
 }

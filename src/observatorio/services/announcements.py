@@ -69,7 +69,7 @@ class DetectionAnnouncements(QObject):
             not self._enabled
             or not self._state.reading_mode
             or self._speech.speaking
-            or self._audio.is_playing
+            or self._audio.busy
             or self.busy()
         )
 

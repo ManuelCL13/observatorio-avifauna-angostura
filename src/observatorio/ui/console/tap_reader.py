@@ -64,7 +64,7 @@ class TapReader(QObject):
     def _after_click(self, text: str, requests: int) -> None:
         if (
             self._speech.requests != requests  # the click spoke by itself
-            or self._audio.is_playing  # or started a bird song
+            or self._audio.busy  # or started a bird song (it may not be playing yet)
             or not self._state.reading_mode
         ):
             return

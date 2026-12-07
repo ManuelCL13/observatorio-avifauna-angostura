@@ -22,6 +22,7 @@ from observatorio.services.media_store import MediaStore
 from observatorio.services.screen_layout import ScreenLayout
 
 FilePicker = Callable[[QWidget, str, str], Path | None]
+FILE_DIALOG_SCALE = 0.8  # of the window
 
 
 def pick_file(parent: QWidget, title: str, name_filter: str) -> Path | None:
@@ -30,6 +31,11 @@ def pick_file(parent: QWidget, title: str, name_filter: str) -> Path | None:
     dialog = QFileDialog(parent, title, str(Path.home()), name_filter)
     dialog.setOption(QFileDialog.Option.DontUseNativeDialog)
     dialog.setFileMode(QFileDialog.FileMode.ExistingFile)
+    # Large: the console's big touch fonts apply inside it, so a small dialog cramps the list.
+    window = parent.window().size()
+    dialog.resize(
+        round(window.width() * FILE_DIALOG_SCALE), round(window.height() * FILE_DIALOG_SCALE)
+    )
     if dialog.exec() and dialog.selectedFiles():
         return Path(dialog.selectedFiles()[0])
     return None
