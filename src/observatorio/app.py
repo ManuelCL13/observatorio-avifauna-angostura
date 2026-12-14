@@ -54,6 +54,7 @@ from observatorio.ui.screen_manager import (
 from observatorio.ui.theme.fonts import load_brand_fonts
 from observatorio.ui.theme.stylesheet import build_stylesheet
 from observatorio.ui.video_panel import VideoPanel
+from observatorio.video.frame_slot import SourceKind
 from observatorio.video.pipeline import VideoPipeline
 from observatorio.vision.pipeline import VisionPipeline
 
@@ -181,6 +182,14 @@ def main(argv: list[str] | None = None) -> int:
         log.info("Restarting (new process)")
         app.exit(0)
 
+    def camera_status() -> str:
+        """For the admin panel (texts in admin.status.camera.*)."""
+        if video.connecting:
+            return "connecting"
+        if video.active_source is SourceKind.CONTINGENCY:
+            return "contingency"
+        return "mock" if settings.video.source == "mock" else "live"
+
     audio = AudioService()
     speech: SpeechService | None = None
     if settings.speech.enabled:
@@ -232,6 +241,7 @@ def main(argv: list[str] | None = None) -> int:
             restart_app=restart_app,
             announcements=announcements,
             announce_cooldown_min=round(settings.speech.announce_cooldown_s / 60),
+            camera_status=camera_status,
         ),
     )
     vision.sightings_changed.connect(console.on_sightings_changed)

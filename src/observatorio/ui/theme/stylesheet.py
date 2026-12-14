@@ -2,9 +2,9 @@
 
 Widgets opt in through dynamic properties:
 - ``QLabel[role=title|heading|body|muted|scientific|badge|placeholder]``
-- ``QPushButton[variant=primary|secondary|nav|card|danger|key|lock]`` (see ``TouchButton``)
+- ``QPushButton[variant=primary|secondary|nav|card|danger|key|lock|menu]`` (see ``TouchButton``)
 - ``QLineEdit``, ``QPlainTextEdit``, ``QComboBox``, ``QCheckBox`` (admin forms)
-- ``QFrame[role=card]``
+- ``QFrame[role=card|adminCard]``
 - ``QLabel[status=LC|NT|...]`` for IUCN badges
 
 Every rule is scoped under ``#console``: in Qt stylesheets an ID selector outweighs any
@@ -202,6 +202,35 @@ def build_stylesheet() -> str:
 }}
 {s} QPushButton[variant="lock"]:pressed {{ background: {t.SURFACE_ALT}; }}
 {s} QPushButton#readingMode {{ padding: 0; min-height: {t.TOUCH_MIN_PX}px; }}
+{s} QPushButton[variant="menu"] {{
+    background: transparent;
+    color: {t.TEXT_MUTED};
+    border: none;
+    text-align: left;
+    padding: 0 {t.PADDING_PX // 2}px;
+    min-height: {t.ADMIN_MENU_ITEM_PX}px;
+    font-size: {t.FONT_BODY_PX}px;
+    font-weight: {t.WEIGHT_LEAD};
+}}
+{s} QPushButton[variant="menu"]:pressed {{ background: {t.SURFACE_ALT}; }}
+{s} QPushButton[variant="menu"]:checked {{
+    background: {t.PRIMARY};
+    color: {t.ON_PRIMARY};
+    font-weight: {t.WEIGHT_BUTTON};
+}}
+{s} #adminMenu {{
+    background: {t.SURFACE};
+    border-right: {t.OUTLINE_PX}px solid {t.DISABLED_BACKGROUND};
+}}
+{s} QFrame[role="adminCard"] {{
+    background: {t.SURFACE};
+    border: 1px solid {t.DISABLED_BACKGROUND};
+    border-radius: {t.RADIUS_PX}px;
+}}
+{s} QLabel[role="iconTile"] {{
+    background: {t.SURFACE_ALT};
+    border-radius: {t.RADIUS_PX // 2}px;
+}}
 {s} #virtualKeyboard {{
     background: {t.SURFACE_ALT};
     border-top: {t.OUTLINE_PX}px solid {t.DISABLED_BACKGROUND};
@@ -233,6 +262,12 @@ def build_stylesheet() -> str:
 {s} QLineEdit, {s} QComboBox {{ min-height: {t.FIELD_HEIGHT_PX - 2 * t.OUTLINE_PX - 8}px; }}
 {s} QLineEdit:focus, {s} QPlainTextEdit:focus {{
     border: {t.FOCUS_OUTLINE_PX}px solid {t.PRIMARY};
+}}
+{s} QComboBox::drop-down {{ border: none; width: {t.TOUCH_MIN_PX}px; }}
+{s} QComboBox::down-arrow {{
+    image: url("{(t.ICONS_DIR / "chevron-down.svg").as_posix()}");
+    width: {t.ADMIN_ICON_PX}px;
+    height: {t.ADMIN_ICON_PX}px;
 }}
 {s} QComboBox QAbstractItemView {{
     background: {t.SURFACE};

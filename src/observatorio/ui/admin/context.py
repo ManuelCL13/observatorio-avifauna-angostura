@@ -67,6 +67,9 @@ class AdminContext:
     # Spoken announcement of detected birds (needs a voice). None hides the switch.
     announcements: DetectionAnnouncements | None = None
     announce_cooldown_min: int = 2
+    # What the wall shows: "live", "mock" (test video), "connecting" or "contingency"
+    # (texts in admin.status.camera.*). None hides it from the status card.
+    camera_status: Callable[[], str] | None = None
 
     def t(self, key: str, /, **params: object) -> str:
         return self.state.i18n.t(key, **params)

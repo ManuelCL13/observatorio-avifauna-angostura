@@ -5,14 +5,15 @@ from __future__ import annotations
 import logging
 
 from pydantic import ValidationError
+from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QWidget
 
 from observatorio.config import SUPPORTED_LANGUAGES
 from observatorio.data.schemas import MAX_OPTIONS, MIN_OPTIONS, ContentSummary, QuizQuestionIn
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.admin.page import HOME, QUIZ_EDIT, QUIZ_LIST, AdminPage, new_key
 from observatorio.ui.console.common import make_label
+from observatorio.ui.theme import tokens
 from observatorio.ui.widgets.content_button import ContentButton
-from observatorio.ui.widgets.touch_button import TouchButton
 
 log = logging.getLogger(__name__)
 
@@ -22,18 +23,22 @@ KEY_LENGTH = 40
 
 
 class QuizListPage(AdminPage):
+    section = QUIZ_LIST
+
     def refresh(self) -> None:
-        ctx = self.ctx
+        ctx, t = self.ctx, self.ctx.t
         self.clear()
-        self.add_back(HOME)
-        self.add_title("admin.quiz.title")
-        self.add_button(
-            "admin.quiz.new", "primary", lambda: self.navigate.emit(QUIZ_EDIT, ""), "new"
+        self.add_header(
+            t("admin.quiz.title"),
+            t("admin.quiz.intro"),
+            back=HOME,
+            action=("admin.quiz.new", lambda: self.navigate.emit(QUIZ_EDIT, ""), "new"),
         )
-        self.add_entries(ctx.quiz.summaries(ctx.state.language), self._add_entry)
+        summaries = ctx.quiz.summaries(ctx.state.language)
+        self.add_entries(summaries, self._entry, 2 if self.wide else 1)
         self.finish()
 
-    def _add_entry(self, summary: ContentSummary) -> None:
+    def _entry(self, summary: ContentSummary) -> QWidget:
         t = self.ctx.t
         entry = ContentButton("entry")
         entry.setObjectName(f"edit:{summary.key}")
@@ -41,11 +46,16 @@ class QuizListPage(AdminPage):
         entry.add_label(t("admin.quiz.answer", answer=summary.subtitle), "muted")
         if not summary.active:
             entry.add_label(t("admin.inactive"), "muted")
+        entry.body.addStretch()
         entry.clicked.connect(lambda _=False, key=summary.key: self.navigate.emit(QUIZ_EDIT, key))
-        self.body.addWidget(entry)
+        return entry
 
 
 class QuizEditPage(AdminPage):
+    """Both languages side by side: question and explanation, then one card per choice."""
+
+    section = QUIZ_LIST
+
     def __init__(self, ctx: AdminContext) -> None:
         super().__init__(ctx)
         self.draft: QuizQuestionIn | None = None  # None: a new question
@@ -62,60 +72,79 @@ class QuizEditPage(AdminPage):
         super().open(argument)
 
     def refresh(self) -> None:
-        t, body, draft = self.ctx.t, self.body, self.draft
+        t, draft = self.ctx.t, self.draft
         self.clear()
-        self.add_back(QUIZ_LIST)
-        self.add_title("admin.quiz.edit" if draft else "admin.quiz.new")
-        if draft is not None and not draft.active:
-            self.add_text(t("admin.inactive"), "muted")
-
-        for lang in SUPPORTED_LANGUAGES:
-            body.addWidget(make_label(t(f"console.lang.{lang}"), "heading"))
+        self.add_header(
+            t("admin.quiz.edit" if draft else "admin.quiz.new_title"),
+            t("admin.inactive") if draft is not None and not draft.active else "",
+            back=QUIZ_LIST,
+            action=("admin.save", self.submit, "save"),
+        )
+        for lang, column in zip(SUPPORTED_LANGUAGES, self.add_columns(), strict=True):
+            card = self.add_card(t(f"console.lang.{lang}"), column)
             texts = draft.texts[lang] if draft else None
             for field, label in QUESTION_FIELDS:
                 value = getattr(texts, field) if texts else ""
-                self.form.area(body, f"{lang}.{field}", t(label), value)
+                self.form.area(card, f"{lang}.{field}", t(label), value)
 
         for index in range(self.options):
-            body.addSpacing(body.spacing())
-            body.addWidget(make_label(t("admin.quiz.option", n=index + 1), "heading"))
-            correct = TouchButton(
-                t("admin.quiz.is_correct" if index == self.correct else "admin.quiz.mark_correct"),
-                "secondary",
-            )
-            correct.setObjectName(f"correct:{index}")
-            correct.setCheckable(True)
-            correct.setChecked(index == self.correct)
-            correct.clicked.connect(lambda _=False, i=index: self._mark_correct(i))
-            body.addWidget(correct)
-            option = draft.options[index] if draft and index < len(draft.options) else None
-            for lang in SUPPORTED_LANGUAGES:
-                self.form.line(
-                    body,
-                    f"option{index}.{lang}",
-                    t(f"console.lang.{lang}"),
-                    option.texts[lang] if option else "",
-                )
+            self._add_choice(index)
 
-        body.addSpacing(body.spacing())
+        choices = QHBoxLayout()
+        choices.setSpacing(tokens.SPACING_PX)
         if self.options < MAX_OPTIONS:
-            self.add_button("admin.quiz.add_option", "secondary", self._add_option, "addOption")
+            self.add_button(
+                "admin.quiz.add_option", "secondary", self._add_option, "addOption", choices
+            )
         if self.options > MIN_OPTIONS:
             self.add_button(
-                "admin.quiz.remove_option", "secondary", self._remove_option, "removeOption"
+                "admin.quiz.remove_option",
+                "secondary",
+                self._remove_option,
+                "removeOption",
+                choices,
             )
-        self.add_error_label()
-        self.add_button("admin.save", "primary", self.submit, "save")
+        choices.addStretch(1)
+        self.body.addLayout(choices)
+        actions = QHBoxLayout()
+        self.add_button("admin.save", "primary", self.submit, "saveBottom", actions)
+        actions.addStretch(1)
         if draft is not None:
-            if draft.active:
-                self.add_confirm_button(
-                    "admin.quiz.deactivate", "admin.confirm", self._deactivate, "deactivate"
-                )
-            else:
-                self.add_button(
-                    "admin.quiz.reactivate", "secondary", self._reactivate, "reactivate"
-                )
+            self._add_activation(actions)
+        self.body.addLayout(actions)
         self.finish()
+
+    def _add_choice(self, index: int) -> None:
+        t, draft = self.ctx.t, self.draft
+        card = self.add_card()
+        row = QHBoxLayout()
+        row.setSpacing(tokens.SPACING_PX)
+        row.addWidget(make_label(t("admin.quiz.option", n=index + 1), "heading"), 1)
+        key = "admin.quiz.is_correct" if index == self.correct else "admin.quiz.mark_correct"
+        correct = self.add_button(
+            key, "secondary", lambda: self._mark_correct(index), f"correct:{index}", row
+        )
+        correct.setCheckable(True)
+        correct.setChecked(index == self.correct)
+        card.addLayout(row)
+        option = draft.options[index] if draft and index < len(draft.options) else None
+        for lang, column in zip(SUPPORTED_LANGUAGES, self.add_columns(to=card), strict=True):
+            self.form.line(
+                column,
+                f"option{index}.{lang}",
+                t(f"console.lang.{lang}"),
+                option.texts[lang] if option else "",
+            )
+
+    def _add_activation(self, to: QBoxLayout) -> None:
+        if self.draft is not None and self.draft.active:
+            self.add_confirm_button(
+                "admin.quiz.deactivate", "admin.confirm", self._deactivate, "deactivate", to
+            )
+        else:
+            self.add_button(
+                "admin.quiz.reactivate", "secondary", self._reactivate, "reactivate", to
+            )
 
     def _mark_correct(self, index: int) -> None:
         self.correct = index

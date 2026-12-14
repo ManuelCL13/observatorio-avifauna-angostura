@@ -43,6 +43,7 @@ QUIBAR_HEIGHT_PX = 220
 QUIBAR_SMALL_HEIGHT_PX = 120
 QUIBAR_QUESTION_HEIGHT_PX = 110  # beside each quiz question
 BIRD_SILHOUETTE = PROJECT_ROOT / "assets" / "ui" / "bird_silhouette.svg"
+ICONS_DIR = PROJECT_ROOT / "assets" / "ui" / "icons"  # Lucide (ISC licence)
 
 # --- Video surface (wall display) --------------------------------------------------------
 
@@ -101,6 +102,7 @@ ON_STATUS = "#FFFFFF"
 # Quiz feedback (white text; never colour alone: answers also get ✓ / ✗ marks).
 SUCCESS = "#1E6B34"
 ERROR = "#B3261E"
+WARNING = "#7A5300"  # admin status: needs attention (icon + text, never colour alone)
 SILHOUETTE = "#9AA4AB"  # placeholder bird drawing on SURFACE_ALT (decorative)
 
 TEXT_PAIRS: list[tuple[str, str]] = [
@@ -120,6 +122,8 @@ TEXT_PAIRS: list[tuple[str, str]] = [
     (PRIMARY, BACKGROUND),  # catalog entry numbers
     (SUCCESS, BACKGROUND),  # "¡Correcto!" feedback heading
     (ERROR, BACKGROUND),  # "¡Casi!" feedback heading
+    (SUCCESS, SURFACE),  # messages inside admin cards
+    (ERROR, SURFACE),
     *((ON_STATUS, color) for color in STATUS_COLORS.values()),
 ]
 NON_TEXT_PAIRS: list[tuple[str, str]] = [
@@ -128,6 +132,9 @@ NON_TEXT_PAIRS: list[tuple[str, str]] = [
     (OUTLINE, SURFACE_ALT),  # on-screen keyboard keys on the keyboard background
     (TEXT_MUTED, BACKGROUND),  # admin lock icon in the header
     (PRIMARY, SURFACE),  # active tab line (brand blue is only 2.5:1: stripe/tints only)
+    (SUCCESS, SURFACE),  # admin: status icon and switch turned on
+    (WARNING, SURFACE),  # admin: status icon that needs attention
+    (ON_PRIMARY, OUTLINE),  # admin: knob of a switch turned off
 ]
 
 # --- Typography (§1.11 Montserrat, OFL licence, bundled in assets/fonts) ------------------
@@ -175,8 +182,23 @@ FIELD_HEIGHT_PX = 56  # single-line text fields
 TEXT_AREA_HEIGHT_PX = 130  # multi-line fields (descriptions)
 KEY_HEIGHT_PX = 56  # on-screen keyboard keys (>= 44 px wide too)
 KEYBOARD_MAX_WIDTH_PX = 1100  # wider keyboards make the outer keys hard to reach
-ADMIN_THUMB_PX = 140
+# Admin layout: a side menu beside the page when the panel is wide enough; narrower panels
+# (not a real kiosk screen) move through the cards of the home page and "Back".
+ADMIN_MENU_MIN_PX = 1000  # panel width that fits the menu and a page
+ADMIN_MENU_WIDTH_PX = 324
+ADMIN_MENU_ITEM_PX = 54
+ADMIN_CONTENT_MAX_PX = 1400  # lines and buttons never stretch over a whole big screen
+ADMIN_WIDE_MIN_PX = 820  # page width with two columns
+ADMIN_CARD_MIN_PX = 228  # narrowest card of a grid
+ADMIN_MEDIA_COLUMN_PX = 340  # photo and song beside the texts of a card
+ADMIN_LOGIN_WIDTH_PX = 480
+ADMIN_TILE_HEIGHT_PX = 150  # picture on top of the cards of the admin home
+ADMIN_ICON_PX = 24
+ADMIN_TILE_ICON_PX = 68
+SWITCH_WIDTH_PX = 80
+SWITCH_HEIGHT_PX = 46
 VIDEO_PREVIEW_HEIGHT_PX = 270
+VIDEO_PREVIEW_WIDTH_PX = 480  # 16:9
 RADIUS_PX = 12
 SPACING_PX = 16
 PADDING_PX = 20

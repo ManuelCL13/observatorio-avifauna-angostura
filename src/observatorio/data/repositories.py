@@ -151,6 +151,7 @@ class SpeciesRepository(QObject):
                     pick_translation(species.translations, lang).common_name,
                     species.scientific_name,
                     species.active,
+                    species.photo_path,
                 )
                 for species in session.scalars(query)
             ]

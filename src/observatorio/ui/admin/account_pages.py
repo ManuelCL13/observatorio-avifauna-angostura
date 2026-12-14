@@ -1,52 +1,67 @@
-"""Admin access: first-use setup, login, the panel's home page and account management."""
+"""Admin access: first-use setup, login and account management."""
 
 from __future__ import annotations
 
 import math
 from functools import partial
 
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout
+
+from observatorio.data.schemas import AdminAccount
 from observatorio.services.auth import AuthError, LoginOutcome
 from observatorio.ui.admin.context import AdminContext
-from observatorio.ui.admin.page import (
-    ACCOUNTS,
-    BACKUP,
-    CONTINGENCY,
-    EXIT,
-    HOME,
-    QUIZ_LIST,
-    SPECIES_LIST,
-    AdminPage,
-)
-from observatorio.ui.console.common import make_label
-
-RECENT_CHANGES = 6
+from observatorio.ui.admin.page import ACCOUNTS, EXIT, HOME, AdminPage
+from observatorio.ui.theme import tokens
 
 
-class SetupPage(AdminPage):
-    """First use: no admin exists yet, so whoever reaches the lock creates the first one
-    (the decision of the park staff; ``scripts/create_admin.py`` is the alternative)."""
+class AccessPage(AdminPage):
+    """A single narrow card in the middle of the page (login and first use)."""
 
     requires_session = False
+
+    def add_access_card(self) -> QVBoxLayout:
+        row = QHBoxLayout()
+        row.addStretch(1)
+        card = self.add_card(to=row, width=tokens.ADMIN_LOGIN_WIDTH_PX)
+        row.addStretch(1)
+        self.body.addLayout(row)
+        return card
+
+    def add_access_buttons(self, card: QVBoxLayout, submit_key: str) -> None:
+        card.addWidget(self.error)
+        card.addSpacing(card.spacing())
+        self.add_button(submit_key, "primary", self.submit, "submit", card, full_width=True)
+        self.add_button(
+            "admin.cancel",
+            "secondary",
+            lambda: self.navigate.emit(EXIT, ""),
+            to=card,
+            full_width=True,
+        )
+
+
+class SetupPage(AccessPage):
+    """First use: no admin exists yet, so whoever reaches the lock creates the first one
+    (the decision of the park staff; ``scripts/create_admin.py`` is the alternative)."""
 
     def refresh(self) -> None:
         ctx, t = self.ctx, self.ctx.t
         self.clear()
-        self.add_title("admin.setup.title")
-        self.add_text(t("admin.setup.intro"), "muted")
+        card = self.add_access_card()
+        self.add_text(t("admin.setup.title"), "title", card)
+        self.add_text(t("admin.setup.intro"), "muted", card)
         self.form.line(
-            self.body, "username", t("admin.field.username"), hint=t("admin.field.username_hint")
+            card, "username", t("admin.field.username"), hint=t("admin.field.username_hint")
         )
         self.form.line(
-            self.body,
+            card,
             "password",
             t("admin.field.password"),
             password=True,
             hint=t("admin.field.password_hint", n=ctx.auth.min_password_length),
         )
-        self.form.line(self.body, "confirm", t("admin.field.confirm"), password=True)
-        self.add_error_label()
-        self.add_button("admin.setup.create", "primary", self.submit, "submit")
-        self.add_button("admin.cancel", "secondary", lambda: self.navigate.emit(EXIT, ""))
+        self.form.line(card, "confirm", t("admin.field.confirm"), password=True)
+        self.add_access_buttons(card, "admin.setup.create")
         self.finish()
 
     def submit(self) -> None:
@@ -63,18 +78,15 @@ class SetupPage(AdminPage):
         self.navigate.emit(HOME, "")
 
 
-class LoginPage(AdminPage):
-    requires_session = False
-
+class LoginPage(AccessPage):
     def refresh(self) -> None:
         t = self.ctx.t
         self.clear()
-        self.add_title("admin.login.title")
-        self.form.line(self.body, "username", t("admin.field.username"))
-        self.form.line(self.body, "password", t("admin.field.password"), password=True)
-        self.add_error_label()
-        self.add_button("admin.login.submit", "primary", self.submit, "submit")
-        self.add_button("admin.cancel", "secondary", lambda: self.navigate.emit(EXIT, ""))
+        card = self.add_access_card()
+        self.add_text(t("admin.login.title"), "title", card)
+        self.form.line(card, "username", t("admin.field.username"))
+        self.form.line(card, "password", t("admin.field.password"), password=True)
+        self.add_access_buttons(card, "admin.login.submit")
         self.finish()
 
     def submit(self) -> None:
@@ -89,92 +101,11 @@ class LoginPage(AdminPage):
             self.show_error("admin.login.invalid")
 
 
-class AdminHomePage(AdminPage):
-    def refresh(self) -> None:
-        ctx, t = self.ctx, self.ctx.t
-        self.clear()
-        self.add_title("admin.home.title")
-        self.add_text(t("admin.home.user", user=ctx.session.user or ""), "muted")
-        for key, target in (
-            ("admin.home.species", SPECIES_LIST),
-            ("admin.home.quiz", QUIZ_LIST),
-            ("admin.home.contingency", CONTINGENCY),
-            ("admin.home.accounts", ACCOUNTS),
-        ):
-            self.add_button(key, "primary", partial(self.navigate.emit, target, ""), f"go:{target}")
-        if ctx.backup is not None:
-            self.add_button(
-                "admin.home.backup", "primary", partial(self.navigate.emit, BACKUP, ""), "go:backup"
-            )
-        if ctx.screens is not None:
-            self.body.addSpacing(self.body.spacing())
-            can_swap = ctx.screens.can_swap()
-            hint = "admin.home.screens.hint" if can_swap else "admin.home.screens.single"
-            self.add_text(t(hint), "muted")
-            swap = self.add_button(
-                "admin.home.screens", "secondary", self._swap_screens, "swapScreens"
-            )
-            swap.setEnabled(can_swap)
-        if ctx.announcements is not None:
-            self.body.addSpacing(self.body.spacing())
-            minutes = ctx.announce_cooldown_min
-            self.add_text(t("admin.home.announce.hint", minutes=minutes), "muted")
-            state = "on" if ctx.announcements.enabled else "off"
-            self.add_button(
-                f"admin.home.announce.{state}", "secondary", self._toggle_announce, "announce"
-            )
-
-        self.body.addSpacing(self.body.spacing())
-        self.body.addWidget(make_label(t("admin.home.recent"), "heading"))
-        changes = ctx.audit_log.recent(RECENT_CHANGES)
-        if not changes:
-            self.add_text(t("admin.home.recent.empty"), "muted")
-        for change in changes:
-            what = t(f"admin.audit.{change.action}", target=change.target)
-            self.add_text(
-                t(
-                    "admin.home.recent.item",
-                    when=change.at.strftime("%d-%m %H:%M"),
-                    user=change.username,
-                    what=what,
-                ),
-                "muted",
-            )
-        self.body.addSpacing(self.body.spacing())
-        self.add_button("admin.logout", "secondary", self._logout, "logout")
-        if ctx.quit_app is not None:
-            self.body.addSpacing(self.body.spacing())
-            self.add_text(t("admin.home.quit.hint"), "muted")
-            self.add_confirm_button("admin.home.quit", "admin.confirm", self._quit, "quit")
-        self.finish()
-
-    def _swap_screens(self) -> None:
-        if self.ctx.screens is not None:
-            self.ctx.screens.toggle()
-            self.ctx.audit("screens.swap", "")
-            self.rebuild()  # show it under "recent changes"
-
-    def _toggle_announce(self) -> None:
-        if self.ctx.announcements is not None:
-            on = not self.ctx.announcements.enabled
-            self.ctx.announcements.set_enabled(on)
-            self.ctx.audit("announce.on" if on else "announce.off", "")
-            self.rebuild()
-
-    def _logout(self) -> None:
-        self.ctx.session.logout()
-        self.navigate.emit(EXIT, "")
-
-    def _quit(self) -> None:
-        self.ctx.audit("app.quit", "")
-        self.ctx.session.logout()
-        if self.ctx.quit_app is not None:
-            self.ctx.quit_app()
-
-
 class AccountsPage(AdminPage):
     """Several admin accounts (decision of the park staff): list, add, deactivate, and
     change one's own password."""
+
+    section = ACCOUNTS
 
     def __init__(self, ctx: AdminContext) -> None:
         super().__init__(ctx)
@@ -186,53 +117,64 @@ class AccountsPage(AdminPage):
 
     def refresh(self) -> None:
         ctx, t = self.ctx, self.ctx.t
-        me = ctx.session.user
         self.clear()
-        self.add_back(HOME)
-        self.add_title("admin.accounts.title")
-        for account in ctx.auth.accounts():
-            if account.username == me:
-                text = t("admin.accounts.me", user=account.username)
-            elif account.active:
-                text = account.username
-            else:
-                text = t("admin.accounts.inactive", user=account.username)
-            self.add_text(text, "body" if account.active else "muted")
-            if account.active and account.username != me:
-                self.add_confirm_button(
-                    "admin.accounts.deactivate",
-                    "admin.confirm",
-                    partial(self._deactivate, account.username),
-                    f"deactivate:{account.username}",
-                )
+        self.add_header(t("admin.accounts.title"), back=HOME)
         if self._message:
             self.add_text(self._message, "success")
 
-        self.body.addSpacing(self.body.spacing())
-        self.body.addWidget(make_label(t("admin.accounts.new"), "heading"))
+        left, right = self.add_columns()
+        accounts = self.add_card(t("admin.accounts.list"), left)
+        for account in ctx.auth.accounts():
+            self._add_account(accounts, account)
+
+        new = self.add_card(t("admin.accounts.new"), right)
         self.form.line(
-            self.body, "username", t("admin.field.username"), hint=t("admin.field.username_hint")
+            new, "username", t("admin.field.username"), hint=t("admin.field.username_hint")
         )
         self.form.line(
-            self.body,
+            new,
             "password",
             t("admin.field.password"),
             password=True,
             hint=t("admin.field.password_hint", n=ctx.auth.min_password_length),
         )
-        self.form.line(self.body, "confirm", t("admin.field.confirm"), password=True)
-        self.add_button("admin.accounts.create", "primary", self.submit, "create")
+        self.form.line(new, "confirm", t("admin.field.confirm"), password=True)
+        self.add_button("admin.accounts.create", "primary", self.submit, "create", new)
 
-        self.body.addSpacing(self.body.spacing())
-        self.body.addWidget(make_label(t("admin.accounts.change_password"), "heading"))
-        self.form.line(self.body, "current", t("admin.field.current_password"), password=True)
-        self.form.line(self.body, "new", t("admin.field.new_password"), password=True)
-        self.form.line(self.body, "new_confirm", t("admin.field.confirm"), password=True)
+        password = self.add_card(t("admin.accounts.change_password"), left)
+        self.form.line(password, "current", t("admin.field.current_password"), password=True)
+        self.form.line(password, "new", t("admin.field.new_password"), password=True)
+        self.form.line(password, "new_confirm", t("admin.field.confirm"), password=True)
         self.add_button(
-            "admin.accounts.change_password", "primary", self._change_password, "changePassword"
+            "admin.accounts.change_password",
+            "primary",
+            self._change_password,
+            "changePassword",
+            password,
         )
-        self.add_error_label()
         self.finish()
+
+    def _add_account(self, card: QVBoxLayout, account: AdminAccount) -> None:
+        t, me = self.ctx.t, self.ctx.session.user
+        row = QHBoxLayout()
+        row.setSpacing(tokens.SPACING_PX)
+        if account.username == me:
+            text = t("admin.accounts.me", user=account.username)
+        elif account.active:
+            text = account.username
+        else:
+            text = t("admin.accounts.inactive", user=account.username)
+        label = self.add_text(text, "entryName" if account.active else "muted", row)
+        row.setStretchFactor(label, 1)
+        if account.active and account.username != me:
+            self.add_confirm_button(
+                "admin.accounts.deactivate",
+                "admin.confirm",
+                partial(self._deactivate, account.username),
+                f"deactivate:{account.username}",
+                row,
+            )
+        card.addLayout(row)
 
     def submit(self) -> None:
         form = self.form

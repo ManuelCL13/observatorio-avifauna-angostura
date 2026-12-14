@@ -17,6 +17,7 @@ from test_admin_panel import (  # noqa: F401 (fixtures)
     log_in,
     picker,
     settle,
+    texts,
     visible,
 )
 
@@ -304,12 +305,15 @@ def test_the_admin_turns_on_the_announcement_of_detected_birds(
     ctx = dataclasses.replace(admin_ctx, announcements=announcer)
     console = make_console(qtbot, ctx, voice.service)
     log_in(qtbot, console, ctx)
-    assert visible(console, QPushButton, "announce").text() == "Anunciar aves: apagado"
+    click(qtbot, console, "go:settings")
+    assert not visible(console, QPushButton, "announce").isChecked()
+    assert "Apagado" in texts(console)
 
     click(qtbot, console, "announce")
 
     assert announcer.enabled
-    assert visible(console, QPushButton, "announce").text() == "Anunciar aves: encendido"
+    assert visible(console, QPushButton, "announce").isChecked()
+    assert "Encendido" in texts(console)
     assert ctx.audit_log.recent(1)[0].action == "announce.on"
     console.admin.close_panel() if console.admin else None
 

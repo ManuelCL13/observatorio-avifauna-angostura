@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 from observatorio.config import SUPPORTED_LANGUAGES
 from observatorio.ui.admin.admin_area import AdminArea
 from observatorio.ui.admin.context import AdminContext
-from observatorio.ui.console.common import lock_icon, speaker_icon
+from observatorio.ui.console.common import lock_icon, make_label, speaker_icon
 from observatorio.ui.console.quiz_view import QuizView
 from observatorio.ui.console.tap_reader import TapReader
 from observatorio.ui.console.views import (
@@ -146,6 +146,10 @@ class ConsolePanel(QWidget):
         layout.setSpacing(clear_space)
         self._logo = self._build_logo()
         layout.addWidget(self._logo)
+        self._admin_title = make_label("", "heading", wrap=False)
+        self._admin_title.setMinimumWidth(1)  # the text never widens the window
+        self._admin_title.hide()  # only while the admin panel is open
+        layout.addWidget(self._admin_title)
         layout.addStretch(1)
         self._language_buttons: dict[str, TouchButton] = {}
         group = QButtonGroup(self)
@@ -198,7 +202,8 @@ class ConsolePanel(QWidget):
         color = tokens.ON_PRIMARY if on else tokens.PRIMARY  # the variant's text colour
         icon = speaker_icon(tokens.LOCK_ICON_PX, color, self.devicePixelRatioF())
         button.setIcon(QIcon(icon))
-        button.setVisible(self.ctx.can_speak)  # no voice in this language: no switch
+        # No voice in this language: no switch. Nor in the admin panel, never read aloud.
+        button.setVisible(self.ctx.can_speak and not self.in_admin)
         if not self.ctx.can_speak and on:
             self.ctx.state.set_reading_mode(False)
 
@@ -299,14 +304,23 @@ class ConsolePanel(QWidget):
         self.ctx.stop_speaking()
         if not self.in_admin:
             self._modes.setCurrentWidget(self.admin)
+            self._update_header()
             self.admin_mode_changed.emit(True)
         self.admin.open()
+
+    def _update_header(self) -> None:
+        """The visitor's buttons (read aloud, padlock) make room for the panel's title."""
+        self._admin_title.setVisible(self.in_admin)
+        if self._lock is not None:
+            self._lock.setVisible(not self.in_admin)
+        self._update_reading_button()
 
     def leave_admin(self) -> None:
         if self.admin is None or not self.in_admin:
             return
         self.admin.close_panel()
         self._modes.setCurrentIndex(0)
+        self._update_header()
         self.admin_mode_changed.emit(False)
         self.navigate(HOME)
 
@@ -378,6 +392,7 @@ class ConsolePanel(QWidget):
             self._reading.setAccessibleName(t("speech.toggle"))
             self._reading.setToolTip(t("speech.toggle"))
             self._update_reading_button()
+        self._admin_title.setText(t("admin.panel.title"))
         if self._lock is not None:
             self._lock.setAccessibleName(t("admin.lock"))
             self._lock.setToolTip(t("admin.lock"))

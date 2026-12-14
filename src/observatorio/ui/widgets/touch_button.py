@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 
 from observatorio.ui.theme import tokens
 
-Variant = Literal["primary", "secondary", "nav", "card"]
+Variant = Literal["primary", "secondary", "nav", "card", "menu"]
 
 
 class TouchButton(QPushButton):

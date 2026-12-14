@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from functools import partial
 from typing import get_args
 
 from pydantic import ValidationError
-from PySide6.QtWidgets import QCheckBox, QComboBox
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QCheckBox,
+    QComboBox,
+    QHBoxLayout,
+    QVBoxLayout,
+    QWidget,
+)
 
 from observatorio.config import SUPPORTED_LANGUAGES
 from observatorio.data.models import CREDIT_LENGTH
@@ -15,9 +24,10 @@ from observatorio.data.schemas import ConservationStatus, ContentSummary, Specie
 from observatorio.services.media_store import ALLOWED_EXTENSIONS, MediaError, MediaKind
 from observatorio.ui.admin.context import AdminContext
 from observatorio.ui.admin.page import HOME, SPECIES_EDIT, SPECIES_LIST, AdminPage, new_key
-from observatorio.ui.console.common import bird_picture, make_label
+from observatorio.ui.console.common import BirdPhoto, make_label
 from observatorio.ui.theme import tokens
 from observatorio.ui.widgets.content_button import ContentButton
+from observatorio.ui.widgets.touch_button import TouchButton
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +38,8 @@ TEXT_FIELDS = (  # (field, label key, multi-line)
     ("diet", "species.diet", True),
 )
 DEFAULT_STATUS = "LC"
+DATA_TAB = "data"  # beside one tab per language
+TABS = (*SUPPORTED_LANGUAGES, DATA_TAB)
 
 
 def file_filter(ctx: AdminContext, kind: MediaKind) -> str:
@@ -36,31 +48,43 @@ def file_filter(ctx: AdminContext, kind: MediaKind) -> str:
 
 
 class SpeciesListPage(AdminPage):
+    section = SPECIES_LIST
+
     def refresh(self) -> None:
-        ctx = self.ctx
+        ctx, t = self.ctx, self.ctx.t
         self.clear()
-        self.add_back(HOME)
-        self.add_title("admin.species.title")
-        self.add_button(
-            "admin.species.new", "primary", lambda: self.navigate.emit(SPECIES_EDIT, ""), "new"
+        self.add_header(
+            t("admin.species.title"),
+            t("admin.species.intro"),
+            back=HOME,
+            action=("admin.species.new", lambda: self.navigate.emit(SPECIES_EDIT, ""), "new"),
         )
-        self.add_entries(ctx.species.summaries(ctx.state.language), self._add_entry)
+        self.add_entries(ctx.species.summaries(ctx.state.language), self._entry, self.columns)
         self.finish()
 
-    def _add_entry(self, summary: ContentSummary) -> None:
+    def _entry(self, summary: ContentSummary) -> QWidget:
+        photo = BirdPhoto(
+            self.ctx.media, summary.photo_path, summary.title, tokens.ENTRY_PHOTO_MAX_HEIGHT_PX
+        )
         entry = ContentButton("entry")
         entry.setObjectName(f"edit:{summary.key}")
+        entry.add_widget(photo)
         entry.add_label(summary.title, "entryName")
         entry.add_label(summary.subtitle, "entryScientific")
         if not summary.active:
             entry.add_label(self.ctx.t("admin.inactive"), "muted")
+        entry.body.addStretch()  # the text stays under the photo in a taller row
         entry.clicked.connect(
             lambda _=False, key=summary.key: self.navigate.emit(SPECIES_EDIT, key)
         )
-        self.body.addWidget(entry)
+        return entry
 
 
 class SpeciesEditPage(AdminPage):
+    """Photo and song on one side; on the other, a tab per language and one for the data."""
+
+    section = SPECIES_LIST
+
     def __init__(self, ctx: AdminContext) -> None:
         super().__init__(ctx)
         self.draft: SpeciesIn | None = None  # None: a new species
@@ -68,6 +92,8 @@ class SpeciesEditPage(AdminPage):
         self.audio: str | None = None
         self.status: str = DEFAULT_STATUS
         self.in_catalog = True
+        self.tab: str = TABS[0]
+        self._tabs: dict[str, tuple[TouchButton, QWidget]] = {}
 
     def open(self, argument: str = "") -> None:
         draft = self.ctx.species.editable(argument) if argument else None
@@ -76,68 +102,129 @@ class SpeciesEditPage(AdminPage):
         self.audio = draft.audio_path if draft else None
         self.status = draft.conservation_status if draft else DEFAULT_STATUS
         self.in_catalog = draft.in_catalog if draft else True
+        self.tab = TABS[0]
         super().open(argument)
 
     def leave(self) -> None:
         self.ctx.audio.stop()
 
     def refresh(self) -> None:
-        ctx, t, body, draft = self.ctx, self.ctx.t, self.body, self.draft
+        t, draft = self.ctx.t, self.draft
         self.clear()
-        self.add_back(SPECIES_LIST)
-        self.add_title("admin.species.edit" if draft else "admin.species.new")
-        if draft is not None and not draft.active:
-            self.add_text(t("admin.inactive"), "muted")
-
-        body.addWidget(make_label(t("admin.species.photo"), "heading"))
-        body.addWidget(
-            bird_picture(ctx.media, self.photo, tokens.ADMIN_THUMB_PX, t("species.no_photo"))
+        names: dict[str, str] = {}
+        if draft is not None:
+            names = {lang: text.common_name for lang, text in draft.texts.items()}
+        self.add_header(
+            names.get(self.ctx.state.language) or t("admin.species.new_title"),
+            t("admin.inactive") if draft is not None and not draft.active else "",
+            back=SPECIES_LIST,
+            action=("admin.save", self.submit, "save"),
         )
-        self.add_button("admin.species.photo.pick", "secondary", self._pick_photo, "pickPhoto")
-        if self.photo:
-            self.add_button(
-                "admin.species.photo.remove", "secondary", self._remove_photo, "removePhoto"
-            )
-            self._credit_field("photo_credit", draft.photo_credit if draft else None)
+        media, main = self.add_columns((0, 1))
+        width = tokens.ADMIN_MEDIA_COLUMN_PX if self.wide else 0
+        self._add_media(self.add_card(t("admin.species.media"), media, width))
+        self._add_texts(self.add_card(to=main))
+        self.finish()
 
-        body.addWidget(make_label(t("admin.species.song"), "heading"))
-        song = ctx.media.resolve(self.audio)
-        self.add_text(song.name if song else t("admin.species.song.none"), "muted")
-        self.add_button("admin.species.song.pick", "secondary", self._pick_song, "pickSong")
-        if song is not None:
-            self.add_button("species.play", "secondary", lambda: ctx.audio.play(song), "playSong")
-            self.add_button(
-                "admin.species.song.remove", "secondary", self._remove_song, "removeSong"
+    def _add_media(self, card: QVBoxLayout) -> None:
+        ctx, t, draft = self.ctx, self.ctx.t, self.draft
+        max_height = tokens.ENTRY_PHOTO_MAX_HEIGHT_PX
+        card.addWidget(BirdPhoto(ctx.media, self.photo, t("species.no_photo"), max_height))
+        self._media_button(card, "admin.species.photo.pick", self._pick_photo, "pickPhoto")
+        if self.photo:
+            self._media_button(
+                card, "admin.species.photo.remove", self._remove_photo, "removePhoto"
             )
-            self._credit_field("audio_credit", draft.audio_credit if draft else None)
+            self._credit_field(card, "photo_credit", draft.photo_credit if draft else None)
+
+        card.addSpacing(card.spacing())
+        card.addWidget(make_label(t("admin.species.song"), "heading"))
+        song = ctx.media.resolve(self.audio)
+        if song is None:
+            self.add_text(t("admin.species.song.none"), "muted", card)
+        else:
+            self._media_button(card, "species.play", lambda: ctx.audio.play(song), "playSong")
+        self._media_button(card, "admin.species.song.pick", self._pick_song, "pickSong")
+        if song is not None:
+            self._media_button(card, "admin.species.song.remove", self._remove_song, "removeSong")
+            self._credit_field(card, "audio_credit", draft.audio_credit if draft else None)
+
+    def _media_button(
+        self, card: QVBoxLayout, key: str, on_click: Callable[[], None], name: str
+    ) -> None:
+        self.add_button(key, "secondary", on_click, name, card, full_width=True)
+
+    def _add_texts(self, card: QVBoxLayout) -> None:
+        t, draft = self.ctx.t, self.draft
+        bar = QHBoxLayout()
+        bar.setSpacing(tokens.SPACING_PX // 2)
+        group = QButtonGroup(card.parentWidget())
+        self._tabs.clear()
+        bodies: dict[str, QVBoxLayout] = {}
+        for tab in TABS:
+            key = "admin.species.data" if tab == DATA_TAB else f"console.lang.{tab}"
+            button = self.add_button(
+                key, "secondary", partial(self.show_tab, tab), f"tab:{tab}", bar
+            )
+            button.setCheckable(True)
+            group.addButton(button)
+            section = QWidget()
+            body = bodies[tab] = QVBoxLayout(section)
+            body.setContentsMargins(0, card.spacing(), 0, 0)
+            body.setSpacing(card.spacing())
+            self._tabs[tab] = (button, section)
+        bar.addStretch(1)
+        card.addLayout(bar)
 
         for lang in SUPPORTED_LANGUAGES:
-            body.addSpacing(body.spacing())
-            body.addWidget(make_label(t(f"console.lang.{lang}"), "heading"))
             texts = draft.texts[lang] if draft else None
             for field, label, multi_line in TEXT_FIELDS:
                 value = getattr(texts, field) if texts else ""
                 if multi_line:
-                    self.form.area(body, f"{lang}.{field}", t(label), value)
+                    self.form.area(bodies[lang], f"{lang}.{field}", t(label), value)
                 else:
-                    self.form.line(body, f"{lang}.{field}", t(label), value)
+                    self.form.line(bodies[lang], f"{lang}.{field}", t(label), value)
+        self._add_data(bodies[DATA_TAB])
+        for _button, section in self._tabs.values():
+            card.addWidget(section)
+        self.show_tab(self.tab)
 
-        body.addSpacing(body.spacing())
-        body.addWidget(make_label(t("admin.species.data"), "heading"))
+        card.addSpacing(card.spacing())
+        actions = QHBoxLayout()
+        actions.setSpacing(tokens.SPACING_PX)
+        self.add_button("admin.save", "primary", self.submit, "saveBottom", actions)
+        actions.addStretch(1)
+        if draft is not None and draft.active:
+            self.add_confirm_button(
+                "admin.species.deactivate",
+                "admin.confirm",
+                self._deactivate,
+                "deactivate",
+                actions,
+            )
+        elif draft is not None:
+            self.add_button(
+                "admin.species.reactivate", "secondary", self._reactivate, "reactivate", actions
+            )
+        card.addLayout(actions)
+
+    def _add_data(self, body: QVBoxLayout) -> None:
+        ctx, t, draft = self.ctx, self.ctx.t, self.draft
         self.form.line(
             body,
             "scientific_name",
             t("admin.species.scientific_name"),
             draft.scientific_name if draft else "",
         )
-        for field, value in (
-            ("size_min", draft.size_cm_min if draft else None),
-            ("size_max", draft.size_cm_max if draft else None),
+        sizes = self.add_columns(to=body)
+        for column, field, value in (
+            (sizes[0], "size_min", draft.size_cm_min if draft else None),
+            (sizes[1], "size_max", draft.size_cm_max if draft else None),
         ):
             self.form.line(
-                body, field, t(f"admin.species.{field}"), "" if value is None else f"{value:g}"
+                column, field, t(f"admin.species.{field}"), "" if value is None else f"{value:g}"
             )
-        body.addWidget(self._status_box())
+        self._add_status_box(body)
         catalog = QCheckBox(t("admin.species.in_catalog"))
         catalog.setObjectName("field:in_catalog")
         catalog.setChecked(self.in_catalog)
@@ -158,23 +245,22 @@ class SpeciesEditPage(AdminPage):
             hint=t("admin.species.model_class_hint"),
         )
 
-        self.add_error_label()
-        self.add_button("admin.save", "primary", self.submit, "save")
-        if draft is not None:
-            if draft.active:
-                self.add_confirm_button(
-                    "admin.species.deactivate", "admin.confirm", self._deactivate, "deactivate"
-                )
-            else:
-                self.add_button(
-                    "admin.species.reactivate", "secondary", self._reactivate, "reactivate"
-                )
-        self.finish()
+    def show_tab(self, tab: str) -> None:
+        self.tab = tab
+        for name, (button, section) in self._tabs.items():
+            button.setChecked(name == tab)
+            section.setVisible(name == tab)
 
-    def _credit_field(self, name: str, value: str | None) -> None:
+    def reveal_field(self, name: str) -> None:
+        field = self.form.fields[name]
+        for tab, (_button, section) in self._tabs.items():
+            if section.isAncestorOf(field):  # photo and song credits are outside the tabs
+                self.show_tab(tab)
+
+    def _credit_field(self, card: QVBoxLayout, name: str, value: str | None) -> None:
         """Author and licence of the photo or song, shown on the card."""
         self.form.line(
-            self.body,
+            card,
             name,
             self.ctx.t(f"admin.species.{name}"),
             value or "",
@@ -188,16 +274,16 @@ class SpeciesEditPage(AdminPage):
         # No field (e.g. the song file is missing on this computer): keep the saved credit.
         return getattr(self.draft, name, None)
 
-    def _status_box(self) -> QComboBox:
+    def _add_status_box(self, body: QVBoxLayout) -> None:
         t = self.ctx.t
-        self.body.addWidget(make_label(t("admin.species.status"), "fieldLabel"))
+        body.addWidget(make_label(t("admin.species.status"), "fieldLabel"))
         box = QComboBox()
         box.setObjectName("field:status")
         for code in get_args(ConservationStatus):
             box.addItem(f"{code} · {t(f'conservation.{code}')}", code)
         box.setCurrentIndex(max(0, box.findData(self.status)))
         box.currentIndexChanged.connect(lambda i: setattr(self, "status", box.itemData(i)))
-        return box
+        body.addWidget(box)
 
     # --- Media -----------------------------------------------------------------------
 
@@ -239,15 +325,19 @@ class SpeciesEditPage(AdminPage):
 
     def submit(self) -> None:
         ctx, t, form, draft = self.ctx, self.ctx.t, self.form, self.draft
-        missing = [
-            f"{t(label)} ({t(f'console.lang.{lang}')})"
-            for lang in SUPPORTED_LANGUAGES
-            for field, label, _ in TEXT_FIELDS
-            if not form[f"{lang}.{field}"]
-        ]
+        missing: list[str] = []
+        tabs: list[str] = []  # where the missing fields are
+        for lang in SUPPORTED_LANGUAGES:
+            for field, label, _ in TEXT_FIELDS:
+                if not form[f"{lang}.{field}"]:
+                    missing.append(f"{t(label)} ({t(f'console.lang.{lang}')})")
+                    tabs.append(lang)
         if not form["scientific_name"]:
             missing.append(t("admin.species.scientific_name"))
+            tabs.append(DATA_TAB)
         if missing:
+            if self.tab not in tabs:
+                self.show_tab(tabs[0])
             self.show_error("admin.error.required", fields=", ".join(missing))
             return
         try:

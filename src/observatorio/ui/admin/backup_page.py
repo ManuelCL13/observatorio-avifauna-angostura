@@ -12,7 +12,7 @@ from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import QThread, QTimer, Signal
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QVBoxLayout
 
 from observatorio.data.backup import BackupError, DatabaseBackup
 from observatorio.services.backups import (
@@ -25,8 +25,9 @@ from observatorio.services.backups import (
     taken_at,
 )
 from observatorio.ui.admin.context import AdminContext
-from observatorio.ui.admin.page import HOME, AdminPage
+from observatorio.ui.admin.page import BACKUP, HOME, AdminPage
 from observatorio.ui.console.common import make_label
+from observatorio.ui.theme import tokens
 from observatorio.ui.widgets.touch_button import TouchButton
 
 log = logging.getLogger(__name__)
@@ -66,6 +67,8 @@ class BackupWorker(QThread):
 
 
 class BackupPage(AdminPage):
+    section = BACKUP
+
     def __init__(self, ctx: AdminContext) -> None:
         super().__init__(ctx)
         self.worker: BackupWorker | None = None
@@ -92,10 +95,14 @@ class BackupPage(AdminPage):
         t = self.ctx.t
         self._drives = self.ctx.find_drives()
         self.clear()
-        self.add_back(HOME)
-        self.add_title("admin.backup.title")
-        self.add_text(t("admin.backup.intro", keep=self.backup.keep), "muted")
-        if self.worker is not None or self._restarting:
+        busy = self.worker is not None or self._restarting
+        self.add_header(
+            t("admin.backup.title"),
+            t("admin.backup.intro", keep=self.backup.keep),
+            back=HOME,
+            action=None if busy else ("admin.backup.now", self._backup_now, "backupNow"),
+        )
+        if busy:
             self._status = make_label("", "fieldLabel")
             self._status.setObjectName("backupStatus")
             self.body.addWidget(self._status)
@@ -103,73 +110,88 @@ class BackupPage(AdminPage):
             self.finish()
             return
         if self._notice:
-            notice = self.add_text(self._notice, "fieldLabel")
+            notice = self.add_text(self._notice, "success")
             notice.setObjectName("backupNotice")
-        self.add_button("admin.backup.now", "primary", self._backup_now, "backupNow")
-        self._add_local_copies()
-        self._add_drive_section()
-        self.add_error_label()
+        left, right = self.add_columns()
+        self._add_local_copies(self.add_card(t("admin.backup.local"), left))
+        self._add_drive_section(self.add_card(t("admin.backup.drive"), right))
         self.finish()
         if self._error_key:
             self.show_error(self._error_key)
         if self.isVisible():
             self._poll.start()
 
-    def _add_local_copies(self) -> None:
+    def _add_local_copies(self, card: QVBoxLayout) -> None:
         t = self.ctx.t
-        self.body.addSpacing(self.body.spacing())
-        self.body.addWidget(make_label(t("admin.backup.local"), "heading"))
         copies = list(reversed(self.backup.backups()))
         if not copies:
-            self.add_text(t("admin.backup.local.empty"), "muted")
+            self.add_text(t("admin.backup.local.empty"), "muted", card)
         else:
-            self.add_text(t("admin.backup.restore.hint"), "muted")
+            self.add_text(t("admin.backup.restore.hint"), "muted", card)
         for copy in copies:
-            label = t("admin.backup.restore.local", date=f"{taken_at(copy):%d-%m-%Y}")
-            self._add_restore(label, copy.name, partial(self._restore, copy))
+            self._add_restore(
+                card, f"{taken_at(copy):%d-%m-%Y}", copy.name, partial(self._restore, copy)
+            )
         safety = self.backup.safety_copies()
         if safety:
             last = safety[-1]
-            self.add_text(
-                t("admin.backup.undo.hint", when=f"{taken_at(last):%d-%m-%Y %H:%M}"), "muted"
+            hint = t("admin.backup.undo.hint", when=f"{taken_at(last):%d-%m-%Y %H:%M}")
+            self.add_text(hint, "muted", card)
+            self.add_confirm_button(
+                "admin.backup.undo",
+                "admin.confirm",
+                partial(self._restore, last),
+                f"restore:{last.name}",
+                card,
             )
-            self._add_restore(t("admin.backup.undo"), last.name, partial(self._restore, last))
 
-    def _add_drive_section(self) -> None:
+    def _add_drive_section(self, card: QVBoxLayout) -> None:
         t = self.ctx.t
-        self.body.addSpacing(self.body.spacing())
-        self.body.addWidget(make_label(t("admin.backup.drive"), "heading"))
         drive = self._chosen_drive()
         if drive is None:
-            self.add_text(t("admin.backup.drive.none"), "muted")
-            button = self.add_button("admin.backup.export", "primary", lambda: None, "export")
+            self.add_text(t("admin.backup.drive.none"), "muted", card)
+            button = self.add_button("admin.backup.export", "primary", lambda: None, "export", card)
             button.setEnabled(False)
             return
         if len(self._drives) > 1:
-            self.add_text(t("admin.backup.drive.choose"), "muted")
+            self.add_text(t("admin.backup.drive.choose"), "muted", card)
             for option in self._drives:
                 chosen = option.root == drive.root
                 button = TouchButton(self._drive_name(option), "primary" if chosen else "secondary")
                 button.setObjectName(f"drive:{option.root.as_posix()}")
                 button.clicked.connect(lambda _=False, root=option.root: self._choose(root))
-                self.body.addWidget(button)
+                card.addWidget(button)
         else:
-            self.add_text(t("admin.backup.drive.found", name=self._drive_name(drive)), "muted")
-        self.add_button("admin.backup.export", "primary", lambda: self._export(drive), "export")
+            self.add_text(
+                t("admin.backup.drive.found", name=self._drive_name(drive)), "muted", card
+            )
+        self.add_button(
+            "admin.backup.export", "primary", lambda: self._export(drive), "export", card
+        )
         exported = find_exported_backups(drive.root)
         if not exported:
-            self.add_text(t("admin.backup.drive.empty"), "muted")
+            self.add_text(t("admin.backup.drive.empty"), "muted", card)
         else:
-            self.add_text(t("admin.backup.drive.restore.hint"), "muted")
+            self.add_text(t("admin.backup.drive.restore.hint"), "muted", card)
         for item in exported:
-            label = t("admin.backup.restore.local", date=f"{item.taken:%d-%m-%Y %H:%M}")
-            name = item.database.parent.parent.name
-            self._add_restore(label, name, partial(self._restore_from_drive, item))
+            self._add_restore(
+                card,
+                f"{item.taken:%d-%m-%Y %H:%M}",
+                item.database.parent.parent.name,
+                partial(self._restore_from_drive, item),
+            )
 
-    def _add_restore(self, label: str, name: str, on_confirm: Callable[[], None]) -> None:
-        button = self.add_confirm_button("admin.backup.restore", "admin.confirm", on_confirm, "")
-        button.setObjectName(f"restore:{name}")
-        button.setText(label)
+    def _add_restore(
+        self, card: QVBoxLayout, when: str, name: str, on_confirm: Callable[[], None]
+    ) -> None:
+        """One copy per row: its date and the button that restores it."""
+        row = QHBoxLayout()
+        row.setSpacing(tokens.SPACING_PX)
+        row.addWidget(make_label(when, "entryName"), 1)
+        self.add_confirm_button(
+            "admin.backup.restore", "admin.confirm", on_confirm, f"restore:{name}", row
+        )
+        card.addLayout(row)
 
     def _drive_name(self, drive: RemovableDrive) -> str:
         """Short (buttons never wrap): "KINGSTON (E:)" on Windows; the label, or the last

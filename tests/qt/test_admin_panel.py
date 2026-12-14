@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from argon2 import PasswordHasher
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -49,6 +49,7 @@ from observatorio.ui.admin.page import (
     LOGIN,
     QUIZ_EDIT,
     QUIZ_LIST,
+    SETTINGS,
     SETUP,
     SPECIES_EDIT,
     SPECIES_LIST,
@@ -334,15 +335,18 @@ def test_new_card_with_photo_is_saved_with_a_generated_key(
     click(qtbot, panel, f"go:{SPECIES_LIST}")
     click(qtbot, panel, "new")
     for lang, name in (("es", "Cisne de cuello negro"), ("en", "Black-necked swan")):
+        click(qtbot, panel, f"tab:{lang}")
         fill(panel, f"{lang}.common_name", name)
         for field in ("description", "habitat", "diet"):
             fill(panel, f"{lang}.{field}", f"{field} {lang}")
+    click(qtbot, panel, "tab:data")
     fill(panel, "scientific_name", "Cygnus melancoryphus")
     fill(panel, "size_min", "102")
     fill(panel, "size_max", "124,5")
 
     picker.next = photo
     click(qtbot, panel, "pickPhoto")  # rebuilds the page...
+    click(qtbot, panel, "tab:es")
     assert visible(panel, QLineEdit, "field:es.common_name").text() == "Cisne de cuello negro"
     click(qtbot, panel, "save")
 
@@ -360,6 +364,7 @@ def test_photo_credit_is_edited_and_cleared_with_a_new_photo(
     log_in(qtbot, panel, admin_ctx)
     click(qtbot, panel, f"go:{SPECIES_LIST}")
     click(qtbot, panel, "edit:tagua")
+    assert visible(panel, QLineEdit, "field:photo_credit").cursorPosition() == 0
     fill(panel, "photo_credit", "Ana Pérez · CC BY 4.0")
     click(qtbot, panel, "save")
 
@@ -422,7 +427,7 @@ def test_close_program_needs_two_taps_and_is_recorded(
     calls: list[str] = []
     object.__setattr__(admin_ctx, "quit_app", lambda: calls.append("quit"))
     log_in(qtbot, panel, admin_ctx)
-    panel.admin.show_page(HOME) if panel.admin else None  # rebuild with the button
+    click(qtbot, panel, f"go:{SETTINGS}")
 
     click(qtbot, panel, "quit")
     assert calls == []
@@ -437,6 +442,7 @@ def test_close_program_is_hidden_without_a_way_to_quit(
     qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
 ) -> None:
     log_in(qtbot, panel, admin_ctx)
+    click(qtbot, panel, f"go:{SETTINGS}")
     settle()
     assert not [w for w in panel.findChildren(QPushButton, "quit") if w.isVisible()]
 
@@ -449,7 +455,7 @@ def test_swap_screens_is_remembered_and_recorded(
     changes: list[bool] = []
     layout.changed.connect(lambda: changes.append(layout.swapped))
     log_in(qtbot, panel, admin_ctx)
-    panel.admin.show_page(HOME) if panel.admin else None  # rebuild with the button
+    click(qtbot, panel, f"go:{SETTINGS}")
 
     click(qtbot, panel, "swapScreens")
     assert changes == [True]
@@ -466,7 +472,7 @@ def test_swap_screens_is_disabled_with_one_screen(
     layout = ScreenLayout(SettingsRepository(db), screen_count=lambda: 1)
     object.__setattr__(admin_ctx, "screens", layout)
     log_in(qtbot, panel, admin_ctx)
-    panel.admin.show_page(HOME) if panel.admin else None
+    click(qtbot, panel, f"go:{SETTINGS}")
     settle()
 
     button = panel.findChild(QPushButton, "swapScreens")
@@ -487,6 +493,126 @@ def test_language_switch_keeps_what_was_typed(
 
     assert "Save" in texts(panel)
     assert visible(panel, QPlainTextEdit, "field:es.diet").toPlainText() == "Plantas acuáticas"
+
+
+def test_saving_shows_the_tab_with_the_missing_fields(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    log_in(qtbot, panel, admin_ctx)
+    click(qtbot, panel, f"go:{SPECIES_LIST}")
+    click(qtbot, panel, "edit:tagua")
+    click(qtbot, panel, "tab:en")
+    fill(panel, "en.diet", "")
+    click(qtbot, panel, "tab:es")
+
+    click(qtbot, panel, "save")
+
+    assert page(panel) == SPECIES_EDIT
+    assert visible(panel, QPlainTextEdit, "field:en.diet").toPlainText() == ""
+
+
+def test_enter_in_the_last_field_of_a_tab_goes_on_in_the_next_one(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    log_in(qtbot, panel, admin_ctx)
+    click(qtbot, panel, f"go:{SPECIES_LIST}")
+    click(qtbot, panel, "edit:tagua")
+    assert panel.admin is not None
+
+    panel.admin.page.reveal_field("scientific_name")
+
+    assert visible(panel, QLineEdit, "field:scientific_name").text() == "Fulica armillata"
+
+
+# --- Side menu -------------------------------------------------------------------------
+
+
+def test_a_wide_panel_moves_through_the_side_menu(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    log_in(qtbot, panel, admin_ctx)
+    assert panel.admin is not None
+    assert not panel.admin.menu.isVisible()  # no room for it
+    visible(panel, QPushButton, f"go:{SETTINGS}")
+
+    panel.resize(1280, 720)
+    settle()
+
+    menu = panel.admin.menu
+    assert menu.isVisible()
+    assert visible_count(panel, f"go:{SETTINGS}") == 0  # the menu has it
+    for target in (SPECIES_LIST, QUIZ_LIST, CONTINGENCY, ACCOUNTS, SETTINGS, HOME):
+        menu.buttons[target].click()
+        assert page(panel) == target
+        assert menu.buttons[target].isChecked()
+        assert visible_count(panel, "back") == 0
+
+    visible(panel, QPushButton, "menu:logout").click()
+    assert not panel.in_admin and not admin_ctx.session.active
+
+
+def test_the_console_can_be_narrow_again_after_the_admin_panel(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    """In the split window the console shares the screen with the video: the hidden side
+    menu must not keep it wide."""
+    panel.set_side_panel_allowed(False)  # split mode
+    before = panel.minimumSizeHint().width()
+    panel.resize(1280, 720)
+    log_in(qtbot, panel, admin_ctx)
+    assert panel.admin is not None and panel.admin.menu.isVisible()
+
+    visible(panel, QPushButton, "menu:logout").click()
+    settle()
+
+    assert panel.minimumSizeHint().width() == before
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+def test_side_menu_text_is_never_clipped(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext, language: str
+) -> None:
+    panel.resize(1280, 720)
+    log_in(qtbot, panel, admin_ctx)
+    admin_ctx.state.set_language(language)
+    settle()
+    assert panel.admin is not None
+
+    for button in panel.admin.menu.findChildren(TouchButton):
+        font = button.font()
+        font.setPixelSize(tokens.FONT_BODY_PX)
+        font.setWeight(QFont.Weight(tokens.WEIGHT_BUTTON))  # bold when selected
+        needed = QFontMetrics(font).horizontalAdvance(button.text())
+        room = button.width() - tokens.PADDING_PX - tokens.ADMIN_ICON_PX - 4  # 4: Qt's gap
+        assert needed <= room, (button.text(), needed, room)
+
+
+def test_what_was_typed_survives_the_side_menu_appearing(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    log_in(qtbot, panel, admin_ctx)
+    click(qtbot, panel, f"go:{SPECIES_LIST}")
+    click(qtbot, panel, "edit:tagua")
+    fill(panel, "es.diet", "Algas")
+
+    panel.resize(1280, 720)
+    settle()
+
+    assert visible(panel, QPlainTextEdit, "field:es.diet").toPlainText() == "Algas"
+
+
+def test_home_follows_the_state_of_the_camera(
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext
+) -> None:
+    state = ["live"]
+    object.__setattr__(admin_ctx, "camera_status", lambda: state[0])
+    log_in(qtbot, panel, admin_ctx)
+    assert "Cámara conectada" in texts(panel)
+
+    state[0] = "contingency"
+
+    expected = "Sin señal de la cámara: se muestra el video de contingencia"
+    qtbot.waitUntil(lambda: expected in texts(panel), timeout=5000)
 
 
 # --- Quiz ------------------------------------------------------------------------------
@@ -645,22 +771,30 @@ def test_keyboard_appears_when_a_field_is_focused(
     assert not keyboard.isVisible()
 
 
-@pytest.mark.parametrize("target", [HOME, SPECIES_LIST, SPECIES_EDIT, QUIZ_EDIT, ACCOUNTS])
+@pytest.mark.parametrize("width", [780, 1280, 1440])
+@pytest.mark.parametrize(
+    "target", [HOME, SPECIES_LIST, SPECIES_EDIT, QUIZ_EDIT, ACCOUNTS, SETTINGS]
+)
 def test_admin_pages_use_valid_touch_targets(
-    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext, target: str
+    qtbot: QtBot, panel: ConsolePanel, admin_ctx: AdminContext, target: str, width: int
 ) -> None:
+    panel.resize(width, 560)
     log_in(qtbot, panel, admin_ctx)
     assert panel.admin is not None
     panel.admin.show_page(target, "tagua" if target == SPECIES_EDIT else "")
-    QApplication.processEvents()
+    settle()
 
     buttons = [b for b in panel.findChildren(QPushButton) if b.isVisible()]
     for button in buttons:
         assert button.width() >= tokens.TOUCH_MIN_PX, button.objectName()
         assert button.height() >= tokens.TOUCH_MIN_PX, button.objectName()
     for button in panel.findChildren(TouchButton):
-        if button.isVisible():
+        if button.isVisible() and button.property("variant") != "menu":  # has its own test
             assert button.width() >= button.sizeHint().width(), button.text()
+    scroll = panel.admin.page.scroll_area
+    content = scroll.widget()
+    assert content is not None  # nothing sticks out on the right: pages only scroll down
+    assert content.minimumSizeHint().width() <= scroll.viewport().width()
 
 
 @pytest.mark.parametrize(("width", "height"), [(1280, 720), (1366, 768)])

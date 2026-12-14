@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QResizeEvent
 from PySide6.QtSvg import QSvgRenderer
@@ -47,17 +49,28 @@ def clear_layout(layout: QLayout) -> None:
             child.deleteLater()
 
 
-def silhouette_pixmap(height: int) -> QPixmap:
-    """Generic bird drawing tinted with the palette, for species without a photo."""
-    renderer = QSvgRenderer(str(tokens.BIRD_SILHOUETTE))
-    pixmap = QPixmap(height, height)
+def tinted_svg(path: Path, size: int, color: str, device_pixel_ratio: float = 1.0) -> QPixmap:
+    """A square SVG drawing in a single colour of the palette."""
+    side = round(size * device_pixel_ratio)
+    pixmap = QPixmap(side, side)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
-    renderer.render(painter)
+    QSvgRenderer(str(path)).render(painter)
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-    painter.fillRect(pixmap.rect(), QColor(tokens.SILHOUETTE))
+    painter.fillRect(pixmap.rect(), QColor(color))
     painter.end()
+    pixmap.setDevicePixelRatio(device_pixel_ratio)
     return pixmap
+
+
+def silhouette_pixmap(height: int) -> QPixmap:
+    """Generic bird drawing tinted with the palette, for species without a photo."""
+    return tinted_svg(tokens.BIRD_SILHOUETTE, height, tokens.SILHOUETTE)
+
+
+def icon_pixmap(name: str, size: int, color: str, device_pixel_ratio: float = 1.0) -> QPixmap:
+    """One of the line icons in ``assets/ui/icons`` ("bird", "monitor"...)."""
+    return tinted_svg(tokens.ICONS_DIR / f"{name}.svg", size, color, device_pixel_ratio)
 
 
 def quibar_label(height: int, device_pixel_ratio: float) -> QLabel:
@@ -150,29 +163,18 @@ def speaker_icon(size: int, color: str, device_pixel_ratio: float = 1.0) -> QPix
     return pixmap
 
 
-def bird_picture(media: MediaStore, relative: str | None, height: int, alt_text: str) -> QLabel:
-    """Species photo scaled to ``height``, or the bird silhouette when there is none."""
-    label = QLabel()
-    label.setProperty("role", "photo")
-    label.setFixedHeight(height)
-    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    path = media.resolve(relative)
-    if path is None:
-        label.setPixmap(silhouette_pixmap(round(height * 0.8)))
-        label.setAccessibleName(alt_text)
-    else:
-        label.setPixmap(
-            QPixmap(str(path)).scaledToHeight(height, Qt.TransformationMode.SmoothTransformation)
-        )
-    return label
-
-
 class BirdPhoto(QLabel):
     """Species photo as wide as its column, in a ``tokens.PHOTO_ASPECT`` frame (cropped
-    to the centre) of at most ``max_height``; the bird silhouette when there is none."""
+    to the centre) of at most ``max_height``; the bird silhouette when there is none.
+    ``fill``: always ``max_height`` tall and the whole column wide, whatever the aspect."""
 
     def __init__(
-        self, media: MediaStore, relative: str | None, alt_text: str, max_height: int
+        self,
+        media: MediaStore,
+        relative: str | None,
+        alt_text: str,
+        max_height: int,
+        fill: bool = False,
     ) -> None:
         super().__init__()
         self.setProperty("role", "photo")
@@ -183,6 +185,7 @@ class BirdPhoto(QLabel):
         self.has_photo = source is not None and not source.isNull()
         self._source = source if self.has_photo else None
         self._max_height = max_height
+        self._fill = fill
         self._rendered_for = QSize()
         policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
@@ -192,6 +195,8 @@ class BirdPhoto(QLabel):
         return True
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802 (Qt override)
+        if self._fill:
+            return self._max_height
         return min(round(width / tokens.PHOTO_ASPECT), self._max_height)
 
     # The column decides the width; the pixmap must never widen the console.
@@ -204,6 +209,8 @@ class BirdPhoto(QLabel):
     def frame_size(self) -> QSize:
         """The photo itself: full width, or centred when the height limit is reached."""
         height = min(self.height(), self._max_height)
+        if self._fill:
+            return QSize(self.width(), height)
         return QSize(min(self.width(), round(height * tokens.PHOTO_ASPECT)), height)
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt override)

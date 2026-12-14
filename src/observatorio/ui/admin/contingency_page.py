@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QApplication
 
 from observatorio.services.media_store import MediaError, MediaKind, MediaStore
 from observatorio.ui.admin.context import AdminContext
-from observatorio.ui.admin.page import HOME, AdminPage
+from observatorio.ui.admin.page import CONTINGENCY, HOME, AdminPage
 from observatorio.ui.admin.species_pages import file_filter
 from observatorio.ui.theme import tokens
 from observatorio.video.sources import probe_video
@@ -53,6 +53,8 @@ class VideoImportWorker(QThread):
 
 
 class ContingencyPage(AdminPage):
+    section = CONTINGENCY
+
     def __init__(self, ctx: AdminContext) -> None:
         super().__init__(ctx)
         self.worker: VideoImportWorker | None = None
@@ -60,6 +62,7 @@ class ContingencyPage(AdminPage):
         self.preview = QVideoWidget()
         self.preview.setObjectName("contingencyPreview")
         self.preview.setFixedHeight(tokens.VIDEO_PREVIEW_HEIGHT_PX)
+        self.preview.setMaximumWidth(tokens.VIDEO_PREVIEW_WIDTH_PX)
         self.player = QMediaPlayer(self)
         self.player.setVideoOutput(self.preview)  # no audio output: the preview is silent
         self.player.setLoops(QMediaPlayer.Loops.Infinite)
@@ -69,23 +72,23 @@ class ContingencyPage(AdminPage):
         busy = self.worker is not None
         self.preview.setParent(None)  # keep the preview alive across rebuilds
         self.clear()
-        self.add_back(HOME)
-        self.add_title("admin.contingency.title")
-        self.add_text(t("admin.contingency.intro"), "muted")
+        self.add_header(t("admin.contingency.title"), t("admin.contingency.intro"), back=HOME)
+        left, right = self.add_columns(to=self.add_card())
         path = ctx.contingency.path()
         name = (
             path.name if ctx.contingency.custom else t("admin.contingency.default", name=path.name)
         )
-        self.add_text(t("admin.contingency.current", name=name))
-        self.body.addWidget(self.preview)
+        self.add_text(t("admin.contingency.current", name=name), to=right)
+        left.addWidget(self.preview)
         self.preview.show()
         if busy:
-            self.add_text(t("admin.contingency.importing"), "fieldLabel")
+            self.add_text(t("admin.contingency.importing"), "fieldLabel", right)
         else:
-            self.add_button("admin.contingency.pick", "primary", self._pick, "pickVideo")
+            self.add_button("admin.contingency.pick", "primary", self._pick, "pickVideo", right)
             if ctx.contingency.custom:
-                self.add_button("admin.contingency.reset", "secondary", self._reset, "resetVideo")
-        self.add_error_label()
+                self.add_button(
+                    "admin.contingency.reset", "secondary", self._reset, "resetVideo", right
+                )
         self.finish()
         if self.isVisible():
             self._play(path)

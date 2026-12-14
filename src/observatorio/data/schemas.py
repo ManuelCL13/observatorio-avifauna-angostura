@@ -149,6 +149,7 @@ class ContentSummary:
     title: str
     subtitle: str
     active: bool
+    photo_path: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
