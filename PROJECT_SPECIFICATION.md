@@ -1,5 +1,7 @@
 # ESPECIFICACIÓN TÉCNICA Y ARQUITECTURA: OBSERVATORIO INTELIGENTE DE AVIFAUNA
 
+> **Actualización (24-11-2026):** este documento es la especificación original. El equipo de procesamiento definitivo es una **NVIDIA Jetson Orin Nano Super** (Linux ARM), en reemplazo del computador Windows con RTX 5090 descrito en la sección 2. El estado vigente está en `docs/ARQUITECTURA.md`.
+
 ## 1. CONTEXTO INSTITUCIONAL Y ENTORNO OPERATIVO
 - **Organización y Recinto**: Proyecto de ingeniería para el Centro de Visitantes del Parque Angostura (Colbún S.A.), ubicado en el Embalse Angostura (Biobío, Chile).
 - **Finalidad**: Sistema interactivo desasistido de educación y divulgación ambiental sobre la avifauna del humedal. Reemplaza la observación pasiva tradicional por reconocimiento visual autónomo e interacción educativa accesible.

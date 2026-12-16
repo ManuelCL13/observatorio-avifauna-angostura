@@ -23,8 +23,8 @@ reconnect_max_s = 10.0                # espera máxima entre reintentos de conex
 [vision]
 backend = "openvino"                   # torch | openvino | fake (sin modelo, aves sintéticas)
 weights = "models/weights/yolov8n_openvino_model"   # generar con scripts/export_model.py
-# Modelo de especies (Fase 9): copiar modelo_aves_yolo11s.pt a models/weights/, exportar con
-# scripts/export_model.py --model modelo_aves_yolo11s.pt y usar su carpeta *_openvino_model
+# Modelo de especies (Fase 9): copiar modelo_aves9_yolo11s.pt a models/weights/, exportar con
+# scripts/export_model.py --model modelo_aves9_yolo11s.pt y usar su carpeta *_openvino_model
 # con classes = [] (las fichas se enlazan por la clave de cada especie).
 # auto | cpu | cuda | intel:gpu. En el PC AMD, "intel:gpu" usa la GPU AMD vía OpenVINO
 # (no soportado oficialmente por Intel, pero probado: ~15 ms vs ~30 ms en CPU).

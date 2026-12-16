@@ -4,10 +4,10 @@
 | Tema | Decisión |
 |---|---|
 | Detector | Ultralytics YOLO (AGPL-3.0). La licencia se revisará con Colbún antes del despliegue. El detector queda detrás del Protocol `Detector` para poder reemplazarlo sin tocar el resto. |
-| Modelo inicial | Aún no hay dataset propio. Se usa el modelo COCO preentrenado (clase `bird`, id 14) con la etiqueta genérica "Ave". El fine-tuning de especies locales es la Fase 9. |
+| Modelo | Modelo propio `modelo_aves9_yolo11s` (YOLO11s, Fase 9), entrenado el 28-11-2026 con 5.092 fotos: reconoce las 8 aves de la guía más "otra ave" (mAP50 de 0,903 en las fotos de prueba). El modelo COCO preentrenado (clase `bird`, id 14), que solo dice "ave", se usó al comienzo y queda como respaldo. |
 | Acceso admin | Icono de candado discreto en una esquina del panel táctil, que abre el login. |
 | Entrada de texto | Teclado virtual propio (widget Qt). También acepta teclado físico USB. |
-| Kiosco | Todo a nivel de usuario, sin permisos de administrador. No se bloquea Ctrl+Alt+Supr porque en sala no hay teclado. El endurecimiento a nivel de SO queda para la Fase 10. |
+| Kiosco | Todo a nivel de usuario, sin permisos de administrador. No se bloquea Ctrl+Alt+Supr porque en sala no hay teclado. El endurecimiento a nivel de SO queda para la Fase 10 y se hace para Linux, porque el equipo definitivo es la Jetson. |
 | PTZ | El joystick Dahua NKB1000 mueve la cámara directamente. El software no controla PTZ. |
 
 ## 2. Respuestas a las preguntas de la especificación (§6.2)
@@ -25,6 +25,8 @@ Un `AppState(QObject)` central con `Signal`s tipadas: idioma, vista activa, espe
 - Un único `AudioService` con `play(path)` / `stop()`. Se llama a `stop()` en cada cambio de vista y cuando vence la inactividad.
 
 ### 2.3 Modo kiosco sin permisos de administrador
+> **Alcance:** el bloqueo de teclas y el autoarranque descritos aquí son de Windows. En la Jetson (Linux) se mantienen el supervisor y las ventanas a pantalla completa que ignoran el cierre, sin probar aún como kiosco; el bloqueo de teclas y el arranque automático se configuran en Ubuntu y están pendientes (Fase 10).
+
 - Ventana `FramelessWindowHint | WindowStaysOnTopHint` en pantalla completa.
 - Hook de teclado de bajo nivel `WH_KEYBOARD_LL` vía `ctypes` (funciona como usuario normal), que bloquea Win, Alt+Tab, Alt+F4 y Ctrl+Esc.
 - Autoarranque con la clave `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no requiere admin).
@@ -32,7 +34,7 @@ Un `AppState(QObject)` central con `Signal`s tipadas: idioma, vista activa, espe
 - Todo se controla con `kiosk.enabled`. En desarrollo está apagado. La única salida en kiosco es "Cerrar el programa" en el panel admin (con contraseña), que termina con código 0 para que el supervisor no la reabra.
 - El hook corre en su propio hilo con bucle de mensajes Win32: Windows quita en silencio un hook cuyo hilo tarda más de ~1 s, y el hilo GUI puede estar ocupado.
 - Las ventanas del kiosco ignoran el cierre, salvo cuando Windows cierra sesión o se apaga (`commitDataRequest`), para no aparecer como "esta app impide apagar".
-- Limitación conocida: Ctrl+Alt+Supr (Secure Attention Sequence) no se puede bloquear desde una app. Se resolverá en la Fase 10 con Assigned Access o Shell Launcher, si TI lo permite.
+- Limitación conocida: Ctrl+Alt+Supr (Secure Attention Sequence) no se puede bloquear desde una app. Es propia de Windows: si se instala en un PC con Windows, se cubre con Assigned Access o Shell Launcher, si TI lo permite.
 
 ### 2.4 Persistencia
 **SQLite (modo WAL) + SQLAlchemy 2.0 + Alembic** para el contenido editable, y **Pydantic v2** para validación y configuración.
@@ -67,7 +69,7 @@ app_setting(key, value)                                                         
 | Runtime | Python 3.12, gestionado con **uv** |
 | GUI | PySide6 ≥ 6.8 (Widgets + QSS) |
 | Video | opencv-python (backend FFmpeg, `rtsp_transport=tcp`) |
-| IA | ultralytics. Extra `cu128`: torch ≥ 2.7 con CUDA 12.8 (necesario para la RTX 5090/Blackwell). Extra `cpu`: torch CPU + **openvino** (equipos de desarrollo AMD/Intel) |
+| IA | ultralytics. Jetson: PyTorch con CUDA 13.0 para ARM, incluido en su paquete portable. Extra `cpu`: torch CPU + **openvino** (equipos de desarrollo AMD/Intel). Extra `cu128`: torch ≥ 2.7 con CUDA 12.8 (PC con Windows y GPU NVIDIA, alternativa) |
 | Tracking | ByteTrack integrado en `model.track(persist=True)` |
 | Datos | SQLAlchemy 2.0, Alembic, pydantic, pydantic-settings |
 | Seguridad | argon2-cffi |
@@ -75,13 +77,16 @@ app_setting(key, value)                                                         
 | Dev | pytest, pytest-qt, ruff, mypy, pre-commit |
 
 ## 3.1 Hardware de desarrollo vs producción
-Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite y el audio funcionan igual en los tres equipos.
+Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite y el audio funcionan igual en todos los equipos.
 
-| Equipo | Instalación | Backend | FPS esperado (yolov8n) |
+**Equipo definitivo (decidido el 24-11-2026): NVIDIA Jetson Orin Nano Super** (Linux ARM, 8 GB compartidos entre CPU y GPU). Reemplaza el plan inicial de un PC con Windows y RTX 5090, que queda como alternativa soportada.
+
+| Equipo | Instalación | Backend | FPS de la IA |
 |---|---|---|---|
-| PC dev (Ryzen 5 7600 + GPU AMD gfx1200) | `uv sync --extra cpu` | `openvino` CPU: **30 ms** · `intel:gpu` (GPU AMD, no oficial): **14 ms** · `torch` CPU: 22 ms | **Medido**: la IA procesa los 24 FPS del video |
+| PC dev (Ryzen 5 7600 + GPU AMD gfx1200) | `uv sync --extra cpu` | `openvino` CPU: **30 ms** · `intel:gpu` (GPU AMD, no oficial): **14 ms** · `torch` CPU: 22 ms | **Medido** (yolov8n): la IA procesa los 24 FPS del video |
 | Notebook (Intel Iris) | `uv sync --extra cpu` | `openvino`, `device = "intel:gpu"` | ~20–30 (por medir) |
-| Parque (NVIDIA RTX 5090) | `uv sync --extra cu128` | `torch` CUDA, `half=True` (a futuro TensorRT) | ≫ 15 |
+| **Parque: Jetson Orin Nano Super** | Paquete portable para Linux ARM (`instalar.sh`) | `torch` CUDA (TensorRT como mejora) | **Medido** (modelo de especies, 30-11-2026): 23,7 FPS, con el video a 25 FPS |
+| Alternativa: PC con Windows y GPU NVIDIA | `uv sync --extra cu128` | `torch` CUDA, `half=True` | Sin medir |
 | Cualquiera | — | `fake` (cajas sintéticas) | UI y tests |
 
 - **Extras en conflicto con uv**: `cpu` → índice `pytorch-cpu`; `cu128` → índice `pytorch-cu128`. Se declaran en `[tool.uv.sources]` con `[tool.uv] conflicts`, así un solo `pyproject.toml` y un solo `uv.lock` sirven para todos los equipos.
@@ -90,7 +95,7 @@ Solo la inferencia depende de la GPU. PySide6, OpenCV (lectura de video), SQLite
 - `vision.device = "auto"`: elige cuda si está disponible; si no, intel:gpu cuando el backend es OpenVINO y hay iGPU Intel; si no, cpu. El dispositivo elegido se registra en el log.
 - **No se usa** ROCm ni torch-directml en Windows, porque son inestables o están poco mantenidos.
 - OpenVINO lista la GPU AMD como "GPU" vía OpenCL. Funciona, pero Intel no lo soporta oficialmente, por eso `auto` no la elige y hay que indicarla explícitamente.
-- RNF-01 (≥ 15 FPS) solo se certifica en hardware NVIDIA. Se recomienda una prueba temprana al cerrar la Fase 2.
+- RNF-01 (≥ 15 FPS) se certifica en la Jetson. Las sesiones cortas del 30-11 y el 02-12-2026 superaron la meta; falta la jornada de 8 h con la cámara del parque.
 
 ## 4. Hilos y flujo de datos
 ```
@@ -157,7 +162,7 @@ proyecto_obserbatorio/
 ├─ data/           observatorio.db · media/{photos,audio,video}/   (git-ignored)
 ├─ seed/           species.json · quiz.json
 ├─ models/         weights/*.pt   (git-ignored)
-├─ training/       dataset.yaml · train.py · evaluate.py · README.md
+├─ training/       build_dataset.py · merge_dataset.py · audit_labels.py · review/ · kit/
 ├─ migrations/     (Alembic)
 ├─ scripts/        create_admin.py · export_model.py · autostart.py · soak_test.py
 └─ tests/          unit/ · qt/ · fixtures/
@@ -167,8 +172,8 @@ proyecto_obserbatorio/
 | Riesgo | Mitigación |
 |---|---|
 | Licencia AGPL de Ultralytics | Protocol `Detector` aislado; se revisa antes del despliegue. Alternativas permisivas: RF-DETR, RT-DETR, YOLOX. |
-| Diferencias entre dev (AMD/Intel) y prod (NVIDIA) | Backend configurable, extras `cpu`/`cu128`, torch ≥ 2.7 cu128 para Blackwell, tests sin GPU y prueba temprana en NVIDIA. |
+| Diferencias entre dev (Windows, AMD/Intel) y prod (Jetson, Linux ARM) | Backend configurable, lo exclusivo de Windows protegido por `sys.platform`, tests sin GPU y pruebas en la Jetson desde el 26-11-2026. |
 | `VideoCapture.open()` bloqueante en RTSP | Siempre dentro del worker, con timeouts de FFmpeg. La GUI nunca espera. |
 | Fugas de memoria en 8 h | Copias explícitas de `QImage`, sin colas de frames, `scripts/soak_test.py` con psutil y logs de RSS cada minuto. |
-| Detección genérica sin especie | La etiqueta "Ave" y la ficha genérica se usan hasta la Fase 9. El mapeo `model_class_name → species` está en la DB. |
+| Aves que no están en la guía | El modelo las reconoce como "otra ave" y abren la ficha genérica "Ave del humedal". El mapeo `model_class_name → species` está en la DB. |
 | Mala lectura de pantallas táctiles en Windows | `ui.touch_screen_name` configurable y la calibración "Tablet PC Settings" documentada para TI. |

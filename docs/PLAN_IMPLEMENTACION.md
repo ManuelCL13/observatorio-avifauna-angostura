@@ -158,7 +158,7 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - ✅ Arranque automático: `scripts/autostart.py install | uninstall | status | start` (HKCU Run + `pythonw`, sin consola ni permisos de admin). ⏳ Pendiente: que el usuario lo pruebe cerrando y abriendo sesión.
 - ✅ Con `kiosk.enabled = true`: ventanas a pantalla completa, siempre encima, que ignoran Alt+F4 y la X; hook de teclado en su propio hilo (Win, Alt+Tab/Esc/F4/Espacio, Ctrl+Esc y Ctrl+Mayús+Esc). Probado: la tecla Windows simulada queda bloqueada y la app sigue abierta tras Alt+F4.
 - ✅ Única salida: "Cerrar el programa" en Ajustes del panel admin (doble toque, queda en la bitácora). Al cerrar sesión o apagar Windows, las ventanas sí se dejan cerrar.
-- ✅ Línea `Health:` en el log cada minuto (memoria, hilos, FPS de video e IA, fuente) y `scripts/soak_test.py` (lanza la app, la cierra al terminar, deja un CSV y juzga: memoria +5 % como máximo, comparando medianas tras 10 min de calentamiento). ⏳ Pendiente: la corrida de 8 h (idealmente con el modelo real y luego en el equipo NVIDIA, Fase 10).
+- ✅ Línea `Health:` en el log cada minuto (memoria, hilos, FPS de video e IA, fuente) y `scripts/soak_test.py` (lanza la app, la cierra al terminar, deja un CSV y juzga: memoria +5 % como máximo, comparando medianas tras 10 min de calentamiento). ⏳ Pendiente: la corrida de 8 h en la Jetson con el modelo de especies (Fase 10).
 
 ## Fase 9 — Modelo de especies locales
 **Especies (lista entregada para el aprendizaje):** cisne de cuello negro, gaviota de Franklin, huala, pato cuchara, pato jergón chico, pato rana de pico delgado, tagua común y yeco (8 clases).
@@ -180,8 +180,16 @@ Sugerencia del usuario: la consola se veía vacía en la pantalla táctil ancha.
 - ✅ Jergón: chico y grande en una sola clase (docente, 03-12-2026). ⏳ Pendiente: sumar material de la cámara del parque cuando haya acceso.
 
 ## Fase 10 — Despliegue y endurecimiento *(posterior)*
-- Script o instalador para el PC del parque (`uv sync --extra cu128`, accesos directos, `config.toml` a partir de `config.prod.example.toml`).
-- Validación final de RNF-01 (≥ 15 FPS) y del soak test de 8 h en el equipo NVIDIA del parque.
-- Opcional con TI: cuenta local dedicada y Assigned Access o Shell Launcher (cubre Ctrl+Alt+Supr).
+Equipo definitivo desde el 24-11-2026: **NVIDIA Jetson Orin Nano Super** (Linux ARM). Reemplaza el plan inicial de un PC con Windows y GPU NVIDIA, que sigue soportado como alternativa (`uv sync --extra cu128`).
+
+**Hecho**
+- ✅ Paquete portable para la Jetson (`instalar.sh`, sin internet), probado en el equipo el 26-11-2026.
+- ✅ RNF-01 (≥ 15 FPS) en sesiones cortas: 23,7 FPS el 30-11-2026; el 02-12-2026, 24,8 FPS con el video de prueba y 23 a 25 FPS con un teléfono como cámara RTSP. Ese día el equipo arrancó una vez sin la GPU (1,1 FPS) y se resolvió apagándolo y desconectando la energía.
+
+**Pendiente**
+- ⏳ Prueba de 8 h en la Jetson (`scripts/soak_test.py`) y corte de cable, con la cámara del parque.
+- ⏳ Modo kiosco en Linux: bloqueo de teclas, arranque automático y ahorro de pantalla (Ubuntu/GNOME).
+- ⏳ Agregar la lectura en voz alta (Piper y sus voces) al paquete de la Jetson.
+- ⏳ Instalación en la sala y aceptación con Colbún (CP-21): fecha por confirmar.
 - Revisión de la licencia de Ultralytics con Colbún (Enterprise, publicación AGPL o detector alternativo).
 - Checklist de puesta en marcha: URL RTSP, mapeo de la pantalla táctil, volumen y prueba de failover in situ.

@@ -1,5 +1,6 @@
-# Configuración de PRODUCCIÓN (PC del Parque Angostura, NVIDIA).
-# Instalar con: uv sync --extra cu128
+# Configuración de PRODUCCIÓN (equipo del Parque Angostura, con GPU NVIDIA).
+# Equipo definitivo: Jetson Orin Nano Super (Linux ARM), que se instala con su paquete portable (instalar.sh).
+# Alternativa, PC con Windows y GPU NVIDIA: uv sync --extra cu128
 # Copiar a config.toml en el equipo del parque y completar rtsp_url.
 
 debug = false
@@ -17,12 +18,12 @@ reconnect_max_s = 10.0
 
 [vision]
 backend = "torch"
-weights = "models/weights/yolov8n.pt"  # modelo de especies (Fase 9): models/weights/modelo_aves_yolo11s.pt
+weights = "models/weights/yolov8n.pt"  # modelo de especies: models/weights/modelo_aves9_yolo11s.pt
 device = "cuda"
 conf = 0.70
 track_conf = 0.25
 imgsz = 640
-classes = ["bird"]                     # con el modelo propio (Fase 9): [] = todas sus especies
+classes = ["bird"]                     # con el modelo de especies: [] = todas
 box_max_age_s = 0.5
 max_boxes_per_species = 10             # bandadas: máximo de recuadros por especie (los más seguros); una sola etiqueta "Nombre × N"
 

@@ -15,6 +15,13 @@ Proyecto de Título · INACAP 2026 · Manuel Arias (líder e integración), Dieg
 - **Panel de administración** con contraseña: fichas, quiz, video de contingencia, cuentas, respaldos y bitácora de cambios, sin tocar código.
 - **Pensado para funcionar solo:** respaldo diario de la base de datos, supervisor que reabre el programa si se cae y vuelta al inicio tras 60 s sin uso.
 
+## Estado del proyecto (16-12-2026)
+
+- **Terminado:** video en vivo con contingencia, reconocimiento de las 8 aves (mAP50 de 0,903 en fotos de prueba), consola táctil, lectura en voz alta, panel de administración y versiones portables.
+- **Medido en la Jetson:** 23 a 25 FPS de IA en sesiones cortas (meta: 15).
+- **Probado con usuarios:** 6 personas, 86 % de las tareas logradas sin ayuda (meta: 80 %).
+- **Pendiente:** jornada de 8 h en la Jetson, conexión con la cámara del parque, modo kiosco y lectura en voz alta en la Jetson, e instalación y aceptación con Colbún.
+
 ## Equipos
 
 | Uso | Equipo | Motor de IA |
@@ -107,6 +114,8 @@ uv run pytest                                 # todas las pruebas (no necesitan 
 uv run ruff check .; uv run ruff format --check .
 uv run mypy src
 ```
+
+Son **425 pruebas**. Si no se armaron los videos de demostración (paso 5), una se omite porque necesita esas herramientas.
 
 ## Estructura
 
