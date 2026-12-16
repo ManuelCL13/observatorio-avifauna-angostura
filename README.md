@@ -20,7 +20,7 @@ Proyecto de Título · INACAP 2026 · Manuel Arias (líder e integración), Dieg
 - **Terminado:** video en vivo con contingencia, reconocimiento de las 8 aves (mAP50 de 0,903 en fotos de prueba), consola táctil, lectura en voz alta, panel de administración y versiones portables.
 - **Medido en la Jetson:** 23 a 25 FPS de IA en sesiones cortas (meta: 15).
 - **Probado con usuarios:** 6 personas, 86 % de las tareas logradas sin ayuda (meta: 80 %).
-- **Pendiente:** jornada de 8 h en la Jetson, conexión con la cámara del parque, modo kiosco y lectura en voz alta en la Jetson, e instalación y aceptación con Colbún.
+- **Pendiente:** jornada de 8 h en la Jetson, conexión con la cámara del parque, modo kiosco en Linux, prueba de la lectura en voz alta en la Jetson, e instalación y aceptación con Colbún.
 
 ## Equipos
 

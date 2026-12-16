@@ -189,7 +189,7 @@ Equipo definitivo desde el 24-11-2026: **NVIDIA Jetson Orin Nano Super** (Linux 
 **Pendiente**
 - ⏳ Prueba de 8 h en la Jetson (`scripts/soak_test.py`) y corte de cable, con la cámara del parque.
 - ⏳ Modo kiosco en Linux: bloqueo de teclas, arranque automático y ahorro de pantalla (Ubuntu/GNOME).
-- ⏳ Agregar la lectura en voz alta (Piper y sus voces) al paquete de la Jetson.
+- ⏳ Probar en la Jetson la lectura en voz alta: el paquete la incluye desde el 07-12-2026, pero aún no se prueba en ese equipo.
 - ⏳ Instalación en la sala y aceptación con Colbún (CP-21): fecha por confirmar.
 - Revisión de la licencia de Ultralytics con Colbún (Enterprise, publicación AGPL o detector alternativo).
 - Checklist de puesta en marcha: URL RTSP, mapeo de la pantalla táctil, volumen y prueba de failover in situ.
